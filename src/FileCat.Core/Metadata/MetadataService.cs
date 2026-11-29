@@ -798,8 +798,14 @@ public static class BuiltInFields
         {
             var inventory = HiddenDataSource is { IsSupported: true } source ? source.ReadInventory(p, new(), ct)
                 : HiddenData.HiddenInventory.Unavailable(p, HiddenData.HiddenInventoryState.Unsupported, "A bounded inventory adapter is unavailable.");
-            // A category a line, then when it was read: the tooltip lays these lines out (DetailLines).
+            string[] inspectionSteps = inventory.Categories.Any(c => c.Kind == HiddenData.HiddenKind.NtfsAttribute &&
+                c.State == HiddenData.HiddenInventoryState.NotInspected)
+                ? ["Press Alt+Shift+Enter to open Streams and attributes.",
+                   "Click Read extended attributes… and confirm.",
+                   "Select an attribute and press F3 to view its value."]
+                : [];
             return new FileDetailsFields.Cell(inventory.CountText, string.Join('\n', [.. inventory.DescriptionLines,
+                .. inspectionSteps,
                 "Observed " + inventory.ObservedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture)]),
                 inventory.ExactCount, !inventory.IsComplete);
         },

@@ -49,15 +49,15 @@ public sealed unsafe partial class WindowsHiddenData
     /// </summary>
     private static HiddenCategoryInventory EaSizeCategory(SafeFileHandle file)
     {
-        const string Admission = "Use Read extended attributes to admit the EA query, which returns names and values.";
         uint size = 0;
         int status = NtQueryInformationFile(file, out var io, &size, sizeof(uint), 7 /* FileEaInformation */);
         if (status < 0 || io.Information != sizeof(uint))
-            return new(HiddenKind.NtfsAttribute, HiddenInventoryState.NotInspected, 0, "EA query returns names and values", Admission);
+            return new(HiddenKind.NtfsAttribute, HiddenInventoryState.NotInspected, 0, "EA query returns names and values",
+                "Windows could not report the size of the extended attributes.");
         return size == 0
             ? new(HiddenKind.NtfsAttribute, HiddenInventoryState.Complete, 0, "held object; FileEaInformation reports none")
             : new(HiddenKind.NtfsAttribute, HiddenInventoryState.NotInspected, 1, "held object; FileEaInformation size only",
-                $"FileEaInformation reports {size:N0} bytes of them. {Admission}");
+                $"FileEaInformation reports {size:N0} bytes of extended attributes.");
     }
 
     internal sealed record InventoryPart(ImmutableArray<HiddenItem> Items, HiddenInventoryState State, string? Problem = null, bool Acquired = false);

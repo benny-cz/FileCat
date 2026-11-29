@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using Avalonia.Headless.XUnit;
 using FileCat.App.Controls;
+using FileCat.App.ViewModels;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Inspect;
 using FileCat.Core.Listing;
@@ -198,10 +199,11 @@ public sealed class FileDetailsColumnTests
             await Until(() => tab.Listing.State == ListingState.Complete && !tab.Listing.IsRefreshing && tab.Listing.TotalCount == 7);
             string[] Names() => Enumerable.Range(0, tab.Listing.VisibleCount).Select(i => tab.Listing.GetVisible(i))
                 .Where(entry => entry.Kind != EntryKind.Parent).Select(entry => entry.Name).ToArray();
-            string Text(string name, string field)
+            MetadataCellPresentation Cell(string name, string field)
             {
                 int index = tab.Listing.FindStoreIndex(name);
-                return tab.GetMetadataText(tab.Listing.Store[index], index, field, out _);
+                var entry = tab.Listing.Store[index];
+                return tab.MetadataPresentation(entry, index, field, tab.CaptureMetadataContext(entry, index), demand: false);
             }
             string[] exact = ["d-zero.bin", "e-one.bin", "b.txt", "c-three.bin", "a.txt"];
             string[] unknown = ["f-partial.bin", "g-unknown.bin"];
@@ -218,12 +220,18 @@ public sealed class FileDetailsColumnTests
                 Assert.Equal(unknown, Names()[5..].Order(StringComparer.Ordinal));
             }
             // The lower bound and the uninspected zero read as such, never as the exact numbers they resemble.
-            Assert.Equal("2+", Text("f-partial.bin", "hidden"));
-            Assert.Equal("Not inspected", Text("g-unknown.bin", "hidden"));
-            Assert.Equal("0", Text("d-zero.bin", "hidden"));
-            Assert.Equal("Partial", Text("f-partial.bin", FileDetailsFields.HardLinks));
-            Assert.NotEqual("0", Text("g-unknown.bin", FileDetailsFields.HardLinks));
-            Assert.Equal("0", Text("d-zero.bin", FileDetailsFields.HardLinks));
+            var partial = Cell("f-partial.bin", "hidden");
+            Assert.Equal("2+", partial.Text);
+            Assert.Contains("Press Alt+Shift+Enter to open Streams and attributes.\n" +
+                "Click Read extended attributes… and confirm.\n" +
+                "Select an attribute and press F3 to view its value.", partial.Detail);
+            Assert.Equal("Not inspected", Cell("g-unknown.bin", "hidden").Text);
+            var empty = Cell("d-zero.bin", "hidden");
+            Assert.Equal("0", empty.Text);
+            Assert.DoesNotContain("Read extended attributes", empty.Detail);
+            Assert.Equal("Partial", Cell("f-partial.bin", FileDetailsFields.HardLinks).Text);
+            Assert.NotEqual("0", Cell("g-unknown.bin", FileDetailsFields.HardLinks).Text);
+            Assert.Equal("0", Cell("d-zero.bin", FileDetailsFields.HardLinks).Text);
         }
         finally
         {
