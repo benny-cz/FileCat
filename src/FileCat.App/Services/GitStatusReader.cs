@@ -17,15 +17,23 @@ namespace FileCat.App.Services;
 internal enum GitStatusKind { None, Clean, Untracked, Added, Modified, Conflict, Unknown }
 
 /// <summary>A snapshot for the immediate children of one displayed local folder.</summary>
-internal sealed class GitStatusSnapshot(Dictionary<string, GitStatusKind> entries)
+internal sealed class GitStatusSnapshot(Dictionary<string, GitStatusKind> entries, bool trackedOnly = false)
 {
     private readonly Dictionary<string, GitStatusKind> _entries = entries;
 
-    internal GitStatusKind ForName(string name) => _entries.GetValueOrDefault(name);
+    /// <summary>Untracked children were not inspected; only indexed paths have a known state.</summary>
+    internal bool TrackedOnly { get; } = trackedOnly;
+
+    internal GitStatusKind ForName(string name, bool isDirectory = false)
+    {
+        var state = _entries.GetValueOrDefault(name);
+        // A clean tracked subtree can still contain an untracked change. Never call it a clean folder in a partial read.
+        return TrackedOnly && isDirectory && state == GitStatusKind.Clean ? GitStatusKind.None : state;
+    }
 
     /// <summary>Whether two snapshots give every name the same state (null: no repository).</summary>
     internal static bool Same(GitStatusSnapshot? a, GitStatusSnapshot? b) =>
-        ReferenceEquals(a, b) || a is not null && b is not null && a._entries.Count == b._entries.Count &&
+        ReferenceEquals(a, b) || a is not null && b is not null && a.TrackedOnly == b.TrackedOnly && a._entries.Count == b._entries.Count &&
         a._entries.All(e => b._entries.TryGetValue(e.Key, out var kind) && kind == e.Value);
 
     /// <summary>A whole work tree's state from its "git status": clean, or its strongest change.</summary>
@@ -59,7 +67,8 @@ internal sealed class GitStatusSnapshot(Dictionary<string, GitStatusKind> entrie
     /// I657: the folder's path from the work tree's top, as "git rev-parse --show-prefix" prints it ("sub/"; empty at the
     /// top). Status records below it are filed under the folder's children; others are not the folder's.
     /// </param>
-    internal static GitStatusSnapshot Parse(string tracked, string status, StringComparer names, IReadOnlySet<string>? undecided = null, string prefix = "")
+    internal static GitStatusSnapshot Parse(string tracked, string status, StringComparer names, IReadOnlySet<string>? undecided = null,
+        string prefix = "", bool trackedOnly = false)
     {
         var entries = new Dictionary<string, GitStatusKind>(names);
         var lookup = entries.GetAlternateLookup<ReadOnlySpan<char>>();
@@ -110,7 +119,7 @@ internal sealed class GitStatusSnapshot(Dictionary<string, GitStatusKind> entrie
                 position = oldEnd + 1;
             }
         }
-        return new GitStatusSnapshot(entries);
+        return new GitStatusSnapshot(entries, trackedOnly);
     }
 }
 
@@ -172,7 +181,8 @@ internal static class GitStatusReader
         if (OperatingSystem.IsWindows() && !LooksLikeWindowsExecutable(git)) return null;
         // Outside a repository, the child folders that are repositories show their work trees' state; inside one whose
         // configuration names programs, running Git would run them.
-        if (SafeRepository(folder) is not { } workTree) return await ReadRepositoriesAsync(folder, git, cancellationToken).ConfigureAwait(false);
+        if (TrustedRepository(folder) is not { } workTree) return await ReadRepositoriesAsync(folder, git, cancellationToken).ConfigureAwait(false);
+        bool fullScan = TreeIsLocal(workTree);
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(TimeSpan.FromSeconds(8));
         try
@@ -192,24 +202,37 @@ internal static class GitStatusReader
                     prefix = shown.EndsWith('\n') ? shown[..^1] : shown;
                 }
                 // Submodules are not entered: their configurations are not checked here.
-                string? status = await RunAsync(folder, timeout.Token, gitExecutable, run, "status", "--porcelain=v1", "-z", "--untracked-files=normal", "--ignore-submodules=all", "--", ".").ConfigureAwait(false);
+                // When a worktree contains a junction, Git may follow it while finding untracked files. The index-only
+                // fallback checks every indexed path and rule file before running a status that omits untracked discovery.
+                // A partial snapshot cannot certify clean folders or justify asking third-party Shell overlay handlers.
+                string? tracked = null;
+                if (!fullScan)
+                {
+                    tracked = await RunAsync(workTree, timeout.Token, gitExecutable, run, "ls-files", "--cached", "-z").ConfigureAwait(false);
+                    if (tracked is null || !TrackedPathsAreLocal(workTree, tracked)) return null;
+                }
+                string? status = await RunAsync(folder, timeout.Token, gitExecutable, run, "status", "--porcelain=v1", "-z",
+                    fullScan ? "--untracked-files=normal" : "--untracked-files=no", "--ignore-submodules=all", "--", ".").ConfigureAwait(false);
                 if (status is null) return null;
                 var names = WindowsCaseSensitivity.NamesIn(folder);
-                if (IsUntrackedFolder(status, prefix))
+                if (fullScan && IsUntrackedFolder(status, prefix))
                 {
                     // Git names an untracked folder as one record, and nothing below it is tracked: list its own files.
                     status = await RunAsync(folder, timeout.Token, gitExecutable, run, "status", "--porcelain=v1", "-z", "--untracked-files=all", "--ignore-submodules=all", "--", ".").ConfigureAwait(false);
                     return status is null ? null : GitStatusSnapshot.Parse(string.Empty, status, names, prefix: prefix);
                 }
                 if (await UndecidedAsync(workTree, gitExecutable, timeout.Token, run, configuration.Filters, status).ConfigureAwait(false) is not { } undecided) return null;
-                string? tracked = await RunAsync(folder, timeout.Token, gitExecutable, run, "ls-files", "--cached", "-z", "--", ".").ConfigureAwait(false);
-                return tracked is null ? null : GitStatusSnapshot.Parse(tracked, status, names, undecided, prefix);
+                tracked = await RunAsync(folder, timeout.Token, gitExecutable, run, "ls-files", "--cached", "-z", "--", ".").ConfigureAwait(false);
+                return tracked is null ? null : GitStatusSnapshot.Parse(tracked, status, names, undecided, prefix, trackedOnly: !fullScan);
             }
             finally { Gate.Release(); }
         }
         catch (OperationCanceledException) { return null; }
         catch (IOException) { return null; }
         catch (UnauthorizedAccessException) { return null; }
+        catch (System.Security.SecurityException) { return null; }
+        catch (ArgumentException) { return null; }
+        catch (NotSupportedException) { return null; }
         catch (Win32Exception) { return null; } // Git is optional.
     }
 
@@ -285,6 +308,13 @@ internal static class GitStatusReader
     /// </summary>
     internal static string? SafeRepository(string folder)
     {
+        try { return TrustedRepository(folder) is { } workTree && TreeIsLocal(workTree) ? workTree : null; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException or ArgumentException or NotSupportedException) { return null; }
+    }
+
+    /// <summary>Find the repository after validating Git metadata, without deciding whether untracked discovery is safe.</summary>
+    private static string? TrustedRepository(string folder)
+    {
         try
         {
             if (!IsLocalPath(folder)) return null;
@@ -292,8 +322,8 @@ internal static class GitStatusReader
             {
                 string dotGit = Path.Join(dir.FullName, ".git");
                 if (!IsLocalPath(dotGit)) return null;
-                if (Directory.Exists(dotGit)) return Trusted(dotGit) && TreeIsLocal(dir.FullName) ? dir.FullName : null;
-                if (File.Exists(dotGit)) return LinkedGitDir(dotGit, dir.FullName) is { } linked && Trusted(linked) && TreeIsLocal(dir.FullName) ? dir.FullName : null;
+                if (Directory.Exists(dotGit)) return Trusted(dotGit) ? dir.FullName : null;
+                if (File.Exists(dotGit)) return LinkedGitDir(dotGit, dir.FullName) is { } linked && Trusted(linked) ? dir.FullName : null;
             }
         }
         // A path a repository's files name can be unusable as a path at all (ArgumentException, NotSupportedException):
@@ -348,6 +378,49 @@ internal static class GitStatusReader
                     if (directory.Depth >= maxDepth) return false;
                     pending.Push((item.FullName, directory.Depth + 1));
                 }
+            }
+        }
+        return true;
+    }
+
+    /// <summary>
+    /// The tracked-only status may inspect indexed paths and the rules above them, but has no reason to enumerate
+    /// untracked directories. Verify that whole read set without following a reparse point. The check is deliberately
+    /// bounded and, like the full-tree admission, does not protect against a later path swap.
+    /// </summary>
+    private static bool TrackedPathsAreLocal(string workTree, string tracked)
+    {
+        if (!OperatingSystem.IsWindows()) return true;
+        const int maxPaths = 25_000, maxCharacters = 2_000_000;
+        if (!IsLocalPath(workTree) || tracked.Length > maxCharacters) return false;
+        var checkedPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        long started = Stopwatch.GetTimestamp();
+        int count = 0;
+
+        bool Plain(string path)
+        {
+            if (!checkedPaths.Add(path)) return true;
+            try { return (File.GetAttributes(path) & FileAttributes.ReparsePoint) == 0; }
+            catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException) { return true; }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException or ArgumentException or NotSupportedException) { return false; }
+        }
+
+        bool Rules(string directory) => Plain(Path.Join(directory, ".gitattributes")) &&
+            Plain(Path.Join(directory, ".gitignore")) && Plain(Path.Join(directory, ".gitmodules"));
+
+        if (!Rules(workTree)) return false;
+        foreach (string path in tracked.Split('\0', StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (++count > maxPaths || Stopwatch.GetElapsedTime(started) > TimeSpan.FromSeconds(5) ||
+                path.EndsWith('/') || Path.IsPathRooted(path)) return false;
+            string[] parts = path.Split('/');
+            string current = workTree;
+            for (int i = 0; i < parts.Length; i++)
+            {
+                string part = parts[i];
+                if (part.Length == 0 || part is "." or ".." || part.IndexOfAny(['\\', ':', '\0']) >= 0) return false;
+                current = Path.Join(current, part);
+                if (!Plain(current) || i < parts.Length - 1 && !Rules(current)) return false;
             }
         }
         return true;

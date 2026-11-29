@@ -99,6 +99,21 @@ public sealed class GitStatusTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void Tracked_only_snapshot_does_not_certify_clean_folders_or_equal_a_full_snapshot()
+    {
+        const string tracked = "clean.txt\0clean-folder/a.txt\0changed-folder/b.txt\0";
+        const string status = " M changed-folder/b.txt\0";
+        var partial = GitStatusSnapshot.Parse(tracked, status, StringComparer.Ordinal, trackedOnly: true);
+        var full = GitStatusSnapshot.Parse(tracked, status, StringComparer.Ordinal);
+
+        Assert.True(partial.TrackedOnly);
+        Assert.Equal(GitStatusKind.Clean, partial.ForName("clean.txt"));
+        Assert.Equal(GitStatusKind.None, partial.ForName("clean-folder", isDirectory: true));
+        Assert.Equal(GitStatusKind.Modified, partial.ForName("changed-folder", isDirectory: true));
+        Assert.False(GitStatusSnapshot.Same(partial, full));
+    }
+
+    [Fact]
     public void Snapshot_near_the_git_output_budget_does_not_allocate_per_tracked_path()
     {
         // Every path belongs to the same immediate child. The reader permits up to four million

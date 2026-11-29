@@ -6,12 +6,31 @@ namespace FileCat.App.Tests;
 
 public sealed class GitWorktreeTreeTests
 {
+    [Fact]
+    public async Task Opt_in_large_checkout_with_ignored_junction_keeps_tracked_file_badges()
+    {
+        string? root = Environment.GetEnvironmentVariable("FILECAT_GIT_PARTIAL_SMOKE_ROOT");
+        if (!OperatingSystem.IsWindows() || string.IsNullOrEmpty(root))
+        {
+            Assert.Skip("Set FILECAT_GIT_PARTIAL_SMOKE_ROOT to a local checkout with an ignored junction.");
+            return;
+        }
+        Assert.True((File.GetAttributes(Path.Join(root, "artifacts")) & FileAttributes.ReparsePoint) != 0);
+        Assert.Null(GitStatusReader.SafeRepository(root));
+
+        var snapshot = await GitStatusReader.ReadAsync(root, TestContext.Current.CancellationToken);
+
+        Assert.NotNull(snapshot);
+        Assert.True(snapshot.TrackedOnly);
+        Assert.Equal(GitStatusKind.Clean, snapshot.ForName(".editorconfig"));
+    }
+
     [Theory]
     [InlineData("direct")]
     [InlineData("nested")]
     [InlineData("configured")]
     [InlineData("linked")]
-    public async Task Automatic_badges_refuse_junctions_below_the_actual_worktree(string location)
+    public async Task Junctions_leave_only_checked_tracked_file_badges(string location)
     {
         if (!OperatingSystem.IsWindows()) { Assert.Skip("Windows junction boundary; Unix mounts require separate qualification."); return; }
         using var fixture = new Fixture();
@@ -26,9 +45,71 @@ public sealed class GitWorktreeTreeTests
         var snapshot = await GitStatusReader.ReadAsync(selected, TestContext.Current.CancellationToken, fixture.GitExecutable);
 
         Assert.Equal("owned target-only bytes\n", File.ReadAllText(targetFile));
-        TestContext.Current.TestOutputHelper!.WriteLine(JsonSerializer.Serialize(new { location, SnapshotPresent = snapshot is not null, TargetUnchanged = true }));
-        Assert.Null(snapshot);
+        TestContext.Current.TestOutputHelper!.WriteLine(JsonSerializer.Serialize(new { location, SnapshotPresent = snapshot is not null,
+            TrackedOnly = snapshot?.TrackedOnly, TargetUnchanged = true }));
+        if (location == "configured") Assert.Null(snapshot); // core.worktree itself names the linked tree.
+        else
+        {
+            Assert.NotNull(snapshot);
+            Assert.True(snapshot.TrackedOnly);
+            Assert.Equal(GitStatusKind.Clean, snapshot.ForName("tracked.txt"));
+            Assert.Equal(GitStatusKind.None, snapshot.ForName("target-link", isDirectory: true));
+        }
         Assert.Null(GitStatusReader.SafeRepository(selected));
+    }
+
+    [Fact]
+    public async Task Tracked_only_badges_report_changes_but_leave_untracked_and_clean_folders_plain()
+    {
+        if (!OperatingSystem.IsWindows()) { Assert.Skip("Windows junction boundary."); return; }
+        using var fixture = new Fixture();
+        string repository = fixture.Repository;
+        string folder = Directory.CreateDirectory(Path.Join(repository, "clean-folder")).FullName;
+        File.WriteAllText(Path.Join(folder, "clean.txt"), "owned clean bytes\n");
+        fixture.Git(repository, "add", "clean-folder/clean.txt");
+        fixture.Git(repository, "commit", "-q", "-m", "owned clean folder");
+        File.AppendAllText(Path.Join(repository, "tracked.txt"), "changed\n");
+        File.WriteAllText(Path.Join(repository, "untracked.txt"), "untracked\n");
+        string target = Directory.CreateDirectory(Path.Join(fixture.Root, "target")).FullName;
+        fixture.Junction(Path.Join(repository, "target-link"), target);
+
+        var snapshot = await GitStatusReader.ReadAsync(repository, TestContext.Current.CancellationToken, fixture.GitExecutable);
+
+        Assert.NotNull(snapshot);
+        Assert.True(snapshot.TrackedOnly);
+        Assert.Equal(GitStatusKind.Modified, snapshot.ForName("tracked.txt"));
+        Assert.Equal(GitStatusKind.None, snapshot.ForName("untracked.txt"));
+        Assert.Equal(GitStatusKind.None, snapshot.ForName("clean-folder", isDirectory: true));
+        Assert.Equal(GitStatusKind.Clean, snapshot.ForName("clean-folder"));
+    }
+
+    [Theory]
+    [InlineData("tracked-directory")]
+    [InlineData("rule-file")]
+    public async Task Tracked_only_fallback_refuses_paths_git_could_follow(string kind)
+    {
+        if (!OperatingSystem.IsWindows()) { Assert.Skip("Windows junction boundary."); return; }
+        using var fixture = new Fixture();
+        string repository = fixture.Repository;
+        string target = Directory.CreateDirectory(Path.Join(fixture.Root, "target")).FullName;
+        string link;
+        if (kind == "tracked-directory")
+        {
+            string tracked = Directory.CreateDirectory(Path.Join(repository, "nested")).FullName;
+            File.WriteAllText(Path.Join(tracked, "child.txt"), "original\n");
+            fixture.Git(repository, "add", "nested/child.txt");
+            fixture.Git(repository, "commit", "-q", "-m", "owned nested file");
+            Assert.StartsWith(Path.GetFullPath(fixture.Root) + Path.DirectorySeparatorChar, Path.GetFullPath(tracked));
+            Directory.Delete(tracked, recursive: true);
+            link = tracked;
+        }
+        else link = Path.Join(repository, ".gitattributes");
+        fixture.Junction(link, target);
+
+        var snapshot = await GitStatusReader.ReadAsync(repository, TestContext.Current.CancellationToken, fixture.GitExecutable);
+
+        Assert.Null(snapshot);
+        Assert.Empty(Directory.GetFileSystemEntries(target));
     }
 
     [Theory]
@@ -109,7 +190,7 @@ public sealed class GitWorktreeTreeTests
             Assert.True((File.GetAttributes(link) & FileAttributes.ReparsePoint) != 0);
         }
 
-        private void Git(string directory, params string[] arguments) => Run(GitExecutable, directory,
+        internal void Git(string directory, params string[] arguments) => Run(GitExecutable, directory,
             ["-c", "user.name=Owned control", "-c", "user.email=owned@example.invalid", "-c", "core.autocrlf=false", .. arguments]);
 
         private static void Run(string executable, string directory, string[] arguments)

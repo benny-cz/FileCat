@@ -25,13 +25,12 @@ public sealed class ManyTabsTests
             string folder = Directory.CreateDirectory(Path.Combine(root, "opened")).FullName;
             File.WriteAllText(Path.Combine(folder, "first.txt"), "1");
             var location = Location.FileSystem(folder);
-            int changes = 0;
             TabViewModel.WatcherWait = TimeSpan.FromSeconds(5);
             TabViewModel.NewChangeMonitor = (path, changed) =>
             {
-                var monitor = createMonitor(path, changed);
-                if (path == folder) monitor.Noticed = (_, _) => Interlocked.Increment(ref changes);
-                return monitor;
+                // A platform watcher may report changes made before it started (notably macOS FSEvents). This test
+                // isolates activation from those notices; the listing generation below measures actual scans.
+                return createMonitor(path, path == folder ? () => { } : changed);
             };
 
             if (restoreWorkspace)
@@ -41,7 +40,7 @@ public sealed class ManyTabsTests
             var tab = vm.Workspace.ActiveTab!;
             await FileListFixture.Wait(() => tab.Listing.State == ListingState.Complete);
             Assert.True(tab.IsWatching);
-            Assert.Equal(0, Volatile.Read(ref changes));
+            Assert.Equal(1, tab.Listing.Generation);
         }
         finally
         {
