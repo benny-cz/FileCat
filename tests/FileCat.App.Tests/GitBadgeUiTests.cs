@@ -99,7 +99,7 @@ public sealed class GitBadgeUiTests
     }
 
     [AvaloniaFact]
-    public async Task Ignored_junction_still_shows_a_tracked_file_badge_in_the_list()
+    public async Task Ignored_junction_still_shows_tracked_file_and_folder_badges_in_the_list()
     {
         if (!OperatingSystem.IsWindows() || GitStatusReader.FindAutomaticGit() is not { } git)
         {
@@ -132,9 +132,12 @@ public sealed class GitBadgeUiTests
             Git("init", "-q");
             File.WriteAllText(Path.Join(root, ".gitignore"), "ignored-link/\n");
             File.WriteAllText(Path.Join(root, "tracked.txt"), "committed\n");
-            Git("add", ".gitignore", "tracked.txt");
+            string trackedFolder = Directory.CreateDirectory(Path.Join(root, "tracked-folder")).FullName;
+            File.WriteAllText(Path.Join(trackedFolder, "child.txt"), "committed\n");
+            Git("add", ".gitignore", "tracked.txt", "tracked-folder/child.txt");
             Git("commit", "-q", "-m", "owned fixture");
             File.WriteAllText(Path.Join(root, "untracked.txt"), "untracked\n");
+            Directory.CreateDirectory(Path.Join(root, "untracked-folder"));
             var link = new ProcessStartInfo(Path.Join(Environment.SystemDirectory, "cmd.exe"))
             {
                 WorkingDirectory = root, UseShellExecute = false, CreateNoWindow = true,
@@ -162,19 +165,30 @@ public sealed class GitBadgeUiTests
             {
                 var ct = TestContext.Current.CancellationToken;
                 await Wait(() => tab.Listing.State == ListingState.Complete, ct);
-                int tracked = -1, untracked = -1;
+                int tracked = -1, trackedDir = -1, untracked = -1, untrackedDir = -1, ignored = -1;
                 await Wait(() =>
                 {
                     tracked = Enumerable.Range(0, tab.Listing.Store.Count).FirstOrDefault(i => tab.Listing.Store[i].Name == "tracked.txt", -1);
+                    trackedDir = Enumerable.Range(0, tab.Listing.Store.Count).FirstOrDefault(i => tab.Listing.Store[i].Name == "tracked-folder", -1);
                     untracked = Enumerable.Range(0, tab.Listing.Store.Count).FirstOrDefault(i => tab.Listing.Store[i].Name == "untracked.txt", -1);
-                    return tracked >= 0 && untracked >= 0;
+                    untrackedDir = Enumerable.Range(0, tab.Listing.Store.Count).FirstOrDefault(i => tab.Listing.Store[i].Name == "untracked-folder", -1);
+                    ignored = Enumerable.Range(0, tab.Listing.Store.Count).FirstOrDefault(i => tab.Listing.Store[i].Name == "ignored-link", -1);
+                    return tracked >= 0 && trackedDir >= 0 && untracked >= 0 && untrackedDir >= 0 && ignored >= 0;
                 }, ct);
                 await Wait(() => list.DescribeItem(tracked).Contains("Git clean", StringComparison.Ordinal), ct);
-                Assert.DoesNotContain("Git untracked", list.DescribeItem(untracked));
+                await Wait(() => list.DescribeItem(trackedDir).Contains("Git tracked files clean", StringComparison.Ordinal), ct);
+                Assert.DoesNotContain("Git ", list.DescribeItem(untracked));
+                Assert.DoesNotContain("Git ", list.DescribeItem(untrackedDir));
+                Assert.DoesNotContain("Git ", list.DescribeItem(ignored));
                 int row = tab.Listing.GetVisibleIndex(tracked);
                 var iconPoint = list.TranslatePoint(new Point(12, list.GetRowBounds(row).Center.Y), window)!.Value;
                 window.MouseMove(iconPoint);
                 Assert.Equal("Git clean", ToolTip.GetTip(list));
+                window.MouseMove(new Point(120, 10));
+                int folderRow = tab.Listing.GetVisibleIndex(trackedDir);
+                var folderIcon = list.TranslatePoint(new Point(12, list.GetRowBounds(folderRow).Center.Y), window)!.Value;
+                window.MouseMove(folderIcon);
+                Assert.Equal("Git tracked files clean", ToolTip.GetTip(list));
             }
             finally { window.Close(); tab.Dispose(); }
         }

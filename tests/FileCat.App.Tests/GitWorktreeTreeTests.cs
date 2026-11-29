@@ -23,6 +23,8 @@ public sealed class GitWorktreeTreeTests
         Assert.NotNull(snapshot);
         Assert.True(snapshot.TrackedOnly);
         Assert.Equal(GitStatusKind.Clean, snapshot.ForName(".editorconfig"));
+        Assert.NotEqual(GitStatusKind.None, snapshot.ForName("src"));
+        Assert.Equal(GitStatusKind.None, snapshot.ForName("artifacts"));
     }
 
     [Theory]
@@ -53,23 +55,29 @@ public sealed class GitWorktreeTreeTests
             Assert.NotNull(snapshot);
             Assert.True(snapshot.TrackedOnly);
             Assert.Equal(GitStatusKind.Clean, snapshot.ForName("tracked.txt"));
-            Assert.Equal(GitStatusKind.None, snapshot.ForName("target-link", isDirectory: true));
+            Assert.Equal(GitStatusKind.None, snapshot.ForName("target-link"));
         }
         Assert.Null(GitStatusReader.SafeRepository(selected));
     }
 
     [Fact]
-    public async Task Tracked_only_badges_report_changes_but_leave_untracked_and_clean_folders_plain()
+    public async Task Tracked_only_badges_report_tracked_folders_and_leave_untracked_folders_plain()
     {
         if (!OperatingSystem.IsWindows()) { Assert.Skip("Windows junction boundary."); return; }
         using var fixture = new Fixture();
         string repository = fixture.Repository;
         string folder = Directory.CreateDirectory(Path.Join(repository, "clean-folder")).FullName;
         File.WriteAllText(Path.Join(folder, "clean.txt"), "owned clean bytes\n");
-        fixture.Git(repository, "add", "clean-folder/clean.txt");
+        string changedFolder = Directory.CreateDirectory(Path.Join(repository, "changed-folder")).FullName;
+        string changed = Path.Join(changedFolder, "changed.txt");
+        File.WriteAllText(changed, "owned original bytes\n");
+        fixture.Git(repository, "add", "clean-folder/clean.txt", "changed-folder/changed.txt");
         fixture.Git(repository, "commit", "-q", "-m", "owned clean folder");
         File.AppendAllText(Path.Join(repository, "tracked.txt"), "changed\n");
+        File.AppendAllText(changed, "changed\n");
         File.WriteAllText(Path.Join(repository, "untracked.txt"), "untracked\n");
+        Directory.CreateDirectory(Path.Join(repository, "untracked-folder"));
+        File.WriteAllText(Path.Join(folder, "untracked-child.txt"), "untracked\n");
         string target = Directory.CreateDirectory(Path.Join(fixture.Root, "target")).FullName;
         fixture.Junction(Path.Join(repository, "target-link"), target);
 
@@ -79,8 +87,10 @@ public sealed class GitWorktreeTreeTests
         Assert.True(snapshot.TrackedOnly);
         Assert.Equal(GitStatusKind.Modified, snapshot.ForName("tracked.txt"));
         Assert.Equal(GitStatusKind.None, snapshot.ForName("untracked.txt"));
-        Assert.Equal(GitStatusKind.None, snapshot.ForName("clean-folder", isDirectory: true));
         Assert.Equal(GitStatusKind.Clean, snapshot.ForName("clean-folder"));
+        Assert.Equal(GitStatusKind.Modified, snapshot.ForName("changed-folder"));
+        Assert.Equal(GitStatusKind.None, snapshot.ForName("untracked-folder"));
+        Assert.Equal(GitStatusKind.None, snapshot.ForName("target-link"));
     }
 
     [Theory]

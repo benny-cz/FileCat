@@ -24,12 +24,7 @@ internal sealed class GitStatusSnapshot(Dictionary<string, GitStatusKind> entrie
     /// <summary>Untracked children were not inspected; only indexed paths have a known state.</summary>
     internal bool TrackedOnly { get; } = trackedOnly;
 
-    internal GitStatusKind ForName(string name, bool isDirectory = false)
-    {
-        var state = _entries.GetValueOrDefault(name);
-        // A clean tracked subtree can still contain an untracked change. Never call it a clean folder in a partial read.
-        return TrackedOnly && isDirectory && state == GitStatusKind.Clean ? GitStatusKind.None : state;
-    }
+    internal GitStatusKind ForName(string name) => _entries.GetValueOrDefault(name);
 
     /// <summary>Whether two snapshots give every name the same state (null: no repository).</summary>
     internal static bool Same(GitStatusSnapshot? a, GitStatusSnapshot? b) =>

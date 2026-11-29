@@ -1353,7 +1353,7 @@ public sealed partial class FileListControl : Control
             {
                 double iconX = colX + MarkGutter;
                 var icons = Tab?.Services.Icons;
-                GitStatusKind git = _gitStatuses?.ForName(e.Name, e.Kind == EntryKind.Directory) ?? GitStatusKind.None;
+                GitStatusKind git = _gitStatuses?.ForName(e.Name) ?? GitStatusKind.None;
                 // A Git state is FileCat's own mark: an installed overlay (TortoiseGit's) drawn at 16 pixels hardly reads.
                 var shellOverlay = _gitStatuses is not { TrackedOnly: false } || git != GitStatusKind.None
                     ? null : icons?.ShellOverlayIcon(e, Tab!.Location, git);
@@ -1900,7 +1900,8 @@ public sealed partial class FileListControl : Control
             var entry = listing.GetVisible(row);
             if ((overIcon || overCell) && entry.Kind == EntryKind.File && Tab is { HasSidecars: true } tab)
                 tip = tab.VerificationTip(entry, listing.GetStoreIndex(row));
-            if (overIcon && GitStatusLabel(_gitStatuses?.ForName(entry.Name, entry.Kind == EntryKind.Directory) ?? GitStatusKind.None) is { } gitLabel)
+            if (overIcon && GitStatusLabel(_gitStatuses?.ForName(entry.Name) ?? GitStatusKind.None,
+                    _gitStatuses?.TrackedOnly == true && entry.Kind == EntryKind.Directory) is { } gitLabel)
                 tip = tip is null ? gitLabel : tip + "\n" + gitLabel;
             if (tip is null && _renderedCells.TryGetValue((row, col), out var cell) &&
                 cell.StoreIndex == listing.GetStoreIndex(row) && cell.Name == entry.Name && cell.Kind == entry.Kind &&
@@ -2363,8 +2364,9 @@ public sealed partial class FileListControl : Control
         return details;
     }
 
-    internal static string? GitStatusLabel(GitStatusKind status) => status switch
+    internal static string? GitStatusLabel(GitStatusKind status, bool trackedOnlyDirectory = false) => status switch
     {
+        GitStatusKind.Clean when trackedOnlyDirectory => "Git tracked files clean",
         GitStatusKind.Clean => "Git clean",
         GitStatusKind.Untracked => "Git untracked",
         GitStatusKind.Added => "Git added",
@@ -2386,7 +2388,8 @@ public sealed partial class FileListControl : Control
         if (e.Modified > 0 && e.Kind != EntryKind.Parent) details += ", modified " + Formatters.Date(e);
         // Parent navigation can never be marked, so its mark state is not described.
         var marked = e.Kind == EntryKind.Parent ? string.Empty : listing.IsMarked(storeIndex) ? ", marked" : ", not marked";
-        var git = GitStatusLabel(_gitStatuses?.ForName(e.Name, e.Kind == EntryKind.Directory) ?? GitStatusKind.None) is { } gitLabel
+        var git = GitStatusLabel(_gitStatuses?.ForName(e.Name) ?? GitStatusKind.None,
+            _gitStatuses?.TrackedOnly == true && e.Kind == EntryKind.Directory) is { } gitLabel
             ? ", " + gitLabel : string.Empty;
         details += ItemWarnings(e, Tab?.Location, IsInCloudRoot(Tab));
         if (Tab is { } owner && e.Tag is ResultTag) details += ", location: " + ItemLocation(owner, e);

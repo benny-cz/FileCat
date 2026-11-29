@@ -99,7 +99,7 @@ public sealed class GitStatusTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public void Tracked_only_snapshot_does_not_certify_clean_folders_or_equal_a_full_snapshot()
+    public void Tracked_only_snapshot_marks_clean_tracked_folders_without_claiming_untracked_content()
     {
         const string tracked = "clean.txt\0clean-folder/a.txt\0changed-folder/b.txt\0";
         const string status = " M changed-folder/b.txt\0";
@@ -108,8 +108,9 @@ public sealed class GitStatusTests(ITestOutputHelper output)
 
         Assert.True(partial.TrackedOnly);
         Assert.Equal(GitStatusKind.Clean, partial.ForName("clean.txt"));
-        Assert.Equal(GitStatusKind.None, partial.ForName("clean-folder", isDirectory: true));
-        Assert.Equal(GitStatusKind.Modified, partial.ForName("changed-folder", isDirectory: true));
+        Assert.Equal(GitStatusKind.Clean, partial.ForName("clean-folder"));
+        Assert.Equal(GitStatusKind.Modified, partial.ForName("changed-folder"));
+        Assert.Equal(GitStatusKind.None, partial.ForName("untracked-folder"));
         Assert.False(GitStatusSnapshot.Same(partial, full));
     }
 
