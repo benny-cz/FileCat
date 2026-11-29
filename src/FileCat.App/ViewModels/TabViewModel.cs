@@ -297,7 +297,6 @@ public sealed partial class TabViewModel : ObservableObject, IDisposable
     private bool _registryDirty;
     /// <summary>The folder changed while it was being read: it is read again once that read completes.</summary>
     private bool _folderDirty;
-    private DateTime _folderStampAtLoad;
 
     partial void OnIsActiveTabChanged(bool value)
     {
@@ -305,7 +304,9 @@ public sealed partial class TabViewModel : ObservableObject, IDisposable
         {
             Services.Metadata.ExpireRefreshable();
             StartWatching();
-            RefreshIfFolderChanged();
+            // Changes while the tab was unwatched may leave the folder's timestamp unchanged.
+            if (Location is { IsFileSystem: true } folder) OnFolderChanged(folder);
+            else if (Location is { Scheme: Schemes.Registry } && Listing.State == ListingState.Complete) Listing.Refresh();
             _freeSpaceTimer.Start();
             if (Listing.State == ListingState.Complete && !Listing.IsRefreshing) RequestFreeSpace();
         }
@@ -355,7 +356,7 @@ public sealed partial class TabViewModel : ObservableObject, IDisposable
                 return;
             }
             Watch(t.Result, loc);
-            RefreshIfFolderChanged(); // a change between the read and the watcher
+            OnFolderChanged(loc); // catch up on changes made before the watcher started
         }), CancellationToken.None, TaskContinuationOptions.OnlyOnRanToCompletion, TaskScheduler.Default);
     }
 
@@ -385,14 +386,14 @@ public sealed partial class TabViewModel : ObservableObject, IDisposable
         }), TaskScheduler.Default);
     }
 
-    /// <summary>The folder shown changed (a notification, or its time stamp): it is read again.</summary>
+    /// <summary>Rereads the shown folder after a change notification or a gap in watching.</summary>
     private void OnFolderChanged(Location loc)
     {
-        // The report may arrive after the tab closed or moved on (the post outlives the watcher).
-        if (_disposed || Location != loc) return;
+        // A watcher can still have a report queued when the tab is hidden, moved or closed.
+        if (_disposed || !IsActiveTab || Location != loc) return;
         if (Listing.State == ListingState.Complete && !Listing.IsRefreshing) Listing.Refresh();
         // A read already under way may have passed what changed: another follows it.
-        else _folderDirty = true;
+        else if (Listing.State == ListingState.Loading || Listing.IsRefreshing) _folderDirty = true;
     }
 
     private void StopWatching()
@@ -408,27 +409,6 @@ public sealed partial class TabViewModel : ObservableObject, IDisposable
         _folderDirty = false;
     }
 
-    /// <summary>An inactive tab was not watched: a cheap folder timestamp check decides whether to refresh.</summary>
-    private void RefreshIfFolderChanged()
-    {
-        if (Location is { Scheme: Schemes.Registry } && Listing.State == ListingState.Complete)
-        {
-            Listing.Refresh();
-            return;
-        }
-        if (Location is not { IsFileSystem: true } loc || Listing.State != ListingState.Complete) return;
-        var device = Services.Providers.For(loc).GetDeviceKey(loc);
-        var stamp = _folderStampAtLoad;
-        _ = Services.Io.Run(device, Core.Threading.IoPriority.Normal, _ => Directory.GetLastWriteTimeUtc(loc.Path)).ContinueWith(t =>
-        {
-            if (t.IsCompletedSuccessfully && t.Result != stamp)
-                Services.Ui.Post(() =>
-                {
-                    if (Location == loc && !Listing.IsRefreshing) Listing.Refresh();
-                });
-        }, TaskScheduler.Default);
-    }
-
     private void OnLoadCompleted()
     {
         if (Location is { Scheme: Schemes.AnalysisFolder } analysisFolder && Banner is null)
@@ -441,18 +421,15 @@ public sealed partial class TabViewModel : ObservableObject, IDisposable
         if (_monitor is not null) _monitor.MinInterval = TimeSpan.FromMilliseconds(Math.Clamp(Listing.LastLoadDuration.TotalMilliseconds * 3, 300, 10_000));
         // Read again what changed during the read, through the monitor's throttle: a folder in constant churn is not
         // reread back to back.
-        if (_folderDirty && !Listing.IsRefreshing)
+        if (_folderDirty && !Listing.IsRefreshing && Location is { IsFileSystem: true } folder)
         {
             _folderDirty = false;
             if (_monitor is { } monitor) monitor.Again();
-            // Only the time stamp is read here, and it already told of this change: read the folder again now.
-            else Services.Ui.Post(() => { if (!_disposed && !Listing.IsRefreshing) Listing.Refresh(); });
-        }
-        if (Location is { IsFileSystem: true } loc)
-        {
-            var device = Services.Providers.For(loc).GetDeviceKey(loc);
-            _ = Services.Io.Run(device, Core.Threading.IoPriority.Background, _ => Directory.GetLastWriteTimeUtc(loc.Path))
-                .ContinueWith(t => { if (t.IsCompletedSuccessfully) _folderStampAtLoad = t.Result; }, TaskScheduler.Default);
+            else
+            {
+                long watch = _watchGeneration;
+                Services.Ui.Post(() => { if (watch == _watchGeneration) OnFolderChanged(folder); });
+            }
         }
     }
 
@@ -850,6 +827,12 @@ public sealed partial class TabViewModel : ObservableObject, IDisposable
         _ = provider;
     }
 
+    internal void CancelListingRead()
+    {
+        _folderDirty = false;
+        Listing.CancelLoading();
+    }
+
     public void Refresh()
     {
         if (_disposed) return;
@@ -874,8 +857,8 @@ public sealed partial class TabViewModel : ObservableObject, IDisposable
     private Timer? _slowRefreshCheck;
 
     /// <summary>
-    /// Whether the tab shows it is busy: while it loads, or rereads because the user asked (Refresh); a reread the
-    /// folder's own changes started (a watcher's notice, a newer time stamp) only after <see cref="QuietRefreshGrace"/>.
+    /// Whether the tab shows it is busy: immediately for navigation and manual refresh, or after
+    /// <see cref="QuietRefreshGrace"/> for an automatic reread from a watcher notice or tab switch.
     /// The old rows stay meanwhile, so a folder that keeps changing (C:\Windows) no longer flashes the tab's ⟳ and
     /// "refreshing…" every second; a slow reread (a network share) still says so.
     /// </summary>

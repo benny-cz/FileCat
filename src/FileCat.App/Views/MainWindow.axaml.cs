@@ -1027,7 +1027,7 @@ public partial class MainWindow : Window, IViewActions, IWorkspaceViewportProvid
         if (tab.CancelPendingNavigation()) return true;
         if (tab.Listing.State == ListingState.Loading || tab.Listing.IsRefreshing)
         {
-            tab.Listing.CancelLoading();
+            tab.CancelListingRead();
             return true;
         }
         if (tab.Listing.Filter is not null)

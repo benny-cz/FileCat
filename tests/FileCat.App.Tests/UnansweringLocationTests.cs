@@ -44,9 +44,13 @@ public sealed class UnansweringLocationTests
             Assert.False(tab.IsWatching);
             await Until(() => tab.Listing.State == ListingState.Complete);
 
+            var timestamp = Directory.GetLastWriteTimeUtc(slow);
+            File.WriteAllText(Path.Join(slow, "before-watch.txt"), "x");
+            Directory.SetLastWriteTimeUtc(slow, timestamp);
             gate.Set();
             await Until(() => tab.IsWatching); // the tab still shows the folder: its watcher is taken when it comes
             Assert.Same(held, WatcherOf(tab));
+            await Until(() => Names(tab).Contains("before-watch.txt"));
             File.WriteAllText(Path.Join(slow, "new.txt"), "x");
             await Until(() => Names(tab).Contains("new.txt"));
         }
