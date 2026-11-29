@@ -135,8 +135,14 @@ public sealed partial class PanelViewModel : ObservableObject
         int at = index ?? (ActiveTab is null ? Tabs.Count : Tabs.IndexOf(ActiveTab) + 1);
         Tabs.Insert(Math.Clamp(at, 0, Tabs.Count), tab);
         tab.Navigate(location, focusName, record: false);
-        if (activate || ActiveTab is null) ActiveTab = tab;
+        if (activate || ActiveTab is null) SelectNewTab(tab);
         return tab;
+    }
+
+    internal void SelectNewTab(TabViewModel tab)
+    {
+        tab.RefreshOnNextActivation = false;
+        ActiveTab = tab;
     }
 
     public void AttachTab(TabViewModel tab, int? index = null)

@@ -1,6 +1,8 @@
 using Avalonia.Headless.XUnit;
+using FileCat.App.ViewModels;
 using FileCat.Core.Listing;
 using FileCat.Core.Resources;
+using FileCat.Core.State;
 
 namespace FileCat.App.Tests;
 
@@ -10,6 +12,45 @@ namespace FileCat.App.Tests;
 /// </summary>
 public sealed class ManyTabsTests
 {
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Selecting_a_new_tab_as_it_opens_does_not_schedule_a_second_read(bool restoreWorkspace)
+    {
+        var (services, vm, window, root) = AccessibilityTests.OpenMainWindow();
+        var createMonitor = TabViewModel.NewChangeMonitor;
+        var watcherWait = TabViewModel.WatcherWait;
+        try
+        {
+            string folder = Directory.CreateDirectory(Path.Combine(root, "opened")).FullName;
+            File.WriteAllText(Path.Combine(folder, "first.txt"), "1");
+            var location = Location.FileSystem(folder);
+            int changes = 0;
+            TabViewModel.WatcherWait = TimeSpan.FromSeconds(5);
+            TabViewModel.NewChangeMonitor = (path, changed) =>
+            {
+                var monitor = createMonitor(path, changed);
+                if (path == folder) monitor.Noticed = (_, _) => Interlocked.Increment(ref changes);
+                return monitor;
+            };
+
+            if (restoreWorkspace)
+                vm.Workspace.LoadState(new WorkspaceState { Panels = [new PanelState { Tabs = [new TabState { Location = location }] }] });
+            else vm.Workspace.ActivePanel!.OpenTab(location);
+
+            var tab = vm.Workspace.ActiveTab!;
+            await FileListFixture.Wait(() => tab.Listing.State == ListingState.Complete);
+            Assert.True(tab.IsWatching);
+            Assert.Equal(0, Volatile.Read(ref changes));
+        }
+        finally
+        {
+            TabViewModel.NewChangeMonitor = createMonitor;
+            TabViewModel.WatcherWait = watcherWait;
+            AccessibilityTests.Close(services, window, root);
+        }
+    }
+
     [AvaloniaFact]
     public async Task Only_the_active_tabs_watch_and_a_tab_catches_up_when_it_is_active_again()
     {
@@ -17,7 +58,7 @@ public sealed class ManyTabsTests
         try
         {
             var ct = TestContext.Current.CancellationToken;
-            var tabs = new List<ViewModels.TabViewModel>();
+            var tabs = new List<TabViewModel>();
             for (int i = 0; i < 40; i++)
             {
                 string folder = Directory.CreateDirectory(Path.Combine(root, i == 4 ? "Downloads" : $"folder-{i:00}")).FullName;

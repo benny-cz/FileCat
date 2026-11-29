@@ -298,14 +298,19 @@ public sealed partial class TabViewModel : ObservableObject, IDisposable
     /// <summary>The folder changed while it was being read: it is read again once that read completes.</summary>
     private bool _folderDirty;
 
+    /// <summary>Only the immediate selection of a newly opened tab can use its initial read as-is.</summary>
+    internal bool RefreshOnNextActivation { private get; set; } = true;
+
     partial void OnIsActiveTabChanged(bool value)
     {
         if (value)
         {
+            bool refreshFolder = RefreshOnNextActivation;
+            RefreshOnNextActivation = true;
             Services.Metadata.ExpireRefreshable();
             StartWatching();
             // Changes while the tab was unwatched may leave the folder's timestamp unchanged.
-            if (Location is { IsFileSystem: true } folder) OnFolderChanged(folder);
+            if (refreshFolder && Location is { IsFileSystem: true } folder) OnFolderChanged(folder);
             else if (Location is { Scheme: Schemes.Registry } && Listing.State == ListingState.Complete) Listing.Refresh();
             _freeSpaceTimer.Start();
             if (Listing.State == ListingState.Complete && !Listing.IsRefreshing) RequestFreeSpace();
