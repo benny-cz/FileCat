@@ -445,17 +445,32 @@ public sealed class ListingModelTests : IDisposable
     }
 
     [Fact]
-    public async Task Hidden_items_can_be_hidden()
+    public async Task Hidden_files_and_folders_follow_platform_rules()
     {
         _dir.File("visible.txt");
-        var h = _dir.File("hidden.txt");
-        File.SetAttributes(h, FileAttributes.Hidden);
+        _dir.Dir("visible-folder");
+        string hiddenName = OperatingSystem.IsWindows() ? "hidden.txt" : ".hidden.txt";
+        string hiddenFolder = OperatingSystem.IsWindows() ? "hidden-folder" : ".hidden-folder";
+        var h = _dir.File(hiddenName);
+        var d = _dir.Dir(hiddenFolder);
+        if (OperatingSystem.IsWindows())
+        {
+            File.SetAttributes(h, FileAttributes.Hidden);
+            File.SetAttributes(d, FileAttributes.Hidden);
+            var systemOnly = _dir.File("system.txt");
+            File.SetAttributes(systemOnly, FileAttributes.System);
+        }
         var m = await LoadAsync(_dir.Path);
-        if (!OperatingSystem.IsWindows()) Assert.Skip("The hidden attribute is Windows'.");
-        Assert.Contains("hidden.txt", await VisibleNames(m));
+        Assert.Contains(hiddenName, await VisibleNames(m));
+        Assert.Contains(hiddenFolder, await VisibleNames(m));
+        if (OperatingSystem.IsWindows()) Assert.Contains("system.txt", await VisibleNames(m));
         await _ui.InvokeAsync(() => m.ShowHidden = false);
-        await _ui.WaitUntilAsync(() => m.VisibleCount == 2);
-        Assert.DoesNotContain("hidden.txt", await VisibleNames(m));
+        await _ui.WaitUntilAsync(() => m.VisibleCount == 3);
+        Assert.Equal(["..", "visible-folder", "visible.txt"], await VisibleNames(m));
+        await _ui.InvokeAsync(() => m.ShowHidden = true);
+        await _ui.WaitUntilAsync(() => m.VisibleCount == (OperatingSystem.IsWindows() ? 6 : 5));
+        Assert.Contains(hiddenName, await VisibleNames(m));
+        Assert.Contains(hiddenFolder, await VisibleNames(m));
     }
 
     [Fact]

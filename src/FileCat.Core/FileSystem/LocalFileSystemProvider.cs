@@ -227,7 +227,7 @@ public class LocalFileSystemProvider : ResourceProvider
             // when the list asks for it (IEnumerationSink.IncludeBirthTimes), else unknown.
             Created = OperatingSystem.IsLinux() ? 0 : fe.CreationTimeUtc.UtcTicks,
             Attributes = (uint)attrs,
-            Flags = MapFlags(attrs),
+            Flags = MapFlags(attrs) | (!OperatingSystem.IsWindows() && name.StartsWith('.') ? EntryFlags.Hidden : EntryFlags.None),
         };
         return e;
     }

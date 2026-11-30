@@ -24,7 +24,7 @@ public readonly record struct KeyChord(string Key, KeyMods Mods)
         ["Esc"] = "Escape", ["Return"] = "Enter", ["Backspace"] = "Back", ["BkSp"] = "Back",
         ["Num+"] = "Add", ["Num-"] = "Subtract", ["Num*"] = "Multiply", ["Num/"] = "Divide",
         ["Gray+"] = "Add", ["Gray-"] = "Subtract", ["Gray*"] = "Multiply", ["Gray/"] = "Divide",
-        ["\\"] = "Backslash", ["`"] = "Backtick", [","] = "Comma", ["Spacebar"] = "Space",
+        ["\\"] = "Backslash", ["`"] = "Backtick", [","] = "Comma", ["."] = "OemPeriod", ["~"] = "Tilde", ["Spacebar"] = "Space",
         ["0"] = "D0", ["1"] = "D1", ["2"] = "D2", ["3"] = "D3", ["4"] = "D4",
         ["5"] = "D5", ["6"] = "D6", ["7"] = "D7", ["8"] = "D8", ["9"] = "D9",
     };
@@ -33,7 +33,7 @@ public readonly record struct KeyChord(string Key, KeyMods Mods)
     {
         ["PageUp"] = "PgUp", ["PageDown"] = "PgDn", ["Delete"] = "Del", ["Insert"] = "Ins", ["Escape"] = "Esc",
         ["Back"] = "Backspace", ["Add"] = "Num+", ["Subtract"] = "Num-", ["Multiply"] = "Num*", ["Divide"] = "Num/",
-        ["Backslash"] = "\\", ["Backtick"] = "`", ["Comma"] = ",",
+        ["Backslash"] = "\\", ["Backtick"] = "`", ["Comma"] = ",", ["OemPeriod"] = ".", ["Tilde"] = "~",
         ["D0"] = "0", ["D1"] = "1", ["D2"] = "2", ["D3"] = "3", ["D4"] = "4",
         ["D5"] = "5", ["D6"] = "6", ["D7"] = "7", ["D8"] = "8", ["D9"] = "9",
     };

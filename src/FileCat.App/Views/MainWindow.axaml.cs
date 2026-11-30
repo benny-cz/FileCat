@@ -901,6 +901,15 @@ public partial class MainWindow : Window, IViewActions, IWorkspaceViewportProvid
         bool inText = focused is TextBox;
         var tab = _vm.ActiveTab;
 
+        // Use the produced character, not the physical key: ~ moves between keys on international layouts and
+        // may arrive through AltGr or as a dead-key composition. It takes priority over panel quick search.
+        if (!inText && e.KeySymbol == "~" && TryRunTildeShortcut())
+        {
+            _suppressTextInput = "~";
+            e.Handled = true;
+            return;
+        }
+
         if (!inText && tab is not null && tab.IsQuickSearchActive)
         {
             if (HandleQuickSearchKey(tab, chord, e)) return;
@@ -1058,10 +1067,23 @@ public partial class MainWindow : Window, IViewActions, IWorkspaceViewportProvid
         var text = e.Text;
         var tab = _vm.ActiveTab;
         if (tab is null || string.IsNullOrEmpty(text) || text.Any(char.IsControl)) return;
+        if (text == "~" && TryRunTildeShortcut())
+        {
+            e.Handled = true;
+            return;
+        }
         // Space alone never starts a quick search (it marks).
         if (!tab.IsQuickSearchActive && string.IsNullOrWhiteSpace(text)) return;
         tab.QuickSearchType(text);
         e.Handled = true;
+    }
+
+    private bool TryRunTildeShortcut()
+    {
+        if (_vm.ActiveTab is null || _vm.Services.Keymap.Resolve(new KeyChord("Tilde", KeyMods.None), CommandContext.Panel) is not { } id)
+            return false;
+        _vm.Execute(id);
+        return true;
     }
 
     private CommandLineCompletion.Cycle? _completionCycle;

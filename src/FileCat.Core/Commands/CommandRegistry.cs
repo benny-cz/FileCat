@@ -388,8 +388,8 @@ public sealed class CommandRegistry
             Add(CommandIds.BookmarkGoPrefix + i, $"Go to bookmark {i}", N, null, CommandContext.Panel, $"Ctrl+{i}");
             Add(CommandIds.BookmarkTargetPrefix + i, $"Open bookmark {i} in the target panel", N, null, CommandContext.Panel, $"Alt+Shift+{i}");
         }
-        Add(CommandIds.ToggleHidden, "Show hidden and system items", N, null, CommandContext.Panel, "Ctrl+H");
-        Add(CommandIds.Home, "Go to home folder", N);
+        Add(CommandIds.ToggleHidden, "Show hidden files and folders", N, null, CommandContext.Panel, "Ctrl+.", "Ctrl+H");
+        Add(CommandIds.Home, "Go to home folder", N, null, CommandContext.Panel, "~");
         Add(CommandIds.WorkingSets, "Working sets", N);
 
         Add(CommandIds.SwitchPanel, "Switch to target panel", P, null, CommandContext.Panel, "Tab");
@@ -588,7 +588,7 @@ public sealed class CommandRegistry
         r.Describe(CommandIds.FindSkipCurrent, "In Find: skip the folder being searched now.");
         r.Describe(CommandIds.QuickView, "The target panel shows the file under the cursor as you move through the list.");
         r.Describe(CommandIds.OpenTerminal, "Opens a terminal in this panel's folder.");
-        r.Describe(CommandIds.ToggleHidden, "Shows or hides hidden and system items in every panel.");
+        r.Describe(CommandIds.ToggleHidden, "Shows or hides Windows Hidden and System items or Unix names beginning with a dot in every panel. Settings → Behavior has the same option.");
         r.Describe(CommandIds.ToggleToolbar, "Shows or hides this toolbar; Settings → Appearance has it too.");
         r.Describe(CommandIds.ToggleDriveButtons, "Shows or hides the buttons above each panel that open a drive, This PC, a special folder, a bookmark, or a saved server with one click: everything Alt+F1 and Alt+F2 offer.");
         r.Describe(CommandIds.Settings, "Appearance, behavior, keys, columns, programs, and more.");

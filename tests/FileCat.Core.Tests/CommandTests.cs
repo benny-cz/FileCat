@@ -19,6 +19,8 @@ public class CommandTests
     [InlineData("Ctrl+Shift+3", "D3", KeyMods.Ctrl | KeyMods.Shift)]
     [InlineData("alt+left", "left", KeyMods.Alt)]
     [InlineData("Ctrl+a", "A", KeyMods.Ctrl)]
+    [InlineData("Ctrl+.", "OemPeriod", KeyMods.Ctrl)]
+    [InlineData("~", "Tilde", KeyMods.None)]
     public void Parses_chords(string text, string key, KeyMods mods)
     {
         var c = KeyChord.Parse(text);
@@ -31,6 +33,8 @@ public class CommandTests
     [InlineData("Num+")]
     [InlineData("Ctrl+PgUp")]
     [InlineData("Alt+F7")]
+    [InlineData("Ctrl+.")]
+    [InlineData("~")]
     public void Display_round_trips(string text)
     {
         var c = KeyChord.Parse(text);
@@ -60,6 +64,9 @@ public class CommandTests
         Assert.Equal(CommandIds.OpenTerminal, k.Resolve(KeyChord.Parse("Ctrl+`"), CommandContext.Panel));
         Assert.Equal(CommandIds.MarkRestore, k.Resolve(KeyChord.Parse("Ctrl+Num/"), CommandContext.Panel));
         Assert.Equal(CommandIds.Palette, k.Resolve(KeyChord.Parse("Ctrl+Shift+P"), CommandContext.Panel));
+        Assert.Equal(CommandIds.ToggleHidden, k.Resolve(KeyChord.Parse("Ctrl+."), CommandContext.Panel));
+        Assert.Equal(CommandIds.ToggleHidden, k.Resolve(KeyChord.Parse("Ctrl+H"), CommandContext.Panel));
+        Assert.Equal(CommandIds.Home, k.Resolve(KeyChord.Parse("~"), CommandContext.Panel));
     }
 
     [Fact]

@@ -5,6 +5,8 @@ unavailable for a location, FileCat's status line says why (for example, "Items 
 
 The main toolbar defaults to ten stable actions: Back, Forward, Parent, Refresh, Copy, Move, New folder, Delete, Find and Jobs. **More** groups the other toolbar commands, including compare and Settings; menus, command search and shortcuts remain available. Settings → Appearance can restore the classic full toolbar. Each panel's compact Places row shows a short stable set and pinned destinations. Its **More places** menu retains every destination and lets you pin or clear pins; Alt+F1/Alt+F2 opens the complete location menu. Appearance can restore all Places buttons.
 
+In a file panel, typing `~` opens the local home folder on every platform. Ctrl+. toggles hidden files and folders; Settings → Behavior has the same option. On Windows it hides items with the Hidden or System attribute; on Linux and macOS it hides names beginning with a dot. Bulk rename (Ctrl+M) with the cursor on `..` and no marks previews every visible file and folder in the current panel; marks take priority when present.
+
 ## Platforms
 
 | Platform | Tier | Notes |

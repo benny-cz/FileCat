@@ -91,7 +91,8 @@ public static class SettingsDialog
             ("", Note("View → Theme… previews every theme. System high contrast takes priority. FileCat follows reduced-motion settings on Windows, macOS, and GNOME; on other desktops, turn off Animate theme effects here."))) });
 
         // ---- Behavior
-        var hidden = new CheckBox { Content = "Show hidden and system items (dimmed)", IsChecked = s.ShowHidden };
+        var hidden = new CheckBox { Content = "Show hidden files and folders", IsChecked = s.ShowHidden };
+        var hiddenNote = Note("Windows: items with the Hidden or System attribute. macOS and Linux: names beginning with a dot (.). Hidden items are dimmed when shown. Ctrl+. toggles this in the panels.");
         var natural = new CheckBox { Content = "Natural sort (file2 before file10)", IsChecked = s.NaturalSort };
         var dirsFirst = new CheckBox { Content = "Folders before files", IsChecked = s.DirectoriesFirst };
         var confirmRecycle = new CheckBox { Content = $"Ask before moving items to {RecycleText.Destination}", IsChecked = s.ConfirmRecycle };
@@ -107,7 +108,7 @@ public static class SettingsDialog
         var verify = new ComboBox { ItemsSource = new[] { "Size and metadata (fast)", "Read back and compare content" }, SelectedIndex = s.DefaultVerify == "ReadBack" ? 1 : 0, MinWidth = 220 };
         // D-57: how large a file beside a checksum or signature may be to be checked when shown.
         var verifyUpTo = new NumericUpDown { Minimum = 0, Maximum = 1 << 20, Increment = 64, FormatString = "0 MiB", Value = s.VerifyAutomaticallyUpToMiB, Width = 160, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left };
-        tabs.Items.Add(new TabItem { Header = "Behavior", Content = Form(("", hidden), ("", natural), ("", dirsFirst), ("", confirmRecycle), ("", sizeOnSpace), ("", sizeSlow), ("", anywhere), ("", single), ("", awake), ("Default copy verification", verify),
+        tabs.Items.Add(new TabItem { Header = "Behavior", Content = Form(("", hidden), ("", hiddenNote), ("", natural), ("", dirsFirst), ("", confirmRecycle), ("", sizeOnSpace), ("", sizeSlow), ("", anywhere), ("", single), ("", awake), ("Default copy verification", verify),
             ("Verify automatically up to", verifyUpTo),
             ("", Note("Files next to a checksum file or signature (SHA256SUMS, name.sha256, .minisig, .asc…) are checked when shown up to this size; larger ones, and files on the network, on request: File → Verify checksums and signatures. 0 checks only on request.")),
             ("", filtersEditor.View),
