@@ -145,7 +145,7 @@ public sealed partial class AnalysisRenderingTests
         string output = Path.Combine(AppContext.BaseDirectory, "analysis-indexed-renders"); Directory.CreateDirectory(output);
         try
         {
-            foreach (string theme in new[] { "Classic", "ClassicDark", "HighContrast", "Cyberpunk" })
+            foreach (string theme in new[] { "Classic", "ClassicDark", "HighContrast", "Cyberpunk", "Terminal" })
             foreach (int width in new[] { 1180, 380 })
             {
                 ThemeManager.Apply(theme); window.Width = width; window.Height = 780; window.FontSize = width == 380 ? 20 : 14;

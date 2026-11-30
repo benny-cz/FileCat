@@ -11,6 +11,7 @@ using FileCat.Core.Resources;
 
 namespace FileCat.App.Tests;
 
+[Collection("Shared theme state")]
 public sealed class ViewerThemeLifecycleTests
 {
     [AvaloniaFact]
@@ -39,7 +40,7 @@ public sealed class ViewerThemeLifecycleTests
             long textOffset = text.TopOffset, hexOffset = hex.CursorOffset;
             Assert.True(textOffset > 0);
 
-            foreach (string name in new[] { "Classic", "ClassicDark", "HighContrast", "DosCommander", "Classic" })
+            foreach (string name in new[] { "Classic", "ClassicDark", "Terminal", "HighContrast", "ClassicDark", "DosCommander", "Classic" })
             {
                 ThemeManager.Apply(name);
                 window.UpdateLayout();

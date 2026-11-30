@@ -79,10 +79,11 @@ public sealed partial class FileListControl
                 var tile = PictureTileBounds(row).Deflate(new Thickness(4));
                 bool marked = listing.IsMarked(storeIndex);
                 bool focused = row == listing.FocusedIndex;
+                bool cursor = focused && active;
                 dc.DrawRectangle(null, new Pen(_grid, 0.75), tile.Deflate(new Thickness(0.5)));
                 if (marked) dc.FillRectangle(_markedBg, tile);
-                if (focused && active) dc.FillRectangle(_focusBg, tile);
-                if (marked) dc.FillRectangle(_markedText, new Rect(tile.X, tile.Y + 2, 4, tile.Height - 4));
+                if (cursor) dc.FillRectangle(_focusBg, tile);
+                if (marked) dc.FillRectangle(cursor ? _focusMarkedText : _markedText, new Rect(tile.X, tile.Y + 2, 4, tile.Height - 4));
                 if (focused)
                     dc.DrawRectangle(null, active ? new Pen(_focusBorder, 1.5)
                         : new Pen(_focusInactive, 1, new DashStyle([2, 2], 0)), tile.Deflate(new Thickness(0.5)));
@@ -147,7 +148,7 @@ public sealed partial class FileListControl
                 }
 
                 // NTFS-encrypted and compressed names keep their colors here as in the list (green and blue).
-                var nameBrush = marked ? _markedText : focused && active ? _focusText
+                var nameBrush = marked ? (cursor ? _focusMarkedText : _markedText) : cursor ? _focusText
                     : entry.Has(EntryFlags.Encrypted) ? _encrypted
                     : entry.Has(EntryFlags.Compressed) ? _compressed
                     : entry.IsContainer ? _dir : _text;
@@ -155,7 +156,7 @@ public sealed partial class FileListControl
                     marked ? _boldTypeface : _typeface, Math.Max(1, tile.Width - 16));
                 name.Draw(dc, new Point(tile.X + 8, tile.Bottom - 43));
                 string detail = PictureDetail(entry, Tab?.Location);
-                using var secondary = MakeText(detail, _muted, _typeface, Math.Max(1, tile.Width - 16));
+                using var secondary = MakeText(detail, cursor ? _focusSecondary : _muted, _typeface, Math.Max(1, tile.Width - 16));
                 secondary.Draw(dc, new Point(tile.X + 8, tile.Bottom - 23));
             }
             RenderEmptyState(dc, listing, count, width, bounds.Height);

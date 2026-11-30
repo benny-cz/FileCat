@@ -14,13 +14,15 @@ internal sealed record CombinedTransfer(AppearanceTransferV1 Appearance, Workspa
 
     internal static bool HasHeader(string? text) => text.AsSpan().TrimStart().StartsWith(Header, StringComparison.Ordinal);
 
-    internal static CombinedTransfer? Decode(string? text)
+    internal static CombinedTransfer? Decode(string? text) => Decode(text, ThemeManager.Names);
+
+    internal static CombinedTransfer? Decode(string? text, IReadOnlyList<string> themeNames)
     {
         if (text is null || text.Length > MaxCharacters) return null;
         text = text.Trim();
         if (!text.StartsWith(Prefix, StringComparison.Ordinal) ||
             TransferPackets.Decode(text[Prefix.Length..]) is not { } packets ||
-            !AppearanceTransferV1.TryParse(packets.Appearance, ThemeManager.Names, out var appearance) ||
+            !AppearanceTransferV1.TryParse(packets.Appearance, themeNames, out var appearance) ||
             appearance is null || WorkspaceTransfer.Decode(packets.Workspace) is not { } workspace)
             return null;
         return new CombinedTransfer(appearance, workspace);

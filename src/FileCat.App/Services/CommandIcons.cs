@@ -46,6 +46,8 @@ public static class CommandIcons
 
     public static IImage? Get(string commandId) => s_cache.GetOrAdd((commandId, ThemeManager.Current.Name), k => Create(k.Id));
 
+    internal static bool HasDrawing(string id) => DrawingOf(id) is not null;
+
     /// <summary>The drawing for a command: its own, or a family's (every column profile draws columns).</summary>
     private static Part[]? DrawingOf(string id) =>
         Drawings.TryGetValue(id, out var parts) ? parts

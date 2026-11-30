@@ -13,6 +13,7 @@ using FileCat.Core.Commands;
 namespace FileCat.App.Tests;
 
 /// <summary>Help → About: who made FileCat, what it runs on, and the details copied whole for a bug report.</summary>
+[Collection("Shared theme state")]
 public sealed class AboutDialogTests
 {
     [AvaloniaFact]
@@ -24,9 +25,9 @@ public sealed class AboutDialogTests
         {
             window.Styles.Add(new StyleInclude(new Uri("avares://FileCat/"))
                 { Source = new Uri("avares://FileCat/Themes/Styles.axaml") });
-            foreach (var theme in new[] { "Classic", "ClassicDark", "HighContrast", "Cyberpunk", "Psychedelic", "Steampunk", "DosCommander" })
+            foreach (var palette in ThemePalette.All)
             {
-                ThemeManager.Apply(theme);
+                ThemeManager.Apply(palette.Name);
                 var pending = AboutDialog.ShowAsync(vm);
                 Dispatcher.UIThread.RunJobs();
                 window.UpdateLayout();
@@ -34,7 +35,7 @@ public sealed class AboutDialogTests
                 window.UpdateLayout();
                 var scroll = Assert.Single(window.GetVisualDescendants().OfType<ScrollViewer>(), s => s.Name == "DialogBodyScroll");
                 Assert.True(scroll.Extent.Width <= scroll.Viewport.Width + 1,
-                    $"{theme}: About content width {scroll.Extent.Width} exceeds the {scroll.Viewport.Width} viewport.");
+                    $"{palette.Name}: About content width {scroll.Extent.Width} exceeds the {scroll.Viewport.Width} viewport.");
                 Assert.Contains(window.GetVisualDescendants().OfType<Button>(), b => b.Content as string == "Copy details");
                 ((OverlayDialogService)vm.Dialogs).CancelAll();
                 await pending;

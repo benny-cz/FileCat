@@ -176,10 +176,10 @@ window. It requires a logged-in Windows desktop, FileCat, and the locally
 installed Windows Application Driver listening on `127.0.0.1:4723`. It does
 not connect the driver to a network interface.
 `win-ax-panel-mask-theme.ps1 -AppPath <Git-built FileCat.exe> -HarnessPath
-<FileCat.NativeAcceptance.exe> -ReportPath <fresh guest JSON>` runs directly
+<FileCat.NativeAcceptance.exe> -ReportPath <fresh guest JSON> [-Theme Terminal]` runs directly
 through Windows UI Automation and physical pointer input in the logged-in
 test desktop; this specific script does not need WinAppDriver. It seeds a
-private source, destination and data profile, selects the Psychedelic theme,
+private source, destination and data profile with the requested theme, which defaults to Psychedelic,
 then adds a panel below each original panel by activating the destination tab
 through its accessibility identity. All four Filter fields must expose `*.*`
 with visible bounds. It accepts only paths under the guest user's
@@ -187,6 +187,7 @@ with visible bounds. It accepts only paths under the guest user's
 confirmation that
 the masks are painted, verifies that fixture files and destination are intact,
 and closes only its exact test app. Use a fresh report path for each run.
+
 `linux-atspi-rename-editor.py APP_PATH REPORT.json KEY_HELPER [--narrow|--rule-change]`
 checks a native Ubuntu bulk-rename editor round trip. Use the logged-in
 desktop, a Git-built executable below `~/FileCatValidation`, and a copy of
@@ -2614,3 +2615,32 @@ updates and records its separate result window. Keep the build and native
 receipts together so the tested DLL hash is traceable.
 Accepted receipts are `docs/validation/evidence/ac-s2-057-win-build.json`
 and `docs/validation/evidence/ac-s2-057-win-nvda.json`.
+
+## Terminal theme acceptance
+
+Run the same journey in each logged-in test desktop with an owned profile and
+the `eng/Screenshots/prepare-showcase.py` fixture. Launch with
+`--new-instance --data <fixture-profile>`.
+
+1. Open **View → Theme…** by keyboard. Preview Terminal, press Esc, and check that the previous theme returns. Reopen the picker and keep Terminal. Preview another theme in **Settings → Appearance** and discard the draft. Restart and check the theme in the first visible window and in About. Cycle forward and back through DOS Commander, Terminal, and System.
+2. Navigate and mark files in both pane roles. Open Find and a viewer, switch themes in the main window, and revisit both open windows. Check menus, a tooltip, picture tiles, copy review, and a danger confirmation with the owned files. Exercise narrow and four-panel layouts, both densities, enlarged list and content text, and default and enlarged display scale. Use the local terminal and SSH terminal commands with an owned folder and test SFTP endpoint where available. Compare command behavior with Classic Dark.
+3. With Terminal selected and a dialog open, turn on OS high contrast, check the effective palette, and restore the OS setting. If the platform does not report high contrast, record that observation and run the injected-platform test and the explicit High Contrast theme check. Sample the picker item, panel role, marked row, dialog actions, and viewer search status through the platform accessibility bridge and screen reader.
+
+For Windows UI Automation and NVDA, run `win-ax-panel-mask-theme.ps1` with
+`-Theme Terminal`. On Ubuntu GNOME use the input and capture helpers in
+`linux-atspi-theme-contrast.py` with AT-SPI and Orca. On macOS use the AX and
+capture helpers from `mac-ax-theme-motion.py` and the native viewer scripts with
+VoiceOver. The Linux and macOS motion runners have their own effect-specific assertions.
+
+Repeat first launch, picker, persistence, layout, and viewer checks from the
+candidate packages. Cover the Windows 11 x64 stable installer and portable
+ZIP, the Windows 11 ARM64 preview installer and portable ZIP on ARM64, the
+Ubuntu 24.04 and 26.04 x64 GNOME preview `.deb`, AppImage and portable payload,
+and the macOS 26+ Apple silicon preview app bundle ZIP. Exercise elevated
+appearance exchange on a qualified disposable Windows installed route.
+
+Record the source revision, package hash where applicable, execution mode, OS,
+architecture, profile, resolved font family, effective display scale, commands,
+observations, and original PNGs. Include the Windows token where applicable and
+the Ubuntu desktop protocol. Label Skia source renders as off-screen evidence
+and record desktop and package runs separately.

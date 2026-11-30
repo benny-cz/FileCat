@@ -220,8 +220,11 @@ make every parser a full sandbox.
 Choose **View → Theme…** to preview a theme on FileCat itself. Press Enter to keep it or Esc to return.
 Animated effects can be turned off, and system high contrast takes priority.
 
-Here are an everyday look, an expressive choice, DOS Commander and the dark macOS view. Select
-any image for its full-size version. The remaining themes and Ubuntu view follow below.
+**Terminal** uses the Lean ANSI palette with charcoal panels, muted blue for directory
+names and the prompt, a gray reverse-video file cursor, and an F1–F12 command strip.
+Select any image for its full-size version.
+
+[![FileCat Terminal theme on Windows with four charcoal panes, blue directory names, and a gray file cursor](docs/screenshots/windows/Terminal.png)](docs/screenshots/windows/Terminal.png)
 
 | Windows · Classic | Windows · Psychedelic |
 |---|---|
@@ -244,10 +247,11 @@ above. Classic, Psychedelic, DOS Commander and macOS Classic Dark are shown imme
 |---|---|
 | [![FileCat High Contrast theme on Windows, four panels with three tabs each](docs/screenshots/windows/HighContrast.png)](docs/screenshots/windows/HighContrast.png) | [![FileCat Classic Dark theme on Ubuntu, four panels with three tabs each](docs/screenshots/ubuntu/ClassicDark.png)](docs/screenshots/ubuntu/ClassicDark.png) |
 
-These are real MainWindow renders from development source on their named operating systems.
-The [gallery capture record](docs/screenshots/CAPTURE-2026-10-29.md) documents the original set;
-the [updated Steampunk capture](docs/screenshots/CAPTURE-2026-11-02-STEAMPUNK.md) shows its
-connected-glass header. They do not establish installed-package or native-interaction acceptance.
+These off-screen captures show FileCat's MainWindow rendered from development source on the
+named operating systems. The capture records document the original gallery, the updated Steampunk
+header, and the Terminal showcase. [Original gallery](docs/screenshots/CAPTURE-2026-10-29.md) ·
+[Steampunk capture](docs/screenshots/CAPTURE-2026-11-02-STEAMPUNK.md) ·
+[Terminal capture](docs/screenshots/CAPTURE-2026-11-30-TERMINAL.md)
 
 ## Platforms
 

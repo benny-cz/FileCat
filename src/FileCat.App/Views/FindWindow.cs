@@ -614,7 +614,7 @@ public sealed partial class FindWindow : Window, IViewActions
     }
 
     /// <summary>The icon a command shows in every menu (D-49), and this window's own for its actions.</summary>
-    private static Image? MenuIcon(string? id) => id is not null && CommandIcons.Get(id) is { } icon ? new Image { Source = icon, Width = 16, Height = 16 } : null;
+    private static Image? MenuIcon(string? id) => MenuIconFactory.CreateDefined(id);
 
     private void ShowListMenu(Point point)
     {

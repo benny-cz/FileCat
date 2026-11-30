@@ -1,9 +1,19 @@
+using System.Text.Json;
+using Avalonia;
+using Avalonia.Automation.Peers;
 using Avalonia.Controls;
+using Avalonia.Controls.Documents;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Media;
+using Avalonia.Threading;
 using Avalonia.VisualTree;
 using FileCat.App.Services;
+using FileCat.App.Views;
+using FileCat.Core.Commands;
+using FileCat.Core.State;
 
 namespace FileCat.App.Tests;
 
@@ -63,6 +73,14 @@ public sealed class ThemePickerTests
     public void Next_and_previous_theme_go_round_the_list_both_ways()
     {
         var names = ThemeManager.Names;
+        Assert.Equal(["System", "Classic", "ClassicDark", "HighContrast", "Cyberpunk", "Psychedelic", "Steampunk", "DosCommander", "Terminal"], names);
+        Assert.Equal("System", new AppSettings().Theme);
+        Assert.Same(ThemePalette.Terminal, ThemePalette.All[^1]);
+        Assert.True(ThemePalette.Terminal.IsDark);
+        Assert.Equal(ThemeEffect.None, ThemePalette.Terminal.Effect);
+        Assert.Null(ThemePalette.Terminal.IconTint);
+        Assert.Equal("Terminal", ThemeManager.CycleThemeName("DosCommander", 1));
+        Assert.Equal("DosCommander", ThemeManager.CycleThemeName("Terminal", -1));
         Assert.Equal(names[1], ThemeManager.CycleThemeName(names[0], 1));
         Assert.Equal(names[0], ThemeManager.CycleThemeName(names[1], -1));
         // Round the ends, and back to where it started.
@@ -72,6 +90,52 @@ public sealed class ThemePickerTests
         // A name it does not know (an old setting): the first theme forward, the last back.
         Assert.Equal(names[0], ThemeManager.CycleThemeName("Gone", 1));
         Assert.Equal(names[^1], ThemeManager.CycleThemeName("Gone", -1));
+    }
+
+    [Fact]
+    public void Schema_one_settings_keep_previous_theme_ids_and_Terminal_and_default_to_System()
+    {
+        var options = StateJsonContext.Default.AppSettings;
+        var defaults = Assert.IsType<AppSettings>(JsonSerializer.Deserialize("""{"SchemaVersion":1}""", options));
+        Assert.Equal("System", defaults.Theme);
+        foreach (string name in ThemeManager.Names)
+        {
+            var loaded = Assert.IsType<AppSettings>(JsonSerializer.Deserialize($$"""{"SchemaVersion":1,"Theme":"{{name}}"}""", options));
+            Assert.Equal(1, loaded.SchemaVersion);
+            Assert.Equal(name, loaded.Theme);
+        }
+    }
+
+    [AvaloniaFact]
+    public void Cycling_through_Terminal_shows_the_display_name_and_saves_the_choice()
+    {
+        string original = ThemeManager.RequestedName;
+        var platform = ThemeManager.Platform;
+        ThemeManager.Platform = () => null;
+        var (services, vm, window, root) = AccessibilityTests.OpenMainWindow();
+        try
+        {
+            services.Settings.Theme = "DosCommander";
+            ThemeManager.Apply("DosCommander");
+            foreach (var (command, name) in new[]
+            {
+                (CommandIds.ThemeCycle, "Terminal"), (CommandIds.ThemeCycle, "System"),
+                (CommandIds.ThemePrevious, "Terminal"), (CommandIds.ThemePrevious, "DosCommander"),
+            })
+            {
+                vm.Execute(command);
+                Assert.Equal(name, ThemeManager.RequestedName);
+                Assert.StartsWith($"Theme: {ThemeManager.DisplayName(name)}.", vm.Notification);
+                Assert.Equal(name, JsonFileStore.Load(services.Paths.SettingsFile, StateJsonContext.Default.AppSettings,
+                    AppSettings.CurrentSchema, () => new(), out _).Theme);
+            }
+        }
+        finally
+        {
+            AccessibilityTests.Close(services, window, root);
+            ThemeManager.Platform = platform;
+            ThemeManager.Apply(original);
+        }
     }
 
     [Theory]
@@ -275,6 +339,117 @@ public sealed class ThemePickerTests
         {
             ThemeManager.Apply("Classic");
             AccessibilityTests.Close(services, window, root);
+        }
+    }
+
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Terminal_previews_live_without_saving_and_can_be_kept_by_keyboard_or_pointer(bool doubleClick)
+    {
+        string original = ThemeManager.RequestedName;
+        var platform = ThemeManager.Platform;
+        ThemeManager.Platform = () => null;
+        var (services, vm, window, root) = AccessibilityTests.OpenMainWindow();
+        var dialogs = (OverlayDialogService)vm.Dialogs;
+        try
+        {
+            window.Styles.Add(ThemeAudit.ProductStyles());
+            services.Settings.Theme = "ClassicDark";
+            services.SaveSettings();
+            services.Settings.Theme = "DosCommander";
+            services.Settings.ThemeAnimations = false;
+            services.SaveSettings();
+            ThemeManager.Apply("DosCommander");
+            ThemeAnimation.SetAllowed(false);
+            string path = services.Paths.SettingsFile;
+            byte[] settings = File.ReadAllBytes(path), backup = File.ReadAllBytes(path + ".bak");
+
+            var picking = vm.ChooseThemeAsync();
+            var list = await Picker(window);
+            var terminal = Assert.IsType<ListBoxItem>(list.Items[^1]);
+            var peer = ControlAutomationPeer.CreatePeerForElement(terminal);
+            Assert.Equal("Terminal", peer.GetName());
+            Assert.Equal("Monospaced text, a reverse-video file cursor, and a shell-style key bar.", peer.GetHelpText());
+            var ct = TestContext.Current.CancellationToken;
+            for (int i = 0; i < 100 && window.FocusManager?.GetFocusedElement() is not ListBoxItem; i++) await Task.Delay(20, ct);
+            Assert.IsType<ListBoxItem>(window.FocusManager?.GetFocusedElement());
+            AssertChrome(flat: false);
+            Press(PhysicalKey.ArrowDown);
+            Assert.Same(terminal, list.SelectedItem);
+            Assert.Same(ThemePalette.Terminal, ThemeManager.Current);
+            AssertChrome(flat: true);
+            Assert.Equal(settings, File.ReadAllBytes(path));
+            Assert.Equal(backup, File.ReadAllBytes(path + ".bak"));
+            Press(PhysicalKey.ArrowUp);
+            Assert.Equal("DosCommander", ThemeManager.RequestedName);
+            AssertChrome(flat: false);
+            Press(PhysicalKey.ArrowDown);
+            var animations = window.GetVisualDescendants().OfType<CheckBox>().Single(box => Equals(box.Content, "Animate theme effects"));
+            animations.IsChecked = true;
+            Press(PhysicalKey.Escape);
+            await picking.WaitAsync(TimeSpan.FromSeconds(5), ct);
+            Assert.Equal("DosCommander", ThemeManager.RequestedName);
+            Assert.False(services.Settings.ThemeAnimations);
+            Assert.Equal(settings, File.ReadAllBytes(path));
+            Assert.Equal(backup, File.ReadAllBytes(path + ".bak"));
+
+            picking = vm.ChooseThemeAsync();
+            list = await Picker(window);
+            for (int i = 0; i < 100 && window.FocusManager?.GetFocusedElement() is not ListBoxItem; i++) await Task.Delay(20, ct);
+            Press(PhysicalKey.ArrowDown);
+            Assert.Equal("Terminal", ThemeManager.RequestedName);
+            if (doubleClick)
+            {
+                terminal = Assert.IsType<ListBoxItem>(list.SelectedItem);
+                window.UpdateLayout();
+                var point = terminal.TranslatePoint(new Point(terminal.Bounds.Width / 2, terminal.Bounds.Height / 2), window)!.Value;
+                for (int i = 0; i < 2; i++)
+                {
+                    window.MouseDown(point, MouseButton.Left);
+                    window.MouseUp(point, MouseButton.Left);
+                }
+            }
+            else Press(PhysicalKey.Enter);
+            await picking.WaitAsync(TimeSpan.FromSeconds(5), ct);
+            Assert.Equal("Terminal", services.Settings.Theme);
+            Assert.Equal("Terminal", JsonFileStore.Load(path, StateJsonContext.Default.AppSettings,
+                AppSettings.CurrentSchema, () => new(), out _).Theme);
+            Assert.Equal(settings, File.ReadAllBytes(path + ".bak"));
+        }
+        finally
+        {
+            dialogs.CancelAll();
+            AccessibilityTests.Close(services, window, root);
+            ThemeManager.Platform = platform;
+            ThemeManager.Apply(original);
+            ThemeAnimation.SetAllowed(true);
+        }
+
+        void Press(PhysicalKey key)
+        {
+            window.KeyPressQwerty(key, RawInputModifiers.None);
+            window.KeyReleaseQwerty(key, RawInputModifiers.None);
+            Dispatcher.UIThread.RunJobs();
+        }
+
+        void AssertChrome(bool flat)
+        {
+            window.UpdateLayout();
+            var controls = window.GetVisualDescendants().ToList();
+            Assert.Equal(flat ? new CornerRadius(0) : new CornerRadius(4, 4, 0, 0),
+                controls.OfType<Button>().First(button => button.Classes.Contains("tab")).CornerRadius);
+            Assert.Equal(new CornerRadius(flat ? 0 : 4), controls.OfType<Border>().First(border => border.Classes.Contains("panel")).CornerRadius);
+            Assert.Equal(new CornerRadius(flat ? 0 : 2), controls.OfType<Button>().First(button => button.Classes.Contains("fkey")).CornerRadius);
+            Assert.Equal(new CornerRadius(flat ? 0 : 8), controls.OfType<Border>().Single(border => border.Classes.Contains("card")).CornerRadius);
+            var palette = flat ? ThemePalette.Terminal : ThemePalette.DosCommander;
+            Assert.Equal(new FontFamily(palette.FontFamily!), window.FontFamily);
+
+            var legend = controls.OfType<TextBlock>().First(text => text.Classes.Contains("fkeynum"));
+            Assert.Equal(flat ? "F1" : "1", string.Concat(legend.Inlines!.OfType<Run>().Select(run => run.Text)));
+            Assert.Equal(flat ? Color.Parse(palette.KeyBarKey) : Colors.Transparent, ((ISolidColorBrush)legend.Background!).Color);
+            var prompt = window.FindControl<TextBlock>("CommandPrompt")!;
+            Assert.Equal(Color.Parse(flat ? palette.TextDirectory : palette.TextMuted), ((ISolidColorBrush)prompt.Foreground!).Color);
         }
     }
 }

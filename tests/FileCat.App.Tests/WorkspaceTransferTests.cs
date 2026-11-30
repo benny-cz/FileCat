@@ -50,12 +50,17 @@ public sealed class WorkspaceTransferTests
     [Fact]
     public void Combined_transfer_requires_both_valid_packets()
     {
-        var appearance = AppearanceTransferV1.Capture(new AppSettings { Theme = "Psychedelic" }, ThemeManager.Names);
+        var appearance = AppearanceTransferV1.Capture(new AppSettings { Theme = "Terminal" }, ThemeManager.Names);
         var workspace = new WorkspaceTransfer([new([@"C:\Data"], 0, null)], new(0, false, 1, []), 0);
         string text = new CombinedTransfer(appearance, workspace).Encode();
         var combined = Assert.IsType<CombinedTransfer>(CombinedTransfer.Decode(text));
         Assert.Equal(appearance.Encode(), combined.Appearance.Encode());
         Assert.Equal(workspace.Encode(), combined.Workspace.Encode());
+        string[] oldThemeNames = ["System", "Classic", "ClassicDark", "HighContrast", "Cyberpunk", "Psychedelic", "Steampunk", "DosCommander"];
+        Assert.False(AppearanceTransferV1.TryParse(appearance.Encode(), oldThemeNames, out _));
+        Assert.Null(CombinedTransfer.Decode(text, oldThemeNames));
+        var oldAppearance = AppearanceTransferV1.Capture(new AppSettings { Theme = "DosCommander" }, oldThemeNames);
+        Assert.NotNull(CombinedTransfer.Decode(new CombinedTransfer(oldAppearance, workspace).Encode(), oldThemeNames));
         const string prefix = "FileCat-AppearanceWorkspace-1 ";
         Assert.Null(CombinedTransfer.Decode(prefix + new TransferPackets(appearance.Encode(), null).Encode()));
         Assert.Null(CombinedTransfer.Decode(prefix + new TransferPackets("invalid", workspace.Encode()).Encode()));
@@ -75,6 +80,7 @@ public sealed class WorkspaceTransferTests
             string firstFolder = Directory.CreateDirectory(Path.Combine(root, "first")).FullName;
             string secondFolder = Directory.CreateDirectory(Path.Combine(root, "second")).FullName;
             SeedFiles(paths);
+            File.WriteAllText(paths.SettingsFile, """{"SchemaVersion":1,"Theme":"Terminal"}""");
             var before = Hashes(paths);
             vm.Workspace.LoadState(ThreePanels(firstFolder, secondFolder));
             var settings = SettingsDialog.ShowAsync(vm);
@@ -99,6 +105,9 @@ public sealed class WorkspaceTransferTests
             Assert.Equal(packet.Encode(), combined.Workspace.Encode());
             Assert.Equal(AppearanceTransferV1.Export(services.NormalAppearanceSettings.ReadSaved(), ThemeManager.Names),
                 combined.Appearance.Encode());
+            var imported = new AppSettings();
+            combined.Appearance.ApplyTo(imported);
+            Assert.Equal("Terminal", imported.Theme);
             Assert.True(Shows(window, "Use copied appearance and workspace"));
 
             Click(window, "Copy saved appearance for administrator");
@@ -131,6 +140,7 @@ public sealed class WorkspaceTransferTests
             var paths = services.Paths;
             SeedFiles(paths);
             var before = Hashes(paths);
+            string theme = services.Settings.Theme;
             var original = vm.Workspace.Panels.Select(p => p.Id).ToArray();
             string available = Directory.CreateDirectory(Path.Combine(root, "available")).FullName;
             string another = Directory.CreateDirectory(Path.Combine(root, "another")).FullName;
@@ -147,7 +157,7 @@ public sealed class WorkspaceTransferTests
                 Click(window, AppearanceTransferDialog.ActionLabel);
                 Click(window, "Use copied workspace for this session");
                 var input = Field(window, "Workspace text");
-                input.Text = AppearanceTransferV1.Export(new AppSettings { Theme = "Psychedelic" }, ThemeManager.Names);
+                input.Text = AppearanceTransferV1.Export(new AppSettings { Theme = "Terminal" }, ThemeManager.Names);
                 Click(window, "Review");
                 Assert.True(Shows(window, "This is appearance text."));
                 Assert.True(Shows(window, "Copy current workspace for administrator"));
@@ -157,6 +167,7 @@ public sealed class WorkspaceTransferTests
                 Assert.Equal(original, vm.Workspace.Panels.Select(p => p.Id).ToArray());
                 Click(window, "Apply workspace for this session");
                 await settings.WaitAsync(TimeSpan.FromSeconds(10));
+                Assert.Equal(theme, services.Settings.Theme);
 
                 var panels = vm.Workspace.Panels;
                 Assert.Equal(3, panels.Count);

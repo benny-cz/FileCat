@@ -14,6 +14,7 @@ using Microsoft.Win32;
 
 namespace FileCat.App.Tests;
 
+[Collection("Shared theme state")]
 public sealed class RememberedAdministratorTransferTests
 {
     [Fact]
@@ -31,6 +32,8 @@ public sealed class RememberedAdministratorTransferTests
     {
         if (!OperatingSystem.IsWindows() || !WindowsTokenAuthority.IsHighIntegrity)
             Assert.Skip("Run in a high-integrity Windows test process.");
+        string previousTheme = ThemeManager.RequestedName;
+        var platform = ThemeManager.Platform;
         string root = Path.Combine(Path.GetTempPath(), "filecat-remembered-transfer-" + Guid.NewGuid().ToString("N"));
         string keyName = @"SOFTWARE\FileCat.TransferTests." + Guid.NewGuid().ToString("N");
         var store = new AdministratorTransferRegistry(keyName);
@@ -46,19 +49,36 @@ public sealed class RememberedAdministratorTransferTests
             File.WriteAllText(paths.WorkspaceFile, workspace);
             File.WriteAllText(paths.WorkspaceFile + ".bak", workspace);
             var packet = new WorkspaceTransfer([new([local], 0, null)], new(0, false, 1, []), 0);
-            var appearance = AppearanceTransferV1.Capture(new AppSettings { Theme = "Psychedelic", FontSize = 17 }, ThemeManager.Names);
+            var appearance = AppearanceTransferV1.Capture(new AppSettings { Theme = "Terminal", FontSize = 17 }, ThemeManager.Names);
             var first = AppServices.CreateForPathsWithAdministratorRegistry(paths, store);
             var firstVm = new MainViewModel(first);
             var window = new MainWindow(firstVm, null) { Width = 1200, Height = 800 };
+            string rememberedWorkspace;
             try
             {
                 Assert.Equal("System", first.Settings.Theme);
                 Assert.Null(first.AdministratorTransfers!.LoadWorkspace());
+                ThemeManager.Platform = () => null;
+                ThemeManager.Apply(first.Settings.Theme);
                 firstVm.Initialize(null);
                 window.Show();
+                var originalPanels = firstVm.Workspace.Panels.Select(panel => panel.Id).ToArray();
+                void FailTerminalRefresh()
+                {
+                    if (ThemeManager.Current == ThemePalette.Terminal) throw new InvalidOperationException("Injected appearance refresh failure.");
+                }
+                ThemeManager.ThemeChanged += FailTerminalRefresh;
+                try { Assert.False(await firstVm.UseTransferredWorkspaceAsync(packet, remember: false, appearance)); }
+                finally { ThemeManager.ThemeChanged -= FailTerminalRefresh; }
+                Assert.Equal(originalPanels, firstVm.Workspace.Panels.Select(panel => panel.Id));
+                Assert.Equal("System", first.Settings.Theme);
+                Assert.Equal("System", ThemeManager.RequestedName);
+                Assert.Null(first.AdministratorTransfers.ReadSnapshot());
+
                 string text = new CombinedTransfer(appearance, packet).Encode();
                 await ApplyCombinedAsync(firstVm, window, text, sessionOnly: true);
-                Assert.Equal("Psychedelic", first.Settings.Theme);
+                Assert.Equal("Terminal", first.Settings.Theme);
+                Assert.Same(ThemePalette.Terminal, ThemeManager.Current);
                 Assert.Equal(local, firstVm.Workspace.ActivePanel?.ActiveTab?.Location?.Path);
                 Assert.Null(first.AdministratorTransfers!.ReadSnapshot());
 
@@ -66,14 +86,17 @@ public sealed class RememberedAdministratorTransferTests
                 await ApplyCombinedAsync(firstVm, window, text, sessionOnly: false);
                 var remembered = first.AdministratorTransfers!.ReadSnapshot();
                 Assert.Equal(appearance.Encode(), remembered?.Appearance);
-                Assert.Equal(packet.Encode(), remembered?.Workspace);
-                Assert.Equal("Psychedelic", first.Settings.Theme);
+                rememberedWorkspace = Assert.IsType<string>(remembered?.Workspace);
+                var savedWorkspace = Assert.IsType<WorkspaceTransfer>(WorkspaceTransfer.Decode(rememberedWorkspace));
+                Assert.Equal(local, Assert.Single(Assert.Single(savedWorkspace.Panels).Folders));
+                Assert.NotNull(savedWorkspace.ColumnProfiles);
+                Assert.Equal("Terminal", first.Settings.Theme);
                 Assert.Equal(local, firstVm.Workspace.ActivePanel?.ActiveTab?.Location?.Path);
             }
             finally { AccessibilityTests.Close(first, window, Path.Combine(root, "window")); }
             using (var reopened = AppServices.CreateForPathsWithAdministratorRegistry(paths, store))
             {
-                Assert.Equal("Psychedelic", reopened.Settings.Theme);
+                Assert.Equal("Terminal", reopened.Settings.Theme);
                 Assert.Equal(17, reopened.Settings.FontSize);
                 Assert.Null(reopened.Settings.Editor);
                 var vm = new MainViewModel(reopened);
@@ -102,7 +125,7 @@ public sealed class RememberedAdministratorTransferTests
             var pair = AdministratorTransferPreferences.ForProfile(paths, store)!;
             var classic = AppearanceTransferV1.Capture(new AppSettings { Theme = "ClassicDark" }, ThemeManager.Names);
             pair.RememberAppearance(classic);
-            Assert.Equal(packet.Encode(), pair.LoadWorkspace()?.Encode());
+            Assert.Equal(rememberedWorkspace, pair.LoadWorkspace()?.Encode());
             pair.RememberWorkspace(packet);
             Assert.Equal(classic.Encode(), pair.ReadSnapshot()?.Appearance);
 
@@ -113,7 +136,7 @@ public sealed class RememberedAdministratorTransferTests
             store.Save(legacyScope + ".workspace", packet.Encode(), WorkspaceTransfer.MaxCharacters);
             using (var legacy = AppServices.CreateForPathsWithAdministratorRegistry(legacyPaths, store))
             {
-                Assert.Equal("Psychedelic", legacy.Settings.Theme);
+                Assert.Equal("Terminal", legacy.Settings.Theme);
                 Assert.Equal(packet.Encode(), legacy.RememberedAdministratorWorkspace?.Encode());
                 Assert.Null(legacy.AdministratorTransfers!.ReadSnapshot());
                 legacy.AdministratorTransfers.RememberAppearance(classic);
@@ -132,6 +155,8 @@ public sealed class RememberedAdministratorTransferTests
         }
         finally
         {
+            ThemeManager.Platform = platform;
+            ThemeManager.Apply(previousTheme);
             machine.DeleteSubKeyTree(keyName, throwOnMissingSubKey: false);
             FileCat.Tests.TestCleanup.DeleteTree(root);
         }

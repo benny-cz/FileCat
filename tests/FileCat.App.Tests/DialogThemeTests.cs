@@ -387,7 +387,8 @@ public sealed class DialogThemeTests(ITestOutputHelper output)
         var problems = new List<string>();
         try
         {
-            foreach (var (theme, dark, expected) in new[] { ("System", false, "Classic"), ("System", true, "ClassicDark"), ("Cyberpunk", false, "Cyberpunk"), ("DosCommander", true, "DosCommander") })
+            foreach (var (theme, dark, expected) in new[] { ("System", false, "Classic"), ("System", true, "ClassicDark"),
+                ("Cyberpunk", false, "Cyberpunk"), ("DosCommander", true, "DosCommander"), ("Terminal", false, "Terminal") })
             {
                 (system.Dark, system.HighContrast) = (dark, false);
                 ThemeManager.Apply(theme);
@@ -409,9 +410,18 @@ public sealed class DialogThemeTests(ITestOutputHelper output)
                 await pending.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
             }
             // A preview (the theme picker) is what the system's change applies again, not the saved theme.
-            ThemeManager.Apply("Steampunk");
+            system.HighContrast = true;
+            ThemeManager.Apply("Terminal");
+            Assert.Same(ThemePalette.HighContrast, ThemeManager.Current);
+            Assert.Equal("Terminal", ThemeManager.RequestedName);
+            system.HighContrast = false;
             ThemeManager.PlatformColorsChanged();
-            Assert.Equal("Steampunk", ThemeManager.Current.Name);
+            Assert.Same(ThemePalette.Terminal, ThemeManager.Current);
+            var panel = Application.Current.FindResource("FcPanel");
+            system.Dark = !system.Dark;
+            ThemeManager.PlatformColorsChanged();
+            Assert.Same(ThemePalette.Terminal, ThemeManager.Current);
+            Assert.Same(panel, Application.Current.FindResource("FcPanel"));
         }
         finally
         {
@@ -422,6 +432,40 @@ public sealed class DialogThemeTests(ITestOutputHelper output)
             ThemeManager.Apply(before);
         }
         Assert.True(problems.Count == 0, string.Join(Environment.NewLine, problems.Distinct().Take(40)));
+    }
+
+    [AvaloniaFact]
+    public void An_open_combo_box_keeps_its_selection_and_uses_the_live_theme_font()
+    {
+        string before = ThemeManager.RequestedName;
+        var styles = ThemeAudit.ProductStyles();
+        Application.Current!.Styles.Add(styles);
+        var combo = new ComboBox { ItemsSource = new[] { "First option", "Selected option" }, SelectedIndex = 1 };
+        var window = new Window { Width = 500, Height = 400, Content = combo };
+        try
+        {
+            ThemeManager.Apply("ClassicDark");
+            window.Show();
+            combo.IsDropDownOpen = true;
+            Settle(window);
+            var popup = Assert.Single(combo.GetVisualDescendants().OfType<Popup>(), p => p.Name == "PART_Popup");
+            foreach (var palette in new[] { ThemePalette.ClassicDark, ThemePalette.Terminal, ThemePalette.HighContrast, ThemePalette.ClassicDark })
+            {
+                ThemeManager.Apply(palette.Name);
+                Settle(window);
+                Assert.True(combo.IsDropDownOpen);
+                var selected = Assert.Single(popup.Child!.GetVisualDescendants().OfType<ComboBoxItem>(), item => item.IsSelected);
+                Assert.Equal("Selected option", selected.Content);
+                var text = Assert.Single(selected.GetVisualDescendants().OfType<TextBlock>(), block => block.Text == "Selected option");
+                Assert.Equal(window.FontFamily, text.FontFamily);
+            }
+        }
+        finally
+        {
+            window.Close();
+            Application.Current.Styles.Remove(styles);
+            ThemeManager.Apply(before);
+        }
     }
 
     /// <summary>
@@ -472,6 +516,12 @@ public sealed class DialogThemeTests(ITestOutputHelper output)
             bool dressed = band.GetVisualDescendants().OfType<ThemeBackdrop>().Any();
             Assert.Equal(palette.Effect != ThemeEffect.None, dressed);
             Assert.Equal(palette.Name == ThemePalette.DosCommander.Name ? 0 : 1, band.GetVisualDescendants().OfType<Image>().Count());
+            Assert.Equal(new CornerRadius(palette.UseFlatChrome ? 0 : 6), band.CornerRadius);
+            if (palette == ThemePalette.Terminal)
+            {
+                Assert.Equal(Color.Parse(palette.Card), Assert.IsAssignableFrom<ISolidColorBrush>(band.Background).Color);
+                Assert.Contains(band.GetVisualDescendants().OfType<TextBlock>(), text => text.Text == "Version " + AboutDialog.Version());
+            }
             if (!dressed) return;
             int width = (int)Math.Ceiling(band.Bounds.Width), height = (int)Math.Ceiling(band.Bounds.Height);
             var words = band.GetVisualDescendants().OfType<TextBlock>().Where(text => text.IsEffectivelyVisible && !string.IsNullOrWhiteSpace(text.Text)).ToList();

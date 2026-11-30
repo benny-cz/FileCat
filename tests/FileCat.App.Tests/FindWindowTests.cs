@@ -6,7 +6,9 @@ using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Threading;
 using Avalonia.VisualTree;
+using FileCat.App.Services;
 using FileCat.App.Views;
 using FileCat.Core.Commands;
 using FileCat.Core.Search;
@@ -14,6 +16,7 @@ using FileCat.Core.Search;
 namespace FileCat.App.Tests;
 
 /// <summary>Find (Alt+F7) in a window of its own, as in Salamander (plan §11, SEARCH-002).</summary>
+[Collection("Shared theme state")]
 public sealed class FindWindowTests
 {
     private static T Field<T>(FindWindow find, string name) where T : Control =>
@@ -48,6 +51,64 @@ public sealed class FindWindowTests
     private static void CloseAll()
     {
         foreach (var w in FindWindow.OpenWindows.ToList()) w.Close();
+    }
+
+    [AvaloniaFact]
+    public async Task Open_Find_menu_updates_its_icons_without_losing_results_or_command_state()
+    {
+        string previous = ThemeManager.RequestedName;
+        var styles = ThemeAudit.ProductStyles();
+        Application.Current!.Styles.Add(styles);
+        var (services, vm, window, root) = AccessibilityTests.OpenMainWindow();
+        try
+        {
+            ThemeManager.Apply("ClassicDark");
+            var ct = TestContext.Current.CancellationToken;
+            var find = await OpenFindAsync(vm, ct);
+            await SearchAsync(find, "*.txt", ct);
+            var listing = find.ResultsTab!.Listing;
+            await WaitFor(() => listing.VisibleCount == 2, ct);
+            Assert.Equal(2, listing.VisibleCount);
+            listing.SetFocus(1);
+            listing.SetMark(1, true);
+            var files = find.FindMenu.Items.OfType<MenuItem>().Single(item => Equals(item.Header, "_Files"));
+            var open = files.Items.OfType<MenuItem>().Single(item => Equals(item.Header, "Open"));
+            var icon = Assert.IsType<Image>(open.Icon);
+            files.IsSubMenuOpen = true;
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(icon.IsAttachedToVisualTree());
+            Assert.True(open.IsEnabled);
+            Assert.True(open.Focus(NavigationMethod.Tab));
+            Assert.Same(CommandIcons.Get(CommandIds.Open), icon.Source);
+            var classicDrawing = icon.Source;
+
+            ThemeManager.Apply("Terminal");
+            Dispatcher.UIThread.RunJobs();
+            Assert.Same(icon, open.Icon);
+            Assert.Same(CommandIcons.Get(CommandIds.Open), icon.Source);
+            Assert.NotSame(classicDrawing, icon.Source);
+            Assert.True(files.IsSubMenuOpen);
+            Assert.True(open.IsFocused);
+            Assert.True(open.IsEnabled);
+            Assert.Equal("*.txt", find.NamesBox.Text);
+            Assert.Equal(["a.txt", "b.txt"], find.Found.Order());
+            Assert.Equal(1, listing.FocusedIndex);
+            Assert.True(listing.IsVisibleMarked(1));
+
+            find.Close();
+            Dispatcher.UIThread.RunJobs();
+            var detached = icon.Source;
+            Assert.False(icon.IsAttachedToVisualTree());
+            ThemeManager.Apply("HighContrast");
+            Assert.Same(detached, icon.Source);
+        }
+        finally
+        {
+            CloseAll();
+            AccessibilityTests.Close(services, window, root);
+            Application.Current.Styles.Remove(styles);
+            ThemeManager.Apply(previous);
+        }
     }
 
     [AvaloniaFact]

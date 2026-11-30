@@ -1,11 +1,12 @@
 param(
     [Parameter(Mandatory)][string]$AppPath,
     [Parameter(Mandatory)][string]$HarnessPath,
-    [Parameter(Mandatory)][string]$ReportPath
+    [Parameter(Mandatory)][string]$ReportPath,
+    [ValidateNotNullOrEmpty()][string]$Theme = 'Psychedelic'
 )
 
 # Run in the interactive Windows test desktop. Seed an isolated profile with
-# the purple theme, create the screenshot's four-panel layout with real pointer
+# the chosen theme, create the screenshot's four-panel layout with real pointer
 # input, and retain a native image as well as UI Automation value/bounds proof.
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName UIAutomationClient
@@ -39,7 +40,7 @@ $run = Join-Path (Split-Path -Parent $report) ([IO.Path]::GetFileNameWithoutExte
 $validationRoot = [IO.Path]::GetFullPath((Join-Path ([Environment]::GetFolderPath(
     [Environment+SpecialFolder]::LocalApplicationData)) 'FileCatValidation'))
 $validationPrefix = $validationRoot.TrimEnd([IO.Path]::DirectorySeparatorChar) + [IO.Path]::DirectorySeparatorChar
-$result = [ordered]@{ Passed = $false; Theme = 'Psychedelic'; AppDllSha256 = $null;
+$result = [ordered]@{ Passed = $false; Theme = $Theme; AppDllSha256 = $null;
     Filters = @(); Screenshot = $screenshot; FixtureIntact = $false; Error = $null }
 $process = $null
 
@@ -96,7 +97,7 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'The isolated fixture seeder failed.' }
     $fixture = Get-Content -LiteralPath $fixturePath -Raw | ConvertFrom-Json
     New-Item -ItemType Directory -Path $fixture.data | Out-Null
-    '{"SchemaVersion":1,"Theme":"Psychedelic"}' |
+    [ordered]@{ SchemaVersion = 1; Theme = $Theme; CheckForUpdates = $false } | ConvertTo-Json -Compress |
         Set-Content -LiteralPath (Join-Path $fixture.data 'settings.json') -Encoding UTF8
     $result.AppDllSha256 = (Get-FileHash -LiteralPath ([IO.Path]::ChangeExtension($app, '.dll')) -Algorithm SHA256).Hash
     # Windows paths cannot contain quotes; the seeded paths end in a folder
@@ -105,15 +106,14 @@ try {
     $arguments = '--new-instance --data "' + $fixture.data + '" --left "' +
         $fixture.source + '" --right "' + $fixture.destination + '"'
     $process = Start-Process -FilePath $app -ArgumentList $arguments -PassThru
-    for ($attempt = 0; $attempt -lt 100; $attempt++) {
+    for ($attempt = 0; $attempt -lt 300; $attempt++) {
         Start-Sleep -Milliseconds 200
         $process.Refresh()
         if ($process.MainWindowHandle -ne [IntPtr]::Zero -or $process.HasExited) { break }
     }
-    if ($process.MainWindowHandle -eq [IntPtr]::Zero -or $process.HasExited -or
-        [IO.Path]::GetFullPath($process.MainModule.FileName) -ine $app) {
-        throw 'The exact test-built FileCat app did not open in the interactive desktop.'
-    }
+    if ($process.HasExited) { throw "The test-built FileCat app exited before showing a window (exit $($process.ExitCode))." }
+    if ($process.MainWindowHandle -eq [IntPtr]::Zero) { throw 'The test-built FileCat app showed no window in the interactive desktop within 60 seconds.' }
+    if ([IO.Path]::GetFullPath($process.MainModule.FileName) -ine $app) { throw 'The window belongs to a different FileCat build.' }
     $window = [System.Windows.Automation.AutomationElement]::FromHandle($process.MainWindowHandle)
     [FileCatPanelMaskInput]::SetForegroundWindow($process.MainWindowHandle) | Out-Null
     $filterCondition = [System.Windows.Automation.PropertyCondition]::new(

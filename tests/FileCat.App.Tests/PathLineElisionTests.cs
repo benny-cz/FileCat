@@ -1,7 +1,10 @@
+using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Controls.Documents;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Media;
 using FileCat.App.Controls;
 using FileCat.App.Services;
 using FileCat.Core.Resources;
@@ -10,8 +13,40 @@ using Location = FileCat.Core.Resources.Location;
 namespace FileCat.App.Tests;
 
 /// <summary>FCUX-033: the compact path keeps an honest root/gap/leaf map and complete safe inspection.</summary>
+[Collection("Shared theme state")]
 public sealed class PathLineElisionTests
 {
+    [AvaloniaFact]
+    public void A_live_font_change_reshapes_the_breadcrumb_without_losing_its_hit_map()
+    {
+        const string root = "C:\\", parent = root + "Žluťoučký\\", leaf = parent + "東京…";
+        var line = new PathLine();
+        line.SetPath(leaf, [new(root.Length, Location.FileSystem(root)), new(parent.Length, Location.FileSystem(parent)),
+            new(leaf.Length, Location.FileSystem(leaf))]);
+        var window = new Window { Width = 480, Height = 48, Content = line };
+        window.Styles.Add(ThemeAudit.ProductStyles());
+        string before = ThemeManager.RequestedName;
+        try
+        {
+            window.Show();
+            foreach (var palette in new[] { ThemePalette.ClassicDark, ThemePalette.Terminal, ThemePalette.HighContrast, ThemePalette.ClassicDark })
+            {
+                ThemeManager.Apply(palette.Name);
+                window.CaptureRenderedFrame()?.Dispose();
+                var family = palette.FontFamily is { } font ? new FontFamily(font) : FontFamily.Default;
+                Assert.Equal(family, line.GetValue(TextElement.FontFamilyProperty));
+                Assert.Equal(leaf, line.ShownText);
+                Assert.Equal(leaf, line.PathUpTo(2));
+                for (int part = 0; part < line.Segments.Count; part++)
+                {
+                    Point point = Assert.IsType<Point>(line.PointOf(part));
+                    Assert.Equal(part, line.SegmentAt(point));
+                }
+            }
+        }
+        finally { window.Close(); ThemeManager.Apply(before); }
+    }
+
     [AvaloniaFact]
     public void One_two_and_many_part_paths_fit_the_narrow_widths_with_the_leaf_tail_inspectable()
     {

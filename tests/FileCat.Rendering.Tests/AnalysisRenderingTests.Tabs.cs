@@ -21,7 +21,7 @@ public sealed partial class AnalysisRenderingTests
     public async Task AllEightTabsStayReachableAtNarrowWidthAndLargeTextInEveryTheme()
     {
         using var styles = new ProductStyles();
-        foreach (string theme in new[] { "Classic", "ClassicDark", "Cyberpunk", "Steampunk", "Psychedelic", "DosCommander", "HighContrast" })
+        foreach (string theme in ThemePalette.All.Select(palette => palette.Name))
         foreach (double fontSize in new[] { 20d, 28d })
         {
             ThemeManager.Apply(theme);

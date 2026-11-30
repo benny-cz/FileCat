@@ -84,7 +84,7 @@ public sealed partial class AnalysisRenderingTests
         using var source = new DiskSpaceViewModel(fixture.Services, ImportedFixture()) { Metric = AnalysisMetric.FileSize };
         await source.RebuildAsync(true); await source.SaveNewAsync("before.fcdsa");
         string output = Path.Combine(AppContext.BaseDirectory, "comparison-renders"); Directory.CreateDirectory(output);
-        foreach (string theme in new[] { "Classic", "ClassicDark", "HighContrast", "Cyberpunk", "Psychedelic", "Steampunk", "DosCommander" })
+        foreach (string theme in ThemePalette.All.Select(palette => palette.Name))
         {
             using var comparison = await source.CompareSavedAsync("before.fcdsa"); var window = new DiskSpaceWindow(); window.AddSession(comparison); window.Show();
             try

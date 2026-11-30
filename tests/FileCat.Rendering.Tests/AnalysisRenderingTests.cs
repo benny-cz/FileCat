@@ -283,7 +283,7 @@ public sealed partial class AnalysisRenderingTests
         {
             await model.RebuildAsync(true); model.Focus("n:4", toggleMark: true);
             window.AddSession(model); window.Show();
-            foreach (string currentTheme in new[] { "Classic", "ClassicDark", "HighContrast", "Cyberpunk", "Psychedelic", "Steampunk", "DosCommander" })
+            foreach (string currentTheme in ThemePalette.All.Select(palette => palette.Name))
             {
                 ThemeManager.Apply(currentTheme);
                 foreach (int width in new[] { 1180, 600, 380 })

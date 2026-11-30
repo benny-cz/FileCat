@@ -100,7 +100,7 @@ public sealed partial class AnalysisRenderingTests
 
     [AvaloniaTheory]
     [InlineData("Classic")] [InlineData("ClassicDark")] [InlineData("HighContrast")] [InlineData("Cyberpunk")]
-    [InlineData("Psychedelic")] [InlineData("Steampunk")] [InlineData("DosCommander")]
+    [InlineData("Psychedelic")] [InlineData("Steampunk")] [InlineData("DosCommander")] [InlineData("Terminal")]
     public async Task ComparisonChartExportThemesKeepCaptionsAndGeometryWithinTheImage(string theme)
     {
         OrdinaryPreparation(); using var styles = new ProductStyles(); using var profile = new PreparationFixture(); using var fixture = new ComparisonImageFixture(false, false);

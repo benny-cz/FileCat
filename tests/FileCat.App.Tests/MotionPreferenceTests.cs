@@ -214,4 +214,56 @@ public sealed class MotionPreferenceTests
             ThemeAnimation.SetAllowed(true);
         }
     }
+
+    [AvaloniaFact]
+    public async Task Switching_to_Terminal_stops_motion_and_ignores_an_in_flight_preference()
+    {
+        string prior = ThemeManager.RequestedName;
+        var originalReader = ThemeAnimation.PreferenceReader;
+        var pending = new TaskCompletionSource<bool?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        int frames = 0;
+        void Frame() => frames++;
+        try
+        {
+            ThemeAnimation.SetAllowed(false);
+            ThemeAnimation.SetActive(true);
+            ThemeAnimation.PreferenceReader = _ => Task.FromResult<bool?>(false);
+            ThemeManager.Apply("Psychedelic");
+            ThemeAnimation.SetAllowed(true);
+            Assert.True(ThemeAnimation.IsRunning);
+            ThemeAnimation.PreferenceReader = _ => pending.Task;
+            var observation = ThemeAnimation.RefreshPreferenceAsync();
+            Assert.False(observation.IsCompleted);
+
+            ThemeAnimation.Frame += Frame;
+            ThemeManager.Apply("Terminal");
+            Assert.Same(ThemePalette.Terminal, ThemeManager.Current);
+            Assert.False(ThemeAnimation.IsRunning);
+            Assert.Equal(1, frames);
+            double frozen = ThemeAnimation.Seconds;
+            pending.SetResult(true);
+            await observation.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+            Assert.False(ThemeAnimation.SystemPrefersReducedMotion());
+            Assert.False(ThemeAnimation.IsRunning);
+            Assert.Equal(frozen, ThemeAnimation.Seconds);
+            Assert.Equal(1, frames);
+
+            ThemeManager.Apply("Psychedelic");
+            Assert.True(ThemeAnimation.SystemPrefersReducedMotion());
+            Assert.False(ThemeAnimation.IsRunning);
+            ThemeAnimation.PreferenceReader = _ => Task.FromResult<bool?>(false);
+            await ThemeAnimation.RefreshPreferenceAsync();
+            Assert.True(ThemeAnimation.IsRunning);
+        }
+        finally
+        {
+            ThemeAnimation.Frame -= Frame;
+            pending.TrySetResult(null);
+            ThemeAnimation.SetAllowed(false);
+            ThemeAnimation.PreferenceReader = originalReader;
+            ThemeManager.Apply(prior);
+            ThemeAnimation.SetActive(true);
+            ThemeAnimation.SetAllowed(true);
+        }
+    }
 }

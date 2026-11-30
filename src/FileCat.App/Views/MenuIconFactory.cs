@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
+using Avalonia.VisualTree;
 using FileCat.App.Services;
 using FileCat.Core.Commands;
 
@@ -9,10 +10,30 @@ namespace FileCat.App.Views;
 /// <summary>Small, theme-aware vector symbols for the commands in FileCat's context menus.</summary>
 internal static class MenuIconFactory
 {
-    internal static Image Create(string id)
+    internal static Image Create(string id) => CreateImage(() => CommandIcons.Get(id) ?? Fallback(id));
+
+    internal static Image? CreateDefined(string? id) => id is not null && CommandIcons.HasDrawing(id)
+        ? CreateImage(() => CommandIcons.Get(id)) : null;
+
+    private static Image CreateImage(Func<IImage?> resolve)
     {
-        // A command draws the icon its main-menu item and toolbar button show (D-49); these are for the rest.
-        if (CommandIcons.Get(id) is { } command) return new Image { Source = command, Width = 16, Height = 16 };
+        var image = new Image { Width = 16, Height = 16 };
+        void Refresh()
+        {
+            if (image.IsAttachedToVisualTree()) image.Source = resolve();
+        }
+
+        image.AttachedToVisualTree += (_, _) =>
+        {
+            Refresh();
+            ThemeManager.ThemeChanged += Refresh;
+        };
+        image.DetachedFromVisualTree += (_, _) => ThemeManager.ThemeChanged -= Refresh;
+        return image;
+    }
+
+    private static DrawingImage Fallback(string id)
+    {
         var palette = ThemeManager.Current;
         string color = id is CommandIds.Delete or CommandIds.DeletePermanent or "tab.close" or "tab.closeOthers" ? palette.Error
             : id is CommandIds.Open or CommandIds.Copy or CommandIds.OpenInNewTab or CommandIds.OpenInTarget ? palette.ActiveAccent
@@ -52,6 +73,6 @@ internal static class MenuIconFactory
             Geometry = Geometry.Parse(path),
             Pen = new Pen(brush, 1.25, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round),
         });
-        return new Image { Source = new DrawingImage(drawing), Width = 16, Height = 16 };
+        return new DrawingImage(drawing);
     }
 }

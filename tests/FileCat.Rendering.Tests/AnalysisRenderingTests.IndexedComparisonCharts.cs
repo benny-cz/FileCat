@@ -84,7 +84,7 @@ public sealed partial class AnalysisRenderingTests
             Assert.Contains("Observed net change:", await ClipboardExtensions.TryGetTextAsync(window.Clipboard!));
             await Until(() => apply.IsEnabled);
             if (metric == AnalysisMetric.FileSize)
-                foreach (string theme in new[] { "Classic", "ClassicDark", "HighContrast", "Cyberpunk", "Psychedelic", "Steampunk", "DosCommander" })
+                foreach (string theme in ThemePalette.All.Select(palette => palette.Name))
                     foreach (int mode in new[] { 1, 2 })
                     {
                         ThemeManager.Apply(theme); choice.SelectedIndex = mode; Click(window, "Apply comparison chart"); await Until(() => apply.IsEnabled);

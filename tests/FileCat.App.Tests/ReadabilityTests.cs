@@ -248,7 +248,7 @@ public sealed class ReadabilityTests
                          panel.Children.OfType<TextBox>().Any(box => box.PlaceholderText == "Find (Ctrl+F)")))
                     .ToArray();
                 Assert.Equal(2, surfaces.Length);
-                foreach (string palette in new[] { "Psychedelic", "HighContrast", "Classic" })
+                foreach (string palette in new[] { "Psychedelic", "Terminal", "HighContrast", "Classic" })
                 {
                     ThemeManager.Apply(palette);
                     viewer.CaptureRenderedFrame()?.Dispose();
@@ -294,7 +294,7 @@ public sealed class ReadabilityTests
                         panel.Children.Contains(button));
                 var editorToolbar = Surface(editor, save);
                 var reportToolbar = Surface(report, refresh);
-                foreach (string palette in new[] { "Psychedelic", "HighContrast", "Classic" })
+                foreach (string palette in new[] { "Psychedelic", "Terminal", "HighContrast", "Classic" })
                 {
                     ThemeManager.Apply(palette);
                     editor.CaptureRenderedFrame()?.Dispose();

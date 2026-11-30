@@ -1326,11 +1326,14 @@ public partial class MainWindow : Window, IViewActions, IWorkspaceViewportProvid
             var image = new Image { Source = icon, Width = 16, Height = 16 };
             Control content = image;
             if (!classic && PrimaryToolbarLabel(id) is { } label)
+            {
+                image.Classes.Add("toolbarCaptionIcon");
                 content = new StackPanel
                 {
                     Orientation = Orientation.Horizontal, Spacing = 4,
                     Children = { image, new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center } },
                 };
+            }
             var button = new Button { Classes = { "toolbar" }, Content = content, Tag = id };
             button.Click += (_, _) =>
             {

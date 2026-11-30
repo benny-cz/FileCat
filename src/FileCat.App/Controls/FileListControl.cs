@@ -180,8 +180,10 @@ public sealed partial class FileListControl : Control
     private IBrush _muted = Brushes.Gray, _dim = Brushes.Gray, _dir = Brushes.Black, _archive = Brushes.Brown, _exec = Brushes.Green, _link = Brushes.Blue;
     private IBrush _compressed = Brushes.Blue, _encrypted = Brushes.Green;
     private IBrush _markedText = Brushes.Red, _markedBg = Brushes.MistyRose, _focusBg = Brushes.LightBlue, _focusText = Brushes.Black;
+    private IBrush _focusMarkedText = Brushes.Red, _focusSecondary = Brushes.Gray;
     private IBrush _focusBorder = Brushes.Blue, _focusInactive = Brushes.Gray, _grid = Brushes.LightGray, _headerText = Brushes.Black;
     private IBrush _accent = Brushes.Blue, _error = Brushes.Red;
+    private IBrush? _columnRules;
 
     public FileListControl()
     {
@@ -824,8 +826,8 @@ public sealed partial class FileListControl : Control
 
     private void ResolveBrushes()
     {
-        IBrush B(string key, IBrush fallback) =>
-            this.TryFindResource(key, ActualThemeVariant, out var v) && v is IBrush b ? b : fallback;
+        IBrush? Brush(string key) => this.TryFindResource(key, ActualThemeVariant, out var v) ? v as IBrush : null;
+        IBrush B(string key, IBrush fallback) => Brush(key) ?? fallback;
         _bg = B("FcPanel", Brushes.White);
         _bgInactive = B("FcPanelInactive", _bg);
         _header = B("FcHeader", Brushes.LightGray);
@@ -840,11 +842,15 @@ public sealed partial class FileListControl : Control
         _link = B("FcTextLink", _text);
         _markedText = B("FcTextMarked", Brushes.Red);
         _markedBg = B("FcMarkedBackground", Brushes.Transparent);
-        _focusBg = B("FcFocusBackground", Brushes.LightBlue);
-        _focusText = B("FcFocusText", _text);
+        _focusBg = Brush("FcListFocusBackground") ?? B("FcFocusBackground", Brushes.LightBlue);
+        var listFocusText = Brush("FcListFocusText");
+        _focusText = listFocusText ?? B("FcFocusText", _text);
+        _focusMarkedText = listFocusText ?? _markedText;
+        _focusSecondary = B("FcListFocusSecondary", _muted);
         _focusBorder = B("FcFocusBorder", Brushes.Blue);
         _focusInactive = B("FcFocusInactiveBorder", Brushes.Gray);
         _grid = B("FcGridLine", Brushes.LightGray);
+        _columnRules = Brush("FcListColumnRules");
         _headerText = B("FcHeaderText", _text);
         _accent = B("FcActiveAccent", Brushes.Blue);
         _error = B("FcError", Brushes.Red);
@@ -1240,9 +1246,17 @@ public sealed partial class FileListControl : Control
         if (listing is null) return;
         EnsureCacheStore();
         int count = listing.VisibleCount;
-        using (dc.PushClip(new Rect(0, _headerHeight, contentWidth,
-                   Math.Max(0, bounds.Height - _headerHeight - (_hbar.IsVisible ? HorizontalBarHeight : 0)))))
+        double bodyHeight = Math.Max(0, bounds.Height - _headerHeight - (_hbar.IsVisible ? HorizontalBarHeight : 0));
+        using (dc.PushClip(new Rect(0, _headerHeight, contentWidth, bodyHeight)))
         {
+            if (_columnRules is { } rules)
+                for (int i = 1; i < _columns.Length; i++)
+                {
+                    double x = _columnX[i] - _horizontalOffset;
+                    if (x > 0 && x < contentWidth)
+                        dc.FillRectangle(rules, new Rect(x, _headerHeight, 1, bodyHeight));
+                }
+
             int cap = DrawnItemCapacity;
             // Scrolling must not keep every page it passed: a few pages of cells, so cached text dies young (GC).
             if (_textCache.Count > cap * _columns.Length * 3) ClearTextCache();
@@ -1288,7 +1302,7 @@ public sealed partial class FileListControl : Control
     /// keeps too, its icon being dimmed instead; then hidden, folder, archive, and program colors.
     /// </summary>
     internal IBrush NameBrush(in EntryData e, bool marked, bool cursor) =>
-        marked ? _markedText
+        marked ? (cursor ? _focusMarkedText : _markedText)
         : cursor ? _focusText
         : e.Has(EntryFlags.Unavailable) ? _dim
         : e.Has(EntryFlags.Encrypted) ? _encrypted
@@ -1300,25 +1314,27 @@ public sealed partial class FileListControl : Control
         : _text;
 
     /// <summary>
-    /// A metadata cell's color: a value still being read, or a quiet one (Reparse type's "none"), recedes into the muted
-    /// color; a quiet value keeps the marked and active-cursor colors, which carry its row's state.
+    /// Pending values use secondary ink, also on the active cursor. Quiet values keep the marked and active-cursor
+    /// colors when they carry the row's state.
     /// </summary>
     internal IBrush MetadataBrush(in MetadataCellPresentation cell, IBrush rowBrush, bool marked, bool cursor) =>
-        cell.State == Core.Metadata.MetadataState.Pending || cell.Quiet && !marked && !cursor ? _muted : rowBrush;
+        cell.State == Core.Metadata.MetadataState.Pending ? (cursor ? _focusSecondary : _muted)
+        : cell.Quiet && !marked && !cursor ? _muted : rowBrush;
 
     private void RenderRow(DrawingContext dc, ListingModel listing, int row, double y, double width, bool focused, bool active, bool inCloudRoot)
     {
         var e = listing.GetVisible(row);
         int storeIndex = listing.GetStoreIndex(row);
         bool marked = listing.IsMarked(storeIndex);
+        bool cursor = focused && active;
         var rowRect = new Rect(0, y, width, _rowHeight);
 
         if (marked) dc.FillRectangle(_markedBg, rowRect);
-        if (focused && active) dc.FillRectangle(_focusBg, rowRect);
-        if (marked) dc.FillRectangle(_markedText, new Rect(0, y + 1, 3, _rowHeight - 2));
+        if (cursor) dc.FillRectangle(_focusBg, rowRect);
+        if (marked) dc.FillRectangle(cursor ? _focusMarkedText : _markedText, new Rect(0, y + 1, 3, _rowHeight - 2));
 
-        IBrush textBrush = NameBrush(e, marked, focused && active);
-        int style = marked ? 1 : focused && active ? 2 : ReferenceEquals(textBrush, _dim) ? 3 : ReferenceEquals(textBrush, _dir) ? 4
+        IBrush textBrush = NameBrush(e, marked, cursor);
+        int style = marked ? (cursor ? 9 : 1) : cursor ? 2 : ReferenceEquals(textBrush, _dim) ? 3 : ReferenceEquals(textBrush, _dir) ? 4
             : ReferenceEquals(textBrush, _archive) ? 5 : ReferenceEquals(textBrush, _exec) ? 6
             : ReferenceEquals(textBrush, _compressed) ? 7 : ReferenceEquals(textBrush, _encrypted) ? 8 : 0;
         var typeface = marked ? _boldTypeface : _typeface;
@@ -1389,7 +1405,7 @@ public sealed partial class FileListControl : Control
                 bool pending = cell.State == Core.Metadata.MetadataState.Pending;
                 var mtext = Formatters.SafeName(cell.Text);
                 if (mtext.Length == 0) continue;
-                using var mft = MakeText(mtext, MetadataBrush(cell, textBrush, marked, focused && active), typeface, avail);
+                using var mft = MakeText(mtext, MetadataBrush(cell, textBrush, marked, cursor), typeface, avail);
                 double mx = c.RightAlign ? colX + colW - Padding - mft.Width : textX;
                 mft.Draw(dc, new Point(mx, y + (_rowHeight - mft.Height) / 2));
                 _renderedCells[(row, i)] = new RenderedCell(storeIndex, e.Name, e.Kind, mtext, mft.IsTruncated, cell.Detail, cell.NeedsExplanation, pending, cell.DetailLines);
