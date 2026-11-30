@@ -1,5 +1,7 @@
 using Avalonia;
+using Avalonia.Media;
 using FileCat.Platform.Windows;
+using SkiaSharp;
 
 namespace FileCat.App;
 
@@ -115,6 +117,10 @@ internal static class Program
         var builder = AppBuilder.Configure<App>()
             .UsePlatformDetect()
             .LogToTrace();
+        // Skia can return an empty default family on Linux. Avalonia then uses the first installed family,
+        // which may be decorative. Set the default here so windows, custom controls and popups share it.
+        if (OperatingSystem.IsLinux() && SelectLinuxUiFont(SKFontManager.Default.GetFontFamilies()) is { } font)
+            builder = builder.With(new FontManagerOptions { DefaultFamilyName = font });
         // TV-01: a low-latency swap chain keeps held-key scrolling at the display rate (continuous paging p95 frame
         // interval 16.8 ms versus 19-21 ms with the default composition); the other modes remain fallbacks.
         if (!CompatibleRendering)
@@ -129,5 +135,11 @@ internal static class Program
             });
         }
         return builder;
+    }
+
+    internal static string? SelectLinuxUiFont(string[] installedFamilies)
+    {
+        string[] preferredFamilies = ["Ubuntu Sans", "Ubuntu", "Noto Sans", "DejaVu Sans", "Liberation Sans"];
+        return preferredFamilies.FirstOrDefault(family => installedFamilies.Contains(family, StringComparer.OrdinalIgnoreCase));
     }
 }
