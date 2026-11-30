@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
@@ -63,18 +64,26 @@ public sealed class WindowPlacementTests
             var work = window.Screens.Primary?.WorkingArea;
             Assert.NotNull(work);
             var original = new PixelPoint(work.Value.X + 80, work.Value.Y + 70);
+            const int normalWidth = 930;
+            const int normalHeight = 640;
+            bool MatchesNormalPlacement(double width, double height, double x, double y) =>
+                Math.Abs(width - normalWidth) <= 5 && Math.Abs(height - normalHeight) <= 5 &&
+                Math.Abs(x - original.X) <= 2 && Math.Abs(y - original.Y) <= 2;
+
             window.Position = original;
-            window.Width = 930;
-            window.Height = 640;
+            window.Width = normalWidth;
+            window.Height = normalHeight;
             window.UpdateLayout();
-            await Task.Delay(180, TestContext.Current.CancellationToken);
-            Dispatcher.UIThread.RunJobs();
+            // Layout can restart the placement timer. Wait for the resized rectangle to be recorded before maximizing.
+            await WaitForPlacementAsync(() => window.LastNormalPlacement is { } normal &&
+                MatchesNormalPlacement(normal.Width, normal.Height, normal.X, normal.Y),
+                "The window did not record its resized normal placement.");
             window.WindowState = WindowState.Maximized;
             window.Close();
             var saved = Assert.IsType<WindowPlacement>(vm.LastPlacement);
             Assert.True(saved.Maximized);
-            Assert.InRange(saved.Width, 925, 935);
-            Assert.InRange(saved.Height, 635, 645);
+            Assert.InRange(saved.Width, normalWidth - 5, normalWidth + 5);
+            Assert.InRange(saved.Height, normalHeight - 5, normalHeight + 5);
             Assert.InRange(saved.X, original.X - 2, original.X + 2);
             Assert.InRange(saved.Y, original.Y - 2, original.Y + 2);
 
@@ -87,14 +96,22 @@ public sealed class WindowPlacementTests
             // A window manager may unmaximize a window that opened maximized to a place of its own (GNOME's mutter
             // put it in the work area's corner); it still comes back to its saved normal bounds.
             reopened.Position = new PixelPoint(work.Value.X, work.Value.Y);
-            await Task.Delay(180, TestContext.Current.CancellationToken);
-            Dispatcher.UIThread.RunJobs();
-            Assert.InRange(reopened.Bounds.Width, 925, 935);
-            Assert.InRange(reopened.Bounds.Height, 635, 645);
-            Assert.InRange(reopened.Position.X, original.X - 2, original.X + 2);
-            Assert.InRange(reopened.Position.Y, original.Y - 2, original.Y + 2);
+            await WaitForPlacementAsync(() => MatchesNormalPlacement(
+                reopened.Bounds.Width, reopened.Bounds.Height, reopened.Position.X, reopened.Position.Y),
+                "The window did not return to its saved normal placement.");
         }
         finally { AccessibilityTests.Close(services, reopened ?? window, root); }
+    }
+
+    private static async Task WaitForPlacementAsync(Func<bool> matches, string failure)
+    {
+        var wait = Stopwatch.StartNew();
+        while (!matches() && wait.Elapsed < TimeSpan.FromSeconds(15))
+        {
+            await Task.Delay(10, TestContext.Current.CancellationToken);
+            Dispatcher.UIThread.RunJobs();
+        }
+        Assert.True(matches(), failure);
     }
 
     [AvaloniaFact]

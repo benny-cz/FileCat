@@ -59,7 +59,6 @@ public partial class MainWindow : Window, IViewActions, IWorkspaceViewportProvid
     private Task? _interruptedStartup;
     private readonly CommandSearchBar _commandSearch;
     private readonly WindowPlacement? _savedPlacement;
-    private WindowPlacement? _normalPlacement;
     /// <summary>
     /// A window opened maximized has never stood in its saved normal bounds, so a window manager may unmaximize it to a
     /// place of its own (GNOME puts it in the work area's corner): the first time it leaves maximized it goes there.
@@ -69,6 +68,8 @@ public partial class MainWindow : Window, IViewActions, IWorkspaceViewportProvid
     private bool _placementTrackingReady;
     private bool _toolbarRefreshPending;
     private sealed record ToolbarPresentationState(CommandAvailability Availability, string Title, bool Checked);
+
+    internal WindowPlacement? LastNormalPlacement { get; private set; }
 
     public MainWindow() : this(null!, null) { }
 
@@ -197,7 +198,7 @@ public partial class MainWindow : Window, IViewActions, IWorkspaceViewportProvid
         };
         Opened += (_, _) =>
         {
-            if (_normalPlacement is null) ApplySavedPlacement(); // Some backends report screens only after opening.
+            if (LastNormalPlacement is null) ApplySavedPlacement(); // Some backends report screens only after opening.
             _placementTrackingReady = true;
             if (WindowState == WindowState.Normal) QueueNormalPlacement();
         };
@@ -1417,7 +1418,7 @@ public partial class MainWindow : Window, IViewActions, IWorkspaceViewportProvid
     private void SavePlacement()
     {
         if (WindowState == WindowState.Normal) RememberNormalPlacement();
-        var normal = _normalPlacement ?? new WindowPlacement
+        var normal = LastNormalPlacement ?? new WindowPlacement
         {
             Width = Bounds.Width,
             Height = Bounds.Height,
@@ -1438,7 +1439,7 @@ public partial class MainWindow : Window, IViewActions, IWorkspaceViewportProvid
     private void ApplySavedPlacement()
     {
         if (WindowPlacementPolicy.Restore(_savedPlacement, DisplayAreas()) is not { } restored) return;
-        _normalPlacement = new WindowPlacement
+        LastNormalPlacement = new WindowPlacement
         {
             X = restored.X, Y = restored.Y, Width = restored.Width, Height = restored.Height,
         };
@@ -1450,7 +1451,7 @@ public partial class MainWindow : Window, IViewActions, IWorkspaceViewportProvid
         Position = new PixelPoint((int)restored.X, (int)restored.Y);
         if (restored.Maximized)
         {
-            _unmaximizeTo = _normalPlacement;
+            _unmaximizeTo = LastNormalPlacement;
             WindowState = WindowState.Maximized;
         }
     }
@@ -1476,7 +1477,7 @@ public partial class MainWindow : Window, IViewActions, IWorkspaceViewportProvid
         if (!_placementTrackingReady || WindowState != WindowState.Normal ||
             !double.IsFinite(Bounds.Width) || !double.IsFinite(Bounds.Height) ||
             Bounds.Width < 200 || Bounds.Height < 150) return;
-        _normalPlacement = new WindowPlacement
+        LastNormalPlacement = new WindowPlacement
         {
             X = Position.X, Y = Position.Y, Width = Bounds.Width, Height = Bounds.Height,
         };
