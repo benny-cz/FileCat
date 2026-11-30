@@ -104,6 +104,151 @@ public sealed class FileListSelectionTests
     }
 
     [AvaloniaFact]
+    public async Task Right_drag_marks_crossed_rows_without_opening_a_menu_or_starting_a_file_drag()
+    {
+        using var f = new FileListFixture("a", "b", "c", "d", "e");
+        await f.Load();
+        f.Tab.Listing.SetMark(0, true);
+        int menus = 0, fileDrags = 0;
+        f.List.ContextMenuRequested += (_, _) => menus++;
+        f.List.DragRequested += (_, _) => fileDrags++;
+
+        f.Window.MouseDown(RowCenter(f, 1), MouseButton.Right);
+        Assert.Equal(new[] { "a" }, FileListFixture.Marked(f.Tab.Listing));
+        f.Window.MouseMove(RowCenter(f, 3), RawInputModifiers.RightMouseButton);
+        Assert.Equal(new[] { "a", "b", "c", "d" }, FileListFixture.Marked(f.Tab.Listing));
+        f.Window.MouseMove(RowCenter(f, 2), RawInputModifiers.RightMouseButton);
+        f.Window.MouseUp(RowCenter(f, 2), MouseButton.Right);
+
+        Assert.Equal(new[] { "a", "b", "c", "d" }, FileListFixture.Marked(f.Tab.Listing));
+        Assert.Equal(0, menus);
+        Assert.Equal(0, fileDrags);
+    }
+
+    [AvaloniaFact]
+    public async Task Right_drag_from_a_marked_row_unmarks_crossed_items_and_skips_the_parent()
+    {
+        using var f = new FileListFixture(new FileListFixture.ListProvider
+        {
+            Items = ["a", "b", "c", "d", "e"],
+            HasParent = true,
+        });
+        await f.Load();
+        f.Tab.Listing.MarkAll(true);
+
+        f.Window.MouseDown(RowCenter(f, 3), MouseButton.Right);
+        f.Window.MouseMove(RowCenter(f, 0), RawInputModifiers.RightMouseButton);
+        f.Window.MouseUp(RowCenter(f, 0), MouseButton.Right);
+
+        Assert.Equal(new[] { "d", "e" }, FileListFixture.Marked(f.Tab.Listing));
+    }
+
+    [AvaloniaFact]
+    public async Task Right_click_opens_item_context_on_release_and_keeps_marked_items()
+    {
+        using var f = new FileListFixture("a", "b", "c");
+        await f.Load();
+        f.Tab.Listing.SetMark(0, true);
+        f.Tab.Listing.SetMark(2, true);
+        var invocations = new List<(int StoreIndex, bool Extended)>();
+        f.List.ContextMenuRequested += (_, context) => invocations.Add((context.StoreIndex, f.List.ContextWithShift));
+        var start = RowCenter(f, 0);
+        var end = start + new Vector(2, 1);
+        f.Window.MouseDown(start, MouseButton.Right, RawInputModifiers.Shift);
+        f.Window.MouseMove(end, RawInputModifiers.RightMouseButton);
+        Assert.Empty(invocations);
+        f.Window.MouseUp(end, MouseButton.Right);
+
+        Assert.Equal((f.Tab.Listing.GetStoreIndex(0), true), Assert.Single(invocations));
+        Assert.Equal(new[] { "a", "c" }, FileListFixture.Marked(f.Tab.Listing));
+
+        f.Window.MouseDown(RowCenter(f, 1), MouseButton.Right);
+        f.Window.MouseUp(RowCenter(f, 1), MouseButton.Right);
+        Assert.Equal((f.Tab.Listing.GetStoreIndex(1), false), invocations[1]);
+        Assert.Empty(FileListFixture.Marked(f.Tab.Listing));
+        Assert.Equal(1, f.Tab.Listing.FocusedIndex);
+    }
+
+    [AvaloniaFact]
+    public async Task Right_drag_in_pictures_marks_only_the_tiles_crossed_by_the_pointer()
+    {
+        using var f = new FileListFixture("a", "b", "c", "d", "e", "f");
+        await f.Load();
+        f.List.PictureMode = true;
+        f.Window.UpdateLayout();
+
+        f.Window.MouseDown(RowCenter(f, 0), MouseButton.Right);
+        f.Window.MouseMove(RowCenter(f, 3), RawInputModifiers.RightMouseButton);
+        f.Window.MouseUp(RowCenter(f, 3), MouseButton.Right);
+
+        Assert.Equal(new[] { "a", "d" }, FileListFixture.Marked(f.Tab.Listing));
+    }
+
+    [AvaloniaFact]
+    public async Task Right_drag_from_empty_space_selects_tiles_inside_the_box_as_it_changes_size()
+    {
+        using var f = new FileListFixture("a", "b", "c", "d", "e");
+        await f.Load();
+        f.List.PictureMode = true;
+        f.Window.UpdateLayout();
+        f.Tab.Listing.SetMark(0, true);
+        int menus = 0;
+        f.List.BackgroundContextRequested += (_, _) => menus++;
+
+        f.Window.MouseDown(RowCenter(f, 5), MouseButton.Right); // the empty slot in the last tile row
+        f.Window.MouseMove(RowCenter(f, 1), RawInputModifiers.RightMouseButton);
+        Assert.Equal(new[] { "b", "c", "e" }, FileListFixture.Marked(f.Tab.Listing));
+        f.Window.MouseMove(RowCenter(f, 2), RawInputModifiers.RightMouseButton);
+        f.Window.MouseUp(RowCenter(f, 2), MouseButton.Right);
+
+        Assert.Equal(new[] { "c" }, FileListFixture.Marked(f.Tab.Listing));
+        Assert.Equal(0, menus);
+    }
+
+    [AvaloniaFact]
+    public async Task Right_drag_scrolls_while_held_beyond_the_panel_and_stops_on_release()
+    {
+        using var f = new FileListFixture(Enumerable.Range(0, 60).Select(i => $"item-{i:D2}").ToArray());
+        await f.Load();
+        int menus = 0;
+        f.List.ContextMenuRequested += (_, _) => menus++;
+        var outside = f.List.TranslatePoint(new Point(60, f.List.Bounds.Height + 10), f.Window)!.Value;
+
+        f.Window.MouseDown(RowCenter(f, 2), MouseButton.Right);
+        f.Window.MouseMove(outside, RawInputModifiers.RightMouseButton);
+        await FileListFixture.Wait(() => f.List.TopRow >= 2);
+        f.Window.MouseUp(outside, MouseButton.Right);
+        int top = f.List.TopRow;
+        await Task.Delay(200, TestContext.Current.CancellationToken);
+
+        Assert.True(f.Tab.Listing.IsVisibleMarked(f.List.VisibleRowCapacity + 1));
+        Assert.Equal(top, f.List.TopRow);
+        Assert.Equal(0, menus);
+    }
+
+    [AvaloniaFact]
+    public async Task Reordering_the_listing_ends_the_right_drag()
+    {
+        using var f = new FileListFixture("a", "b", "c", "d", "e");
+        await f.Load();
+        int menus = 0;
+        f.List.ContextMenuRequested += (_, _) => menus++;
+
+        f.Window.MouseDown(RowCenter(f, 1), MouseButton.Right);
+        f.Window.MouseMove(RowCenter(f, 2), RawInputModifiers.RightMouseButton);
+        f.Tab.Listing.Sort = new SortSpec(Descending: true);
+        await FileListFixture.Wait(() => f.Tab.Listing.GetVisible(0).Name == "e");
+        f.Window.MouseMove(RowCenter(f, 0), RawInputModifiers.RightMouseButton);
+        f.Window.MouseUp(RowCenter(f, 0), MouseButton.Right);
+
+        Assert.Equal(new[] { "b", "c" }, FileListFixture.Marked(f.Tab.Listing));
+        Assert.Equal(0, menus);
+    }
+
+    private static Point RowCenter(FileListFixture fixture, int row) =>
+        fixture.List.TranslatePoint(fixture.List.GetRowBounds(row).Center, fixture.Window)!.Value;
+
+    [AvaloniaFact]
     public async Task A_visible_anchor_survives_filter_reordering()
     {
         using var f = new FileListFixture("a", "b", "c", "d", "e");

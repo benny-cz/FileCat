@@ -631,6 +631,7 @@ public sealed partial class FileListControl : Control
         }
         else if (change.Property == PictureModeProperty)
         {
+            EndRightPress();
             CancelColumnResize(); // the pictures have no columns to drag
             ClearPictureThumbnails();
             _topRow = 0;
@@ -644,12 +645,14 @@ public sealed partial class FileListControl : Control
         }
         else if (change.Property == FontFamilyProperty || change.Property == FontSizeProperty || change.Property == ComfortableRowsProperty)
         {
+            EndRightPress();
             UpdateTypefaces();
             InvalidateMeasure();
             InvalidateVisual();
         }
         else if (change.Property == BoundsProperty)
         {
+            EndRightPress();
             // Resizing the panel changes its row capacity, not the user's chosen scroll position.
             ClampTop();
             UpdateScrollBar();
@@ -870,6 +873,7 @@ public sealed partial class FileListControl : Control
         if (!ReferenceEquals(sender, _listing)) return;
         if ((change & (ListingChange.Rows | ListingChange.Reset | ListingChange.RefreshRows)) != 0)
         {
+            EndRightPress();
             // A refresh creates a new entry store, but unchanged files keep the same
             // thumbnail key (item, size, modification time). Only navigation resets it.
             if ((change & ListingChange.Reset) != 0) ClearPictureThumbnails();
@@ -1213,6 +1217,7 @@ public sealed partial class FileListControl : Control
         long started = RenderTimed is null ? 0 : System.Diagnostics.Stopwatch.GetTimestamp();
         long allocated = started == 0 ? 0 : GC.GetAllocatedBytesForCurrentThread();
         RenderCore(dc);
+        RenderSelectionBox(dc);
         if (started != 0) RenderTimed?.Invoke(System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds, GC.GetAllocatedBytesForCurrentThread() - allocated);
     }
 
@@ -1591,6 +1596,7 @@ public sealed partial class FileListControl : Control
         _pressArgs = null;
         _pressedRow = -1;
         ClearNameClick();
+        EndRightPress();
     }
 
     protected override void OnGotFocus(FocusChangedEventArgs e)
@@ -1603,11 +1609,7 @@ public sealed partial class FileListControl : Control
     {
         _anchorStore = null;
         _anchorStoreIndex = -1;
-        _extendState = null;
-        _dragStart = null;
-        _pressArgs = null;
-        _pressedRow = -1;
-        ClearNameClick();
+        EndInputGesture();
     }
 
     private void ClearNameClick()
@@ -1664,15 +1666,13 @@ public sealed partial class FileListControl : Control
 
     private int RowAt(Point p)
     {
+        if (!IsInListBody(p)) return -1;
         if (PictureMode)
         {
-            if (p.Y < 0 || p.Y >= Bounds.Height || p.X < 0 || p.X >= _horizontalViewport) return -1;
             int pictureRow = _topRow + (int)(p.Y / PictureTileHeight) * _pictureColumns +
                       Math.Min(_pictureColumns - 1, (int)(p.X / Math.Max(1, PictureTileWidth)));
             return _listing is not null && pictureRow < _listing.VisibleCount ? pictureRow : -1;
         }
-        if (p.Y < _headerHeight || p.Y >= Bounds.Height - (_hbar.IsVisible ? HorizontalBarHeight : 0) ||
-            p.X < 0 || p.X >= _horizontalViewport) return -1;
         int row = _topRow + (int)((p.Y - _headerHeight) / _rowHeight);
         return _listing is not null && row < _listing.VisibleCount ? row : -1;
     }
@@ -1719,9 +1719,9 @@ public sealed partial class FileListControl : Control
     protected override void OnPointerPressed(PointerPressedEventArgs e)
     {
         base.OnPointerPressed(e);
-        // A border is being dragged: a press meanwhile (a pen's barrel button, a finger) neither takes the drag over nor
+        // A drag is in progress: a press meanwhile (a pen's barrel button, a finger) neither takes the drag over nor
         // starts another gesture. (Another button of the same mouse arrives as a move, not a press.)
-        if (_resizingColumn >= 0)
+        if (_resizingColumn >= 0 || _rightPress is not null)
         {
             e.Handled = true;
             return;
@@ -1767,32 +1767,20 @@ public sealed partial class FileListControl : Control
             e.Handled = true;
             return;
         }
+        if (point.Properties.IsRightButtonPressed)
+        {
+            ClearNameClick();
+            if (IsInListBody(pos)) BeginRightPress(e, pos, row);
+            e.Handled = true;
+            return;
+        }
         if (row < 0)
         {
             ClearNameClick();
-            if (point.Properties.IsRightButtonPressed && pos.X >= 0 && pos.X < _horizontalViewport &&
-                pos.Y >= (PictureMode ? 0 : _headerHeight) && pos.Y < Bounds.Height - (_hbar.IsVisible ? HorizontalBarHeight : 0))
-            {
-                ContextWithShift = (e.KeyModifiers & KeyModifiers.Shift) != 0;
-                BackgroundContextRequested?.Invoke(this, pos);
-            }
             e.Handled = true;
             return;
         }
         var mods = e.KeyModifiers;
-        if (point.Properties.IsRightButtonPressed)
-        {
-            ClearNameClick();
-            if (!_listing.IsVisibleMarked(row))
-            {
-                _listing.UnmarkEverything();
-                _listing.SetFocus(row);
-            }
-            ContextWithShift = (mods & KeyModifiers.Shift) != 0;
-            ContextMenuRequested?.Invoke(this, (pos, _listing.GetStoreIndex(row)));
-            e.Handled = true;
-            return;
-        }
         // macOS uses Command for additive selection; a physical Control-click is
         // commonly converted into a context click before it reaches this control.
         if ((mods & KeyModifiers.Control) != 0 ||
@@ -1845,6 +1833,17 @@ public sealed partial class FileListControl : Control
     protected override void OnPointerMoved(PointerEventArgs e)
     {
         base.OnPointerMoved(e);
+        if (_rightPress is { } rightPress)
+        {
+            if (!ReferenceEquals(e.Pointer, rightPress.Pointer)) return;
+            var point = e.GetCurrentPoint(this);
+            if (point.Properties.IsRightButtonPressed) MoveRightPress(rightPress, point.Position);
+            else if (point.Properties.PointerUpdateKind == PointerUpdateKind.RightButtonReleased)
+                ReleaseRightPress(rightPress, point.Position);
+            else EndRightPress();
+            e.Handled = true;
+            return;
+        }
         var pos = e.GetPosition(this);
         if (_resizingColumn >= 0)
         {
@@ -1862,7 +1861,7 @@ public sealed partial class FileListControl : Control
         UpdateTip(pos);
         if (_dragStart is { } start && e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
         {
-            if (Math.Abs(pos.X - start.X) > 6 || Math.Abs(pos.Y - start.Y) > 6)
+            if (PassedDragThreshold(start, pos))
             {
                 _dragStart = null;
                 ClearNameClick();
@@ -2062,6 +2061,13 @@ public sealed partial class FileListControl : Control
     protected override void OnPointerReleased(PointerReleasedEventArgs e)
     {
         base.OnPointerReleased(e);
+        if (_rightPress is { } rightPress && ReferenceEquals(e.Pointer, rightPress.Pointer))
+        {
+            e.Handled = true;
+            var point = e.GetCurrentPoint(this);
+            if (!point.Properties.IsRightButtonPressed) ReleaseRightPress(rightPress, point.Position);
+            return;
+        }
         if (_dragStart is not null && _listing is { } listing && _pressedRow >= 0 &&
             ReferenceEquals(_nameClickStore, listing.Store) &&
             _nameClickStoreIndex == listing.GetStoreIndex(_pressedRow) &&
@@ -2127,6 +2133,7 @@ public sealed partial class FileListControl : Control
     protected override void OnPointerCaptureLost(PointerCaptureLostEventArgs e)
     {
         base.OnPointerCaptureLost(e);
+        if (ReferenceEquals(e.Pointer, _rightPress?.Pointer)) EndRightPress();
         // Another window or control took the pointer mid-drag: the drag ends as a release would end it.
         if (_resizingColumn < 0 || !ReferenceEquals(e.Pointer, _resizePointer)) return;
         _resizePointer = null;
