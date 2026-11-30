@@ -1,3 +1,5 @@
+using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Platform.Storage;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
@@ -10,6 +12,27 @@ namespace FileCat.App.Services;
 internal static class DragExport
 {
     internal const int MaxItems = 5000;
+    internal static readonly DataFormat<byte[]> OwnedDragFormat = OperatingSystem.IsWindows()
+        ? DataFormat.CreateBytesPlatformFormat("filecat-owned-drag-v1")
+        : DataFormat.CreateBytesApplicationFormat("filecat-owned-drag-v1");
+
+    internal static Task<DragDropEffects> StartAsync(Window window, PointerPressedEventArgs press,
+        IReadOnlyList<IStorageItem> items, byte[]? token = null)
+    {
+        const DragDropEffects allowed = DragDropEffects.Copy | DragDropEffects.Move | DragDropEffects.Link;
+        if (OperatingSystem.IsWindows() && items.Count > 0 &&
+            window.TryGetPlatformHandle() is { HandleDescriptor: "HWND", Handle: not 0 })
+        {
+            var paths = items.Select(item => item.TryGetLocalPath() ??
+                throw new InvalidOperationException("A dragged item has no local file path.")).ToArray();
+            return Task.FromResult(WindowsFileDrag.Start(press, paths, token, allowed));
+        }
+
+        var transfer = new DataTransfer();
+        if (token is not null) transfer.Add(DataTransferItem.Create(OwnedDragFormat, token));
+        foreach (var item in items) transfer.Add(DataTransferItem.CreateFile(item));
+        return DragDrop.DoDragDropAsync(press, transfer, allowed);
+    }
 
     internal sealed class Prepared(IReadOnlyList<string> paths, IReadOnlyList<IStorageItem> items,
         IReadOnlyList<string>? staged, string tempRoot) : IDisposable

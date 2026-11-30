@@ -1273,15 +1273,20 @@ public sealed partial class FindWindow : Window, IViewActions
         var paths = selection.Select(s => s.FileSystemPath).OfType<string>().Take(10_000).ToList();
         ItemSources.Release(selection);
         if (paths.Count == 0) return;
-        var transfer = new DataTransfer();
+        var items = new List<IStorageItem>(paths.Count);
         foreach (var p in paths)
         {
-            Avalonia.Platform.Storage.IStorageItem? item = Directory.Exists(p)
+            IStorageItem? item = Directory.Exists(p)
                 ? await StorageProvider.TryGetFolderFromPathAsync(p)
                 : await StorageProvider.TryGetFileFromPathAsync(p);
-            if (item is not null) transfer.Add(DataTransferItem.CreateFile(item));
+            if (item is not null) items.Add(item);
         }
-        await DragDrop.DoDragDropAsync(press, transfer, DragDropEffects.Copy | DragDropEffects.Move | DragDropEffects.Link);
+        if (items.Count == 0) return;
+        try { await DragExport.StartAsync(this, press, items); }
+        catch (Exception ex) when (ex is IOException or InvalidOperationException)
+        {
+            ShowNotification("Dragging could not start: " + Formatters.SafeName(ex.Message), true);
+        }
     }
 
     // ---- Keys --------------------------------------------------------------------------------------------------

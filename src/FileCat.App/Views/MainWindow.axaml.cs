@@ -344,8 +344,7 @@ public partial class MainWindow : Window, IViewActions, IWorkspaceViewportProvid
 
     /// <summary>FileCat's own drag is under way: its source deletes nothing on the drop's result.</summary>
     private bool _ownDrag;
-    private static readonly DataFormat<string> OwnDragFormat = DataFormat.CreateStringApplicationFormat("filecat-owned-drag-v1");
-    private sealed record OwnDragSource(string Token, TabViewModel Tab, Location Location, IReadOnlyList<ItemRef> Items);
+    private sealed record OwnDragSource(byte[] Token, TabViewModel Tab, Location Location, IReadOnlyList<ItemRef> Items);
     private OwnDragSource? _activeDrag;
     private bool _ownDragHandled;
 
@@ -356,7 +355,7 @@ public partial class MainWindow : Window, IViewActions, IWorkspaceViewportProvid
         string? reportedRefusal = null;
         view.AddHandler(DragDrop.DragOverEvent, (_, e) =>
         {
-            bool owned = _ownDrag && _activeDrag is not null && e.DataTransfer.Contains(OwnDragFormat);
+            bool owned = _ownDrag && _activeDrag is not null && e.DataTransfer.Contains(DragExport.OwnedDragFormat);
             bool files = e.DataTransfer.Contains(DataFormat.File) || owned;
             string? refusal;
             var (current, candidateRefusal) = DropTargetAdmission.Check(panel, files,
@@ -391,7 +390,7 @@ public partial class MainWindow : Window, IViewActions, IWorkspaceViewportProvid
             bool move = (e.KeyModifiers & KeyModifiers.Shift) != 0;
             e.Handled = true;
             e.DragEffects = DragDropEffects.None;
-            bool owned = _ownDrag && _activeDrag is not null && e.DataTransfer.Contains(OwnDragFormat);
+            bool owned = _ownDrag && _activeDrag is not null && e.DataTransfer.Contains(DragExport.OwnedDragFormat);
             var (current, refusal) = DropTargetAdmission.Check(panel,
                 e.DataTransfer.Contains(DataFormat.File) || owned, move, owned, owned,
                 owned ? _activeDrag!.Location : null, owned ? _activeDrag!.Items : null);
@@ -420,7 +419,7 @@ public partial class MainWindow : Window, IViewActions, IWorkspaceViewportProvid
             if (owned)
             {
                 var source = _activeDrag!;
-                if (e.DataTransfer.TryGetValue(OwnDragFormat) != source.Token)
+                if (!e.DataTransfer.TryGetValue(DragExport.OwnedDragFormat).AsSpan().SequenceEqual(source.Token))
                 {
                     _vm.Notify("The drag no longer matches its captured FileCat selection. Nothing was copied.", true);
                     return;
@@ -496,16 +495,12 @@ public partial class MainWindow : Window, IViewActions, IWorkspaceViewportProvid
                 }
                 try
                 {
-                    var transfer = new DataTransfer();
-                    var source = new OwnDragSource(Guid.NewGuid().ToString("N"), tab, sourceLocation, captured);
-                    transfer.Add(DataTransferItem.Create(OwnDragFormat, source.Token));
-                    if (prepared is not null)
-                        foreach (var item in prepared.Items) transfer.Add(DataTransferItem.CreateFile(item));
+                    var source = new OwnDragSource(Guid.NewGuid().ToByteArray(), tab, sourceLocation, captured);
                     // The drag loop holds the pointer: what hovers FileCat's panels until it returns is this drag.
                     _ownDrag = true;
                     _activeDrag = source;
                     _ownDragHandled = false;
-                    var effect = await DragDrop.DoDragDropAsync(press, transfer, DragDropEffects.Copy | DragDropEffects.Move | DragDropEffects.Link);
+                    var effect = await DragExport.StartAsync(this, press, prepared?.Items ?? [], source.Token);
                     if (effect != DragDropEffects.None && !_ownDragHandled) prepared?.Handoff();
                 }
                 catch (OperationCanceledException) { }
