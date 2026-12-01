@@ -135,7 +135,11 @@ public sealed partial class AnalysisRenderingTests
             if (parent is not null && createScratchParent) Directory.CreateDirectory(parent);
             Services = AppServices.CreateForPaths(AppPaths.Resolve(dataRoot: Root, analysisScratchParent: parent));
         }
-        public void Dispose() { Services.Dispose(); if (_ownsRoot) Directory.Delete(Root, recursive: true); }
+        public void Dispose()
+        {
+            Services.Dispose();
+            if (_ownsRoot) FileCat.Tests.TestCleanup.DeleteTree(Root);
+        }
     }
     private sealed class PreparedSource(string path) : IAnalysisBackend
     {

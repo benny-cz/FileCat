@@ -18,6 +18,7 @@
   </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />
+    <Compile Include="../TestCleanup.cs" Link="TestCleanup.cs" />
     <Compile Include="../FileCat.CoreCrashHarness/AnalysisPhysicalMemory.cs" Link="AnalysisPhysicalMemory.cs" />
   </ItemGroup>
 </Project>
