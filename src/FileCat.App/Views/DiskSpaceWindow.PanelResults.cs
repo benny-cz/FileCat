@@ -22,14 +22,16 @@ public sealed partial class DiskSpaceWindow
 
     private static void UpdateResultsButton(Button button, AppServices? services, int selected) =>
         UpdatePanelCommand(button, PanelResultsRefusal(services, selected),
-            "Open the marked entries, including those hidden by filters, or the focused entry in a read-only results tab.");
+            "Open the marked entries, including those hidden by filters, or the focused entry in a results tab.");
 
     private async Task ShowPanelResultsAsync(AppServices services, CleanupSelection selection, IReadOnlyList<RootBinding> roots, AnalysisTaint taint,
-        Func<ulong, CancellationToken, Task<AnalysisPathMetadata>> read, CancellationToken cancellation)
+        Func<ulong, CancellationToken, Task<AnalysisPathMetadata>> read, AnalysisIndexedAcquisition? owner,
+        SessionIdentity revision, CancellationToken cancellation)
     {
         var listing = await IndexedComparisonProgressAsync("Reading selected observations",
-            token => AnalysisPanelResults.ReadAsync(selection.Paths, selection.Label, roots, taint, read, token), cancellation,
-            "The results tab shows the exact selected recorded paths and keeps their locations offline.");
+            token => AnalysisPanelResults.ReadAsync(selection.Paths, selection.Label, roots, taint, read, token,
+                owner?.HasRuntimeBranchContext == true ? (id, ct) => owner.TryReadPanelTargetAsync(revision, id, ct) : null), cancellation,
+            "FileCat verifies live entries before making file commands available in the results tab.");
         cancellation.ThrowIfCancellationRequested();
         if (_closed || services.ShowAnalysisPanelFolder?.Invoke(listing) != true)
             throw new InvalidOperationException("The main FileCat workspace is unavailable.");
@@ -51,7 +53,7 @@ public sealed partial class DiskSpaceWindow
             try
             {
                 await _window.ShowPanelResultsAsync(services, selected, snapshot.Roots, snapshot.Taint,
-                    (id, token) => ReadRecipeMemoryPathAsync(snapshot, id, token), Model.HistoryLifetime);
+                    (id, token) => ReadRecipeMemoryPathAsync(snapshot, id, token), Model.BranchRuntime, snapshot.Identity, Model.HistoryLifetime);
             }
             catch (OperationCanceledException) { }
             catch (Exception error) when (IndexedExpectedError(error))
@@ -78,7 +80,8 @@ public sealed partial class DiskSpaceWindow
             try
             {
                 var descriptor = _source.Descriptor;
-                await _window.ShowPanelResultsAsync(services, selected, descriptor.Roots, descriptor.Taint, _source.ReadPathAsync, _selectionLifetime.Token);
+                await _window.ShowPanelResultsAsync(services, selected, descriptor.Roots, descriptor.Taint,
+                    _source.ReadPathAsync, _runtimeAcquisition, descriptor.Identity, _selectionLifetime.Token);
             }
             catch (OperationCanceledException) { }
             catch (Exception error) when (Expected(error))

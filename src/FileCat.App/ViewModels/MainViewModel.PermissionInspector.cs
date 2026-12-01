@@ -95,13 +95,14 @@ public sealed partial class MainViewModel
         }
         if (count == 0 || count > limit)
             return selection with { Refusal = "The selection has changed. Focus or mark the objects again." };
-
         var targets = new PermissionTarget[count];
         for (int n = 0; n < count; n++)
         {
             int index = indices[n];
             var entry = listing.Store[index];
             var original = listing.GetItemRef(index);
+            if (tab.Location?.Scheme == Schemes.AnalysisFolder && original.FileSystemPath is null)
+                return selection with { Refusal = AnalysisPanelFolderProvider.OfflineRefusal };
             bool hidden = listing.HasMarks && listing.GetVisibleIndex(index) < 0;
             if (entry.Tag is Core.FileSystem.DriveTag drive)
             {

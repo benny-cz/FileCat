@@ -1,6 +1,8 @@
 using FileCat.App.Services;
 using FileCat.Core.Analysis;
+using FileCat.Core.Commands;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Listing;
 using FileCat.Core.Resources;
 
 namespace FileCat.App.ViewModels;
@@ -27,12 +29,59 @@ public sealed partial class MainViewModel
 
     private bool ShowReadOnlyAnalysisFolder(AnalysisPanelFolder folder)
     {
+        using var pending = Services.AnalysisPanelFolders.Publish(folder);
+        return ShowAnalysisPanelLocation(pending.Location);
+    }
+
+    private bool ShowAnalysisPanelTarget(ItemRef target) => target.Kind == EntryKind.Directory
+        ? ShowAnalysisPanelLocation(Location.FileSystem(target.FileSystemPath!))
+        : ShowAnalysisPanelLocation(target.Parent, target.Name);
+
+    private bool ShowAnalysisPanelLocation(Location location, string? focusName = null)
+    {
         if (_view?.TopLevel is not Avalonia.Controls.Window { IsVisible: true } main || Workspace.ActivePanel is not { } panel)
             return false;
-        using var pending = Services.AnalysisPanelFolders.Publish(folder);
-        panel.OpenTab(pending.Location, folder.FocusName);
+        var tab = panel.OpenTab(location, focusName);
+        if (focusName is not null) tab.Listing.ShowHidden = true;
         main.Activate();
         _view.FocusActivePanel();
+        return true;
+    }
+
+    private static CommandAvailability? AnalysisResultsAvailability(string command, ListingModel listing)
+    {
+        switch (command)
+        {
+            case CommandIds.Edit or CommandIds.HexEdit or CommandIds.Duplicate:
+                return CommandAvailability.No(AnalysisPanelFolderProvider.WriteRefusal);
+            case CommandIds.Open or CommandIds.OpenWithSystem or CommandIds.View or CommandIds.ViewAlternate or CommandIds.Reveal
+                or CommandIds.OpenInTarget or CommandIds.OpenInNewTargetTab:
+                if (!listing.TryGetFocused(out var row) || row.Tag is not ItemRef)
+                    return CommandAvailability.No(AnalysisPanelFolderProvider.OfflineRefusal);
+                break;
+            case CommandIds.Properties when listing.MarkedCount > 1:
+                break;
+            case CommandIds.Properties or CommandIds.PermissionsOwnership or CommandIds.Copy or CommandIds.CopyToClipboard:
+                if (!HasVerifiedAnalysisSelection(listing))
+                    return CommandAvailability.No(AnalysisPanelFolderProvider.OfflineRefusal);
+                break;
+        }
+        return null;
+    }
+
+    private static bool HasVerifiedAnalysisSelection(ListingModel listing)
+    {
+        if (!listing.HasMarks) return listing.TryGetFocused(out var row) && row.Tag is ItemRef;
+
+        Span<int> indices = stackalloc int[64];
+        int after = -1;
+        int count;
+        while ((count = listing.CopyMarkedStoreIndices(after, indices)) > 0)
+        {
+            foreach (int index in indices[..count])
+                if (listing.Store[index].Tag is not ItemRef) return false;
+            after = indices[count - 1];
+        }
         return true;
     }
 

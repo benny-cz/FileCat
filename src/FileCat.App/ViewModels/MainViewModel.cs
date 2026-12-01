@@ -48,6 +48,7 @@ public sealed partial class MainViewModel : ObservableObject
         services.Archives.PreparePasswordNavigation = PrepareArchiveReadNavigationAsync;
         Workspace = new WorkspaceViewModel(services);
         services.ShowAnalysisPanelFolder = ShowReadOnlyAnalysisFolder;
+        services.ShowAnalysisPanelTarget = ShowAnalysisPanelTarget;
         AttachRemoteInteraction();
         _drives = services.Drives.Listen(change => services.Ui.Post(() => OnDrivesChanged(change)));
         services.Saved += OnStateSaved;

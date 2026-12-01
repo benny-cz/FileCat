@@ -5,6 +5,16 @@ namespace FileCat.Platform.Windows.Analysis;
 
 public sealed unsafe partial class WindowsAnalysisBackend
 {
+    internal AnalysisEntry ReadPanelChild(string name)
+    {
+        Guard();
+        if (!AnalysisNames.IsOrdinaryChild(name, windows: true)) throw new AnalysisSourceChangedException();
+        using var child = OpenChild(_root.Value, name, directory: false);
+        if (Volume(child.Value) != _volume) throw new AnalysisSourceChangedException();
+        byte[] raw = Raw(name);
+        return Observe(child.Value, [.. raw], raw, _namespace, _nativeTimePrecisionTicks);
+    }
+
     internal WindowsAnalysisBackend OpenBranch(IReadOnlyList<AnalysisBranchComponent> components, CancellationToken cancellation)
     {
         Guard();

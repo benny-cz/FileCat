@@ -47,8 +47,13 @@ public sealed partial class MainViewModel
             return CommandAvailability.No("Open Disk space to use this action. Its shortcut can be changed in the keyboard reference.");
         var tab = ActiveTab;
         var loc = tab?.Location;
-        if (loc?.Scheme == Schemes.AnalysisFolder && id.StartsWith(CommandIds.BookmarkSetPrefix, StringComparison.Ordinal))
-            return CommandAvailability.No(AnalysisPanelFolderProvider.BookmarkRefusal);
+        if (tab is { Location.Scheme: Schemes.AnalysisFolder })
+        {
+            if (id.StartsWith(CommandIds.BookmarkSetPrefix, StringComparison.Ordinal))
+                return CommandAvailability.No(AnalysisPanelFolderProvider.BookmarkRefusal);
+            if (AnalysisResultsAvailability(id, tab.Listing) is { } analysisAvailability)
+                return analysisAvailability;
+        }
         var caps = loc is null ? LocationCapabilities.None : Services.Providers.For(loc).GetCapabilities(loc);
         bool hasItem = tab is not null && tab.Listing.TryGetFocused(out var f) && f.Kind != EntryKind.Parent || tab?.Listing.HasMarks == true;
         bool registryItem = TryGetFocusedRegistryItem(out var focusedRegistry);
@@ -906,12 +911,13 @@ public sealed partial class MainViewModel
         var tab = ActiveTab;
         var target = RequireTarget();
         if (tab?.Location is null || target is null || !tab.Listing.TryGetFocused(out var f)) return;
+        var original = tab.Location.Scheme == Schemes.AnalysisFolder && f.Tag is ItemRef { Kind: EntryKind.File } file ? file : null;
         var loc = f.Kind == EntryKind.Parent
             ? Services.Providers.For(tab.Location).GetParent(tab.Location)
-            : Services.Providers.For(tab.Location).GetChildLocation(tab.Location, f) ?? tab.Location;
+            : Services.Providers.For(tab.Location).GetChildLocation(tab.Location, f) ?? original?.Parent ?? tab.Location;
         if (loc is null) return;
-        if (newTab) target.OpenTab(loc);
-        else target.ActiveTab?.Navigate(loc);
+        if (newTab) target.OpenTab(loc, original?.Name);
+        else target.ActiveTab?.Navigate(loc, original?.Name);
     }
 
     private void ToggleMarkAndSize()

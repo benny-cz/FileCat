@@ -347,6 +347,7 @@ public sealed class AppServices : IDisposable
     public Core.Search.ResultSetProvider ResultSets { get; }
     internal AnalysisPanelFolderProvider AnalysisPanelFolders { get; } = new();
     internal Func<AnalysisPanelFolder, bool>? ShowAnalysisPanelFolder { get; set; }
+    internal Func<ItemRef, bool>? ShowAnalysisPanelTarget { get; set; }
     /// <summary>Shell thumbnails and per-file icons from the restricted helper; null where this build has none.</summary>
     public FileCat.Platform.Windows.Shell.ShellPreviews? ShellPictures { get; }
 

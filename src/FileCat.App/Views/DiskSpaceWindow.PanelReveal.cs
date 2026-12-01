@@ -8,7 +8,7 @@ namespace FileCat.App.Views;
 
 public sealed partial class DiskSpaceWindow
 {
-    private const string RevealHelp = "Verify the selected entry and show current folder metadata in a read-only workspace tab.";
+    private const string RevealHelp = "Verify the selected entry and open its current folder in the workspace.";
 
     private static Button RevealButton()
     {
@@ -19,7 +19,7 @@ public sealed partial class DiskSpaceWindow
 
     private static string? PanelRevealRefusal(AppServices? services, AnalysisIndexedAcquisition? owner, ulong? path)
     {
-        if (services?.ShowAnalysisPanelFolder is null) return "The main FileCat workspace is unavailable.";
+        if (services?.ShowAnalysisPanelTarget is null) return "The main FileCat workspace is unavailable.";
         if (owner?.HasRuntimeBranchContext != true) return "Reveal needs a finished live analysis. Bind a current source to start a fresh scan from a saved analysis.";
         return path is null ? "Select an observed folder or a file within an observed folder." : null;
     }
@@ -39,11 +39,11 @@ public sealed partial class DiskSpaceWindow
     private async Task RevealPathAsync(AppServices services, AnalysisIndexedAcquisition owner, SessionIdentity revision,
         ulong path, CancellationToken cancellation)
     {
-        var folder = await IndexedComparisonProgressAsync("Reading current folder metadata",
-            token => owner.ReadPanelListingAsync(revision, path, token), cancellation,
-            "FileCat verifies the selected entry and shows a bounded read-only listing in the workspace.");
+        var target = await IndexedComparisonProgressAsync("Verifying the selected entry",
+            token => owner.ReadPanelTargetAsync(revision, path, token), cancellation,
+            "FileCat checks the selected entry before opening its current folder in the workspace.");
         cancellation.ThrowIfCancellationRequested();
-        if (_closed || services.ShowAnalysisPanelFolder?.Invoke(folder) != true)
+        if (_closed || services.ShowAnalysisPanelTarget?.Invoke(target) != true)
             throw new InvalidOperationException("The main FileCat workspace is unavailable.");
     }
 
