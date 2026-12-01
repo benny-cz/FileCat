@@ -59,6 +59,14 @@ public sealed partial class AnalysisSession : IDisposable
     private ulong _enumerationRequested, _enumerationCompleted, _enumerationFailed;
     private ulong _sourceCloseFailures;
     public ulong SourceCloseFailures { get { lock (_sync) return _sourceCloseFailures; } }
+    internal bool OwnsObservation(SessionIdentity identity)
+    {
+        lock (_sync)
+            return !_disposed && identity.SessionId == _identity.SessionId && identity.Epoch == _identity.Epoch &&
+                identity.HostProfile == _identity.HostProfile && identity.Revision >= _identity.Revision && identity.Revision <= _revision;
+    }
+
+    internal bool HasFinishedObservations { get { lock (_sync) return _phase == AnalysisPhase.Finished; } }
     public Task Completion { get; }
     internal AnalysisSession(DeviceIoScheduler io, IAnalysisBackend[] sources, IProgress<AnalysisProgress>? progress, string profileIdentity,
         AnalysisComponentPreset components, AnalysisStorageOptions? storage = null, SessionIdentity? nextEpoch = null,

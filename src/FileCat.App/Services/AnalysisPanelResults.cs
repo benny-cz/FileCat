@@ -17,7 +17,7 @@ internal static class AnalysisPanelResults
 
     internal static async Task<AnalysisPanelFolder> ReadAsync(IReadOnlySet<ulong> selected, string label, IReadOnlyList<RootBinding> roots, AnalysisTaint taint,
         Func<ulong, CancellationToken, Task<AnalysisPathMetadata>> read, CancellationToken cancellation,
-        Func<ulong, CancellationToken, Task<ItemRef?>>? bind = null)
+        Func<AnalysisPathMetadata, CancellationToken, Task<AnalysisIndexedAcquisition.PanelTarget?>>? captureTarget = null)
     {
         if (AnalysisAdmission.Refusal() is { } refusal) throw new InvalidOperationException(refusal);
         if (selected.Count == 0) throw new InvalidOperationException("Mark entries or focus one observed path first.");
@@ -37,20 +37,19 @@ internal static class AnalysisPanelResults
             if (path == AnalysisReportLineage.TooLong || nameBytes > AnalysisPanelFolder.MaximumNameBytes)
                 throw new NotSupportedException(LimitMessage);
 
-            ItemRef? target = null;
-            if (taint == AnalysisTaint.OrdinarySensitive && bind is not null &&
+            AnalysisIndexedAcquisition.PanelTarget? target = null;
+            if (taint == AnalysisTaint.OrdinarySensitive && captureTarget is not null &&
                 entry is { IncludedByPolicy: true, MetadataState: MeasurementState.Known, Cloud: not true } &&
                 entry is { Kind: AnalysisKind.Directory } or { Kind: AnalysisKind.File, ParentId: > 0 })
-                target = await bind(id, cancellation).ConfigureAwait(false);
+                target = await captureTarget(entry, cancellation).ConfigureAwait(false);
 
-            var flags = EntryFlags.ReadOnly;
+            var flags = EntryFlags.ReadOnly | EntryFlags.Unavailable;
             if (entry.Kind == AnalysisKind.Link) flags |= EntryFlags.Link;
             if (entry.Cloud == true) flags |= EntryFlags.Offline;
-            if (target is null) flags |= EntryFlags.Unavailable;
             var times = entry.Times;
             if (times is not null) flags |= EntryTimes.FlagFor(TimeSpan.FromTicks((long)Math.Min(times.ModifiedPrecisionTicks, (ulong)long.MaxValue)));
             rows.Add(new(path, entry.Kind == AnalysisKind.Directory ? EntryKind.Directory : EntryKind.File,
-                size: target?.Size ?? -1, modified: target?.Modified ?? times?.ModifiedUtc?.UtcTicks ?? 0)
+                size: -1, modified: times?.ModifiedUtc?.UtcTicks ?? 0)
             {
                 Created = times?.CreatedUtc?.UtcTicks ?? 0,
                 Flags = flags,

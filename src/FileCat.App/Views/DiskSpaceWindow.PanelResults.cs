@@ -30,8 +30,8 @@ public sealed partial class DiskSpaceWindow
     {
         var listing = await IndexedComparisonProgressAsync("Reading selected observations",
             token => AnalysisPanelResults.ReadAsync(selection.Paths, selection.Label, roots, taint, read, token,
-                owner?.HasRuntimeBranchContext == true ? (id, ct) => owner.TryReadPanelTargetAsync(revision, id, ct) : null), cancellation,
-            "FileCat verifies live entries before making file commands available in the results tab.");
+                owner is null ? null : (path, ct) => owner.CapturePanelTargetAsync(revision, roots, path, read, ct)), cancellation,
+            "The results tab checks live files and folders before making file commands available.");
         cancellation.ThrowIfCancellationRequested();
         if (_closed || services.ShowAnalysisPanelFolder?.Invoke(listing) != true)
             throw new InvalidOperationException("The main FileCat workspace is unavailable.");
@@ -53,7 +53,7 @@ public sealed partial class DiskSpaceWindow
             try
             {
                 await _window.ShowPanelResultsAsync(services, selected, snapshot.Roots, snapshot.Taint,
-                    (id, token) => ReadRecipeMemoryPathAsync(snapshot, id, token), Model.BranchRuntime, snapshot.Identity, Model.HistoryLifetime);
+                    (id, token) => ReadRecipeMemoryPathAsync(snapshot, id, token), Model.PanelResultsRuntime, snapshot.Identity, Model.HistoryLifetime);
             }
             catch (OperationCanceledException) { }
             catch (Exception error) when (IndexedExpectedError(error))

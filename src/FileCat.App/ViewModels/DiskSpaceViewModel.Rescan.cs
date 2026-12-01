@@ -26,6 +26,14 @@ public sealed partial class DiskSpaceViewModel
     internal AnalysisIndexedAcquisition? BranchRuntime => !_disposed && !IsPreparing && !IsRescanning && !Running &&
         !IsIndexedRuntimePreview && _bindingCloseError is null && !_actualWork.HasUnconfirmedClose &&
         _acquisition is { HasRuntimeBranchContext: true } acquisition ? acquisition : null;
+    internal AnalysisIndexedAcquisition? PanelResultsRuntime
+    {
+        get
+        {
+            if (_disposed || _bindingCloseError is not null || _actualWork.HasUnconfirmedClose) return null;
+            return _acquisition ?? (_transferredPanelRuntime?.TryGetTarget(out var runtime) == true ? runtime : null);
+        }
+    }
     internal string? RuntimeChangeHints() => _disposed ? null : _acquisition?.ReadRuntimeChangeHints();
 
     private static string RuntimeReopenLocator(IAnalysisBackend source)

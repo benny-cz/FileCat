@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input.Platform;
 using Avalonia.VisualTree;
 using FileCat.App.Services;
 using FileCat.App.ViewModels;
@@ -8,6 +9,8 @@ using FileCat.Core.Analysis;
 using FileCat.Core.Commands;
 using FileCat.Core.Listing;
 using FileCat.Core.Resources;
+using FileCat.Platform.Windows.Analysis;
+using Location = FileCat.Core.Resources.Location;
 
 namespace FileCat.Rendering.Tests;
 
@@ -121,6 +124,178 @@ public sealed partial class AnalysisRenderingTests
             (_, _) => { read = true; throw new InvalidOperationException(); }, TestContext.Current.CancellationToken));
         Assert.Equal(AnalysisPanelResults.LimitMessage, error.Message);
         Assert.False(read);
+    }
+
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task NativeAnalysisPanelResultsOpenFilesAndFoldersWhilePausedAndAfterStop(bool indexed)
+    {
+        OrdinaryPreparation();
+        using var styles = new ProductStyles();
+        using var profile = new PreparationFixture();
+        using var release = new ManualResetEventSlim();
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var token = TestContext.Current.CancellationToken;
+        string input = Directory.CreateDirectory(Path.Combine(profile.Root, "input")).FullName;
+        string folder = Directory.CreateDirectory(Path.Combine(input, "regular-folder")).FullName;
+        string file = Path.Combine(input, "plain.txt");
+        File.WriteAllText(file, "captured bytes");
+        File.WriteAllText(Path.Combine(folder, "child.txt"), "child");
+        Directory.CreateDirectory(Path.Combine(input, "waiting", "next"));
+        void BeforeChildren(AnalysisEntry directory, CancellationToken cancellation)
+        {
+            if (directory.Name != "waiting") return;
+            entered.TrySetResult();
+            if (!release.Wait(TimeSpan.FromSeconds(30), cancellation)) throw new IOException("The test did not release enumeration.");
+        }
+
+        using var model = new DiskSpaceViewModel(profile.Services, path => OperatingSystem.IsWindows()
+            ? new WindowsAnalysisBackend(path, null, BeforeChildren, null) : new UnixAnalysisBackend(path, null, BeforeChildren, null),
+            indexedStorage: indexed);
+        var vm = new MainViewModel(profile.Services);
+        var main = new MainWindow(vm, null);
+        vm.Initialize(null);
+        var analysis = new DiskSpaceWindow();
+        analysis.AddSession(model, [input]);
+        main.Show();
+        analysis.Show();
+        try
+        {
+            Click(AnalyzerButton(analysis, "Start analysis"));
+            await entered.Task.WaitAsync(TimeSpan.FromSeconds(20), token);
+            await Until(() => model.Tree?.Snapshot.Nodes.Count(node => node.Name is "regular-folder" or "plain.txt") == 2,
+                () => model.Status);
+            Click(AnalyzerButton(analysis, "Pause"));
+            await Until(() => model.Phase is AnalysisPhase.Pausing or AnalysisPhase.Paused);
+            release.Set();
+            await Until(() => model.Phase == AnalysisPhase.Paused, () => model.Status);
+            foreach (string name in new[] { "plain.txt", "regular-folder" })
+                model.Focus(AnalysisTree.Key(Assert.Single(model.Tree!.Snapshot.Nodes, node => node.Name == name).Id), toggleMark: true);
+
+            var shown = await ShowSelectionInPanelAsync(analysis, vm);
+            var fileRow = PanelResultRow(shown, "plain.txt");
+            Assert.True(shown.Listing.FocusName(fileRow.Name));
+            await AssertAnalysisFileActionsAsync(vm, file, "captured bytes");
+            var folderRow = PanelResultRow(shown, "regular-folder");
+            Assert.True(shown.Listing.FocusName(folderRow.Name));
+            Assert.Equal(folder, vm.PropertiesPathForFocus());
+            Assert.Equal(folder, Assert.Single(MainViewModel.CapturePermissionsSelection(shown).Targets).Source!.FileSystemPath);
+            Assert.True(vm.GetAvailability(CommandIds.Reveal).Enabled);
+            await vm.ExecuteAsync(CommandIds.OpenInNewTab);
+            await Until(() => vm.Workspace.ActivePanel!.Tabs.Any(tab => tab.Location == Location.FileSystem(folder) &&
+                tab.Listing.State == ListingState.Complete));
+            Assert.Equal(AnalysisPhase.Paused, model.Phase);
+
+            Click(AnalyzerButton(analysis, "Stop"));
+            await model.PanelResultsRuntime!.RuntimeSession.Completion.WaitAsync(TimeSpan.FromSeconds(20), token);
+            await Until(() => model.Phase == AnalysisPhase.Stopped);
+            shown = await ShowSelectionInPanelAsync(analysis, vm);
+            Assert.True(shown.Listing.FocusName(PanelResultRow(shown, "regular-folder").Name));
+            await vm.ExecuteAsync(CommandIds.Open);
+            await Until(() => shown.Location == Location.FileSystem(folder) && shown.Listing.State == ListingState.Complete);
+            Assert.True(shown.Listing.FocusName("child.txt"));
+        }
+        finally
+        {
+            release.Set();
+            analysis.ForceClose();
+            await analysis.WaitForIndexedCloseAsync();
+            await model.CloseCompletion;
+            await CloseDiskSpaceEntryAsync(profile.Services, vm, main);
+        }
+    }
+
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task NativeAnalysisPanelResultsVerifyFinishedPreviewsAndRecheckBeforeActions(bool indexed)
+    {
+        OrdinaryPreparation();
+        using var styles = new ProductStyles();
+        using var profile = new PreparationFixture();
+        string input = Directory.CreateDirectory(Path.Combine(profile.Root, "source")).FullName;
+        const string name = "plain.txt";
+        string file = Path.Combine(input, name);
+        string moved = Path.Combine(profile.Root, "retained.txt");
+        File.WriteAllText(file, "captured bytes");
+        using var model = new DiskSpaceViewModel(profile.Services);
+        var vm = new MainViewModel(profile.Services);
+        var main = new MainWindow(vm, null);
+        vm.Initialize(null);
+        var analysis = new DiskSpaceWindow();
+        analysis.AddSession(model, [input]);
+        main.Show();
+        analysis.Show();
+        try
+        {
+            Frame(analysis);
+            PrivateIndexChoice(analysis).IsChecked = indexed;
+            Click(AnalyzerButton(analysis, "Start analysis"));
+            await Until(() => model.Phase == AnalysisPhase.Finished && model.Tree?.Snapshot.Nodes.Any(node => node.Name == name) == true,
+                () => model.Status, TimeSpan.FromSeconds(20));
+            Assert.Equal(indexed, model.IsIndexedRuntimePreview);
+            model.Focus(AnalysisTree.Key(Assert.Single(model.Tree!.Snapshot.Nodes, node => node.Name == name).Id));
+
+            var shown = await ShowSelectionInPanelAsync(analysis, vm);
+            string recorded = PanelResultRow(shown, name).Name;
+            Assert.True(shown.Listing.FocusName(recorded));
+            await AssertAnalysisFileActionsAsync(vm, file, "captured bytes");
+            if (indexed)
+            {
+                await Until(() => model.CanOpenRecordedResult);
+                Click(analysis, "Open recorded result");
+                await Until(() => analysis.SessionCount == 2, () => ComparisonText(analysis), TimeSpan.FromSeconds(25));
+                analysis.GetVisualDescendants().OfType<TabControl>().Single().SelectedIndex = 0;
+                shown = await ShowSelectionInPanelAsync(analysis, vm);
+                Assert.True(shown.Listing.FocusName(PanelResultRow(shown, name).Name));
+                Assert.Equal(file, vm.PropertiesPathForFocus());
+            }
+
+            File.Move(file, moved);
+            shown.Refresh();
+            await Until(() => !shown.Listing.IsRefreshing && PanelResultRow(shown, name).Has(EntryFlags.Unavailable));
+            Assert.Contains("No live entries could be verified", shown.Banner);
+            await vm.ExecuteAsync(CommandIds.CopyPaths);
+            Assert.Equal(recorded, await TopLevel.GetTopLevel(main)!.Clipboard!.TryGetTextAsync());
+
+            File.Move(moved, file);
+            shown.Refresh();
+            await Until(() => !shown.Listing.IsRefreshing && PanelResultRow(shown, name).Tag is ItemRef);
+            Assert.Contains("available for verified entries", shown.Banner);
+            Assert.True(shown.Listing.FocusName(recorded));
+
+            File.Move(file, moved);
+            File.WriteAllText(file, "replacement");
+            await vm.ExecuteAsync(CommandIds.View);
+            await Until(() => !shown.Listing.IsRefreshing && PanelResultRow(shown, name).Has(EntryFlags.Unavailable));
+            Assert.False(vm.GetAvailability(CommandIds.View).Enabled);
+            Assert.DoesNotContain(ViewerWindow.OpenWindows, viewer => viewer.DisplayName == file);
+            Assert.Equal("captured bytes", File.ReadAllText(moved));
+            Assert.Equal("replacement", File.ReadAllText(file));
+        }
+        finally
+        {
+            analysis.ForceClose();
+            await analysis.WaitForIndexedCloseAsync();
+            await model.CloseCompletion;
+            await CloseDiskSpaceEntryAsync(profile.Services, vm, main);
+        }
+    }
+
+    private static EntryData PanelResultRow(TabViewModel tab, string name) =>
+        Assert.Single(Enumerable.Range(0, tab.Listing.Store.Count).Select(index => tab.Listing.Store[index]),
+            row => Path.GetFileName(row.Name) == name);
+
+    private static async Task<TabViewModel> ShowSelectionInPanelAsync(DiskSpaceWindow analysis, MainViewModel vm)
+    {
+        var previous = vm.ActiveTab;
+        await Until(() => analysis.GetVisualDescendants().OfType<Button>().Any(button =>
+            button.IsEffectivelyVisible && button.IsEnabled && Equals(button.Content, "Show selection in results")));
+        Click(analysis, "Show selection in results");
+        await Until(() => vm.ActiveTab is { Location.Scheme: Schemes.AnalysisFolder, Listing.State: ListingState.Complete } shown &&
+            !ReferenceEquals(shown, previous), () => ComparisonText(analysis), TimeSpan.FromSeconds(25));
+        return vm.ActiveTab!;
     }
 
     [AvaloniaFact]

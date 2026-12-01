@@ -1,6 +1,7 @@
 using FileCat.Core.Analysis;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Resources;
+using FileCat.Core.Threading;
 using FileCat.Platform.Windows.Analysis;
 
 namespace FileCat.App.Services;
@@ -11,32 +12,65 @@ internal sealed partial class AnalysisIndexedAcquisition
     {
         if (AnalysisAdmission.Refusal() is { } refusal) throw new InvalidOperationException(refusal);
         var runtime = await CaptureRuntimeBranchAsync(expected, path, cancellation, includeFile: true).ConfigureAwait(false);
-        var branch = await OpenRuntimeBranchAsync(runtime, cancellation).ConfigureAwait(false);
-        ItemRef target;
-        try
-        {
-            target = await AnalysisIo.Run(_services.Io, branch.IoDeviceKey,
-                token => ReadTarget(branch, runtime, token), cancellation).ConfigureAwait(false);
-        }
-        finally { await AnalysisIo.ReleaseAsync(_services.Io, branch).ConfigureAwait(false); }
-
-        cancellation.ThrowIfCancellationRequested();
+        if (runtime.Session.IsPrivateAnalysisIdentity(runtime.Selection.SelectedFile?.ObservedIdentity))
+            throw new AnalysisSourceChangedException();
+        var target = await VerifyPanelTargetAsync(_services.Io, runtime.Location, runtime.Selection, cancellation).ConfigureAwait(false);
         lock (_gate) ObjectDisposedException.ThrowIf(_close is not null, this);
         return target;
     }
 
-    internal async Task<ItemRef?> TryReadPanelTargetAsync(SessionIdentity expected, ulong path, CancellationToken cancellation)
+    internal async Task<PanelTarget?> CapturePanelTargetAsync(SessionIdentity revision, IReadOnlyList<RootBinding> roots,
+        AnalysisPathMetadata path, Func<ulong, CancellationToken, Task<AnalysisPathMetadata>> read, CancellationToken cancellation)
     {
-        try { return await ReadPanelTargetAsync(expected, path, cancellation).ConfigureAwait(false); }
-        catch (Exception error) when (!AnalysisCloseUnconfirmedException.IsPresent(error) &&
-            error is IOException or UnauthorizedAccessException or NotSupportedException)
+        string[] locations;
+        lock (_gate)
         {
-            // Stale or unsupported rows still belong to the result selection as recorded observations.
-            return null;
+            if (_close is not null || _runtimeLocations.Length == 0 || _session is not { SourceCloseFailures: 0 } session ||
+                !session.OwnsObservation(revision) || session.IsPrivateAnalysisIdentity(path.ObservedIdentity))
+                return null;
+            locations = _runtimeLocations;
+        }
+
+        try
+        {
+            // Read the same captured rows the user saw. The producer may move on to another revision while we verify.
+            var selection = await ReadBranchSelectionAsync(roots, path, includeFile: true, read, cancellation).ConfigureAwait(false);
+            return new(_services.Io, locations[RuntimeRootIndex(selection.Root, locations.Length)], selection);
+        }
+        catch (Exception error) when (UnavailablePanelTarget(error)) { return null; }
+    }
+
+    internal sealed class PanelTarget(DeviceIoScheduler io, string location, BranchSelection selection)
+    {
+        internal async Task<ItemRef?> TryVerifyAsync(CancellationToken cancellation)
+        {
+            if (AnalysisAdmission.Refusal() is not null) return null;
+            try { return await VerifyPanelTargetAsync(io, location, selection, cancellation).ConfigureAwait(false); }
+            catch (Exception error) when (UnavailablePanelTarget(error)) { return null; }
         }
     }
 
-    private static ItemRef ReadTarget(IAnalysisBackend branch, RuntimeBranch runtime, CancellationToken cancellation)
+    private static bool UnavailablePanelTarget(Exception error) =>
+        !AnalysisCloseUnconfirmedException.IsPresent(error) &&
+        error is IOException or UnauthorizedAccessException or NotSupportedException;
+
+    private static async Task<ItemRef> VerifyPanelTargetAsync(DeviceIoScheduler io, string location, BranchSelection selection,
+        CancellationToken cancellation)
+    {
+        var branch = await OpenRuntimeBranchAsync(io, location, selection, cancellation).ConfigureAwait(false);
+        ItemRef target;
+        try
+        {
+            target = await AnalysisIo.Run(io, branch.IoDeviceKey,
+                token => ReadTarget(branch, selection.SelectedFile, token), cancellation).ConfigureAwait(false);
+        }
+        finally { await AnalysisIo.ReleaseAsync(io, branch).ConfigureAwait(false); }
+
+        cancellation.ThrowIfCancellationRequested();
+        return target;
+    }
+
+    private static ItemRef ReadTarget(IAnalysisBackend branch, AnalysisPathMetadata? selected, CancellationToken cancellation)
     {
         branch.ValidateReadScope(branch.RootEntry);
         string folderPath = RuntimeReopenLocator(branch);
@@ -48,7 +82,7 @@ internal sealed partial class AnalysisIndexedAcquisition
                 .Any(name => PathUtil.ValidateNewName(name) is not null))
                 throw new NotSupportedException("The containing folder has no ordinary Windows path.");
         }
-        if (runtime.Selection.SelectedFile is not { } selected)
+        if (selected is null)
             return ItemRef.ForFileSystemPath(folderPath, EntryKind.Directory);
 
         PathUtil.RefuseAmbiguousUnixName(selected.Name);
@@ -66,7 +100,7 @@ internal sealed partial class AnalysisIndexedAcquisition
         var times = selected.Times!;
         if (current is not { Kind: AnalysisKind.File, MetadataState: MeasurementState.Known, Cloud: not true } ||
             current.Identity != selected.ObservedIdentity || current.CreatedUtc != times.CreatedUtc ||
-            current.CreatedPrecisionTicks != times.CreatedPrecisionTicks || runtime.Session.IsPrivateAnalysisEntry(current))
+            current.CreatedPrecisionTicks != times.CreatedPrecisionTicks)
             throw new AnalysisSourceChangedException();
 
         branch.ValidateReadScope(branch.RootEntry);

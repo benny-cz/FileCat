@@ -416,7 +416,7 @@ public sealed partial class TabViewModel : ObservableObject, IDisposable
 
     private void OnLoadCompleted()
     {
-        if (Location is { Scheme: Schemes.AnalysisFolder } analysisFolder && Banner is null)
+        if (Location is { Scheme: Schemes.AnalysisFolder } analysisFolder)
             Banner = LocationBanner(analysisFolder);
         if (_registryDirty && Location?.Scheme == Schemes.Registry)
         {

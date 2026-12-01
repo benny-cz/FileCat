@@ -37,6 +37,9 @@ public sealed partial class MainViewModel
         if (dialogs.IsOpen) return;
         try
         {
+            var tab = ActiveTab;
+            bool analysisResult = tab?.Location?.Scheme == Schemes.AnalysisFolder;
+            if (analysisResult && (!await VerifyAnalysisPanelItemsAsync(tab!, [target]) || ActiveTab != tab || dialogs.IsOpen)) return;
             if (OperatingSystem.IsWindows())
             {
                 var result = await WindowsContextMenu.ShowOpenWithAsync(path, NativeOwner());
@@ -48,6 +51,7 @@ public sealed partial class MainViewModel
             var applications = Services.Shell.FileApplications!;
             var choice = await OpenWithDialog.ChooseAsync(dialogs, View.TopLevel, name, () => Task.Run(() => applications.Find(path)));
             if (choice is not { } selected) return;
+            if (analysisResult && (ActiveTab != tab || !await VerifyAnalysisPanelItemsAsync(tab!, [target]))) return;
             await Task.Run(() => applications.Launch(path, selected.File, selected.ApplicationId));
             Services.RecordFile(target.Parent, target.Name);
         }

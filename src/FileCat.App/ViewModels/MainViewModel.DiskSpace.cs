@@ -85,6 +85,67 @@ public sealed partial class MainViewModel
         return true;
     }
 
+    private async Task<bool> VerifyAnalysisPanelCommandAsync(TabViewModel tab, string command)
+    {
+        var listing = tab.Listing;
+        bool useMarks = command is CommandIds.Properties or CommandIds.CopyToClipboard or CommandIds.Checksum;
+        if (command == CommandIds.Properties && listing.MarkedCount > 1) return true;
+        if (!useMarks && command is not (CommandIds.Open or CommandIds.OpenWithSystem or CommandIds.Enter or
+            CommandIds.View or CommandIds.ViewAlternate or CommandIds.Reveal or CommandIds.OpenInTarget or
+            CommandIds.OpenInNewTargetTab or CommandIds.OpenInNewTab or CommandIds.FileRecord or
+            CommandIds.HiddenData or CommandIds.VerifyChecksums))
+            return true;
+
+        int focus = listing.FocusedStoreIndex;
+        long marks = listing.MarkRevision;
+        IReadOnlyList<ItemRef> items = useMarks ? listing.GetSelection(includeHiddenMarks: true) :
+            listing.TryGetFocused(out _) ? [listing.GetItemRef(focus)] : [];
+        try
+        {
+            if (!await VerifyAnalysisPanelItemsAsync(tab, items)) return false;
+            if (ReferenceEquals(ActiveTab, tab) && (useMarks ? listing.MarkRevision == marks &&
+                (listing.HasMarks || listing.FocusedStoreIndex == focus) : listing.FocusedStoreIndex == focus)) return true;
+            Notify("The selection changed while FileCat checked the Disk Usage results.");
+            return false;
+        }
+        finally { ItemSources.Release(items); }
+    }
+
+    internal async Task<bool> VerifyAnalysisPanelItemsAsync(TabViewModel tab, IReadOnlyList<ItemRef> items,
+        CancellationToken cancellation = default)
+    {
+        var listing = tab.Listing;
+        var location = tab.Location;
+        if (location?.Scheme != Schemes.AnalysisFolder) return false;
+        long navigation = tab.NavigationGeneration;
+        var store = listing.Store;
+        using var lifetime = CancellationTokenSource.CreateLinkedTokenSource(cancellation, Services.Io.StoppingToken);
+        bool Current() => !listing.IsDisposed && tab.Location == location &&
+            tab.NavigationGeneration == navigation && ReferenceEquals(listing.Store, store);
+
+        try
+        {
+            foreach (var item in items)
+            {
+                if (!Current()) return false;
+                if (await Services.AnalysisPanelFolders.IsCurrentAsync(location, item, lifetime.Token)) continue;
+                if (Current())
+                {
+                    tab.Refresh();
+                    Notify(AnalysisPanelFolderProvider.OfflineRefusal);
+                }
+                return false;
+            }
+            return Current() && !lifetime.IsCancellationRequested;
+        }
+        catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { return false; }
+        catch (AnalysisCloseUnconfirmedException)
+        {
+            Notify("FileCat could not confirm closure after checking the Disk Usage results.", true);
+            return false;
+        }
+    }
+
     internal static string? DiskSpaceRoot(TabViewModel tab, int index)
     {
         var listing = tab.Listing;

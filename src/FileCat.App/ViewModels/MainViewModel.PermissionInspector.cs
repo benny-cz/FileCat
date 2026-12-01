@@ -198,6 +198,10 @@ public sealed partial class MainViewModel
                 if (targets.Length == 0) { Notify("There are no visible selected objects."); return; }
             }
 
+            if (selection.Location.Scheme == Schemes.AnalysisFolder &&
+                (!await VerifyAnalysisPanelItemsAsync(selection.Tab, targets.Select(target => target.Source!).ToArray(),
+                    preparation.Stop.Token) || !selection.IsCurrent)) return;
+
             var inspections = new List<(PermissionTarget Target, PermissionInspection Inspection)>(targets.Length);
             try
             {

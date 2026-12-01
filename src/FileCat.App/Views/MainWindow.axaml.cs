@@ -460,6 +460,8 @@ public partial class MainWindow : Window, IViewActions, IWorkspaceViewportProvid
             string? refusal = null;
             try
             {
+                if (sourceLocation.Scheme == Schemes.AnalysisFolder &&
+                    !await _vm.VerifyAnalysisPanelItemsAsync(tab, captured)) return;
                 // Servers and Registry items are process-local drag sources. Staging a server before
                 // starting the OS drag loses the held pointer; Registry data has no file representation.
                 if (!captured.All(i => i.Parent.Scheme is Schemes.Ftp or Schemes.Sftp or Schemes.Registry or Schemes.Computer))

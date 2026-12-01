@@ -195,6 +195,8 @@ public sealed partial class MainViewModel
         {
             var source = tab.Location!;
             var sourceCaps = Services.Providers.For(source).GetCapabilities(source);
+            bool analysisResults = source.Scheme == Schemes.AnalysisFolder;
+            if (analysisResults && !await VerifyAnalysisPanelItemsAsync(tab, items)) return;
             bool requireResultSourceMetadata = source.Scheme == Schemes.ResultSet && items.All(i => i.FileSystemPath is not null);
             if (requireResultSourceMetadata && !await Task.Run(() => items.All(i => SourcePathReview.MatchesSelectionMetadata(i, Services.Jobs.FileOperations))))
             {
@@ -227,6 +229,7 @@ public sealed partial class MainViewModel
             if (destLocation is null) { Notify("The destination changed before this transfer was submitted. Review it again.", true); return; }
             // Hidden marks are excluded only when there are some and the user did not include them.
             finalItems = request.IncludeHidden || explicitItems is not null || (sel?.HiddenMarked ?? 0) == 0 ? items : tab.Listing.GetSelection(includeHiddenMarks: false);
+            if (analysisResults && (tab.Location != source || !await VerifyAnalysisPanelItemsAsync(tab, finalItems))) return;
             if (destLocation?.Scheme is Schemes.Zip or Schemes.Archive)
             {
                 await AddToArchiveTransferAsync(kind, finalItems, destLocation, request.Options, newName,

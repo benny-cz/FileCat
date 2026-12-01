@@ -242,6 +242,8 @@ public sealed partial class MainViewModel
         var tab = ActiveTab;
         var panel = Workspace.ActivePanel;
         var listing = tab?.Listing;
+        if (tab is { Location.Scheme: Schemes.AnalysisFolder } &&
+            (!await VerifyAnalysisPanelCommandAsync(tab, id) || Scope is null && _dialogs is { IsOpen: true })) return;
 
         if (id.StartsWith(CommandIds.BookmarkGoPrefix, StringComparison.Ordinal))
         {
@@ -728,7 +730,8 @@ public sealed partial class MainViewModel
     }
 
     private string DisplayPathOf(ItemRef item) =>
-        item.FileSystemPath ?? Services.Providers.Display(item.Parent).TrimEnd('\\', '/') + "\\" + item.Name;
+        item.FileSystemPath ?? (item.Parent.Scheme == Schemes.AnalysisFolder ? item.Name :
+            Services.Providers.Display(item.Parent).TrimEnd('\\', '/') + "\\" + item.Name);
 
 
     /// <summary>Help → Check for updates: an explicit request, so it runs even with the automatic check off.</summary>
@@ -1196,9 +1199,13 @@ public sealed partial class MainViewModel
     private async Task CopyTextAsync(Func<IReadOnlyList<ItemRef>, string> format)
     {
         var sel = ActiveTab?.Listing.GetSelection();
-        if (sel is null || sel.Count == 0 || View.Clipboard is not { } cb) return;
-        await Avalonia.Input.Platform.ClipboardExtensions.SetTextAsync(cb, format(sel));
-        Notify($"Copied {Formatters.Plural(sel.Count, "entry", "entries")} to the clipboard.");
+        try
+        {
+            if (sel is null || sel.Count == 0 || View.Clipboard is not { } cb) return;
+            await Avalonia.Input.Platform.ClipboardExtensions.SetTextAsync(cb, format(sel));
+            Notify($"Copied {Formatters.Plural(sel.Count, "entry", "entries")} to the clipboard.");
+        }
+        finally { ItemSources.Release(sel); }
     }
 
     /// <summary>Insert at the command-line selection when its editor owns the keyboard.</summary>
