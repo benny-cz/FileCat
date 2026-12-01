@@ -70,7 +70,7 @@ public static class ContextMenuFactory
 
     private static readonly string[] Items =
     [
-        CommandIds.Open, CommandIds.OpenWithSystem, CommandIds.View, CommandIds.Edit, "-",
+        CommandIds.Open, CommandIds.OpenWithSystem, CommandIds.OpenWith, CommandIds.View, CommandIds.Edit, "-",
         CommandIds.Copy, CommandIds.Move, CommandIds.Rename, CommandIds.Delete, "-",
         CommandIds.CutToClipboard, CommandIds.CopyToClipboard, CommandIds.PasteFromClipboard, "-",
         CommandIds.OpenInTarget, CommandIds.Reveal, CommandIds.CopyPaths, "-",
@@ -84,12 +84,13 @@ public static class ContextMenuFactory
     ];
 
     public static ContextMenu Build(MainViewModel vm, string? invokedAnalysisRoot = null, IReadOnlyList<string>? markedAnalysisRoots = null) =>
-        Build(vm, invokedAnalysisRoot, markedAnalysisRoots, vm.ActiveTab is { Location: not null } tab ? MainViewModel.CapturePermissionsSelection(tab) : null);
+        Build(vm, invokedAnalysisRoot, markedAnalysisRoots, vm.ActiveTab is { Location: not null } tab ? MainViewModel.CapturePermissionsSelection(tab) : null,
+            MainViewModel.OpenWithTarget(vm.ActiveTab));
 
     internal static ContextMenu Build(MainViewModel vm, string? invokedAnalysisRoot, IReadOnlyList<string>? markedAnalysisRoots,
-        MainViewModel.PermissionSelection? permissions)
+        MainViewModel.PermissionSelection? permissions, ItemRef? openWithTarget)
     {
-        var items = BuildItems(vm, Items, permissions);
+        var items = BuildItems(vm, Items, permissions, openWithTarget);
         if (invokedAnalysisRoot is not null || markedAnalysisRoots is { Count: > 0 })
         {
             var analysis = new List<Control>();
@@ -135,7 +136,19 @@ public static class ContextMenuFactory
         return item;
     }
 
-    private static List<Control> BuildItems(MainViewModel vm, IReadOnlyList<string> items, MainViewModel.PermissionSelection? permissions = null)
+    internal static MenuItem? OpenWithItem(MainViewModel vm, ItemRef? target, CommandScope? scope = null)
+    {
+        if (target is null || !vm.OpenWithAvailability(target).Enabled) return null;
+        var id = CommandIds.OpenWith;
+        var item = new MenuItem { Header = vm.Services.Commands.Get(id)!.Title, Icon = MenuIconFactory.Create(id) };
+        var chord = vm.Services.Keymap.GetChords(id).FirstOrDefault();
+        if (chord.Key is not null && KeyMapper.ToGesture(chord) is { } gesture) item.InputGesture = gesture;
+        item.Click += async (_, _) => await (scope is null ? vm.OpenWithAsync(target) : vm.OpenWithInAsync(scope, target));
+        return item;
+    }
+
+    private static List<Control> BuildItems(MainViewModel vm, IReadOnlyList<string> items, MainViewModel.PermissionSelection? permissions = null,
+        ItemRef? openWithTarget = null)
     {
         var list = new List<Control>();
         foreach (var id in items)
@@ -154,6 +167,11 @@ public static class ContextMenuFactory
             }
             var def = vm.Services.Commands.Get(id);
             if (def is null) continue;
+            if (id == CommandIds.OpenWith)
+            {
+                if (OpenWithItem(vm, openWithTarget) is { } openWith) list.Add(openWith);
+                continue;
+            }
             if (id == CommandIds.PermissionsOwnership && permissions is { } captured)
             {
                 string? refusal = captured.Refusal;

@@ -107,6 +107,7 @@ public static class CommandIcons
         [CommandIds.RegistryView] = [new(Key, "FolderIcon"), new("M4.5,10 C4.5,8.3 5.8,7 7.5,7 L11.5,7 M10,5.5 L11.5,7 L10,8.5", "ActiveAccent")],
         [CommandIds.Reveal] = [new(Folder, "FolderIcon"), new("M8.5,10 L13.5,5 M10,5 L13.5,5 L13.5,8.5", "Text")],
         [CommandIds.OpenWithSystem] = [new(Box, "TextMuted"), new("M6,10 L13.5,2.5 M9.5,2.5 L13.5,2.5 L13.5,6.5", "ActiveAccent")],
+        [CommandIds.OpenWith] = [new(Box, "TextMuted"), new("M6,10 L13.5,2.5 M9.5,2.5 L13.5,2.5 L13.5,6.5", "ActiveAccent")],
         // Mark
         [CommandIds.MarkToggleDown] = [new(Box), new("M5,8 L7.2,10.2 L11.2,5.8", "TextMarked")],
         [CommandIds.MarkToggle] = [new(Box), new("M5,8 L7.2,10.2 L11.2,5.8", "TextMarked")],

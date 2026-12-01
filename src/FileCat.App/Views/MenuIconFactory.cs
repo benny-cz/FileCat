@@ -41,7 +41,7 @@ internal static class MenuIconFactory
         string path = id switch
         {
             CommandIds.Open => "M2,4 L6,4 L7.4,5.5 L14,5.5 L14,12.5 L2,12.5 Z M5,8 L10.5,8 M8.5,6.5 L10.5,8 L8.5,9.5",
-            CommandIds.OpenWithSystem => "M2.5,5 L2.5,13.5 L11,13.5 L11,10 M7,2.5 L13.5,2.5 L13.5,9 M7.5,8.5 L13.5,2.5",
+            CommandIds.OpenWithSystem or CommandIds.OpenWith => "M2.5,5 L2.5,13.5 L11,13.5 L11,10 M7,2.5 L13.5,2.5 L13.5,9 M7.5,8.5 L13.5,2.5",
             CommandIds.View => "M1.5,8 C4,3.8 12,3.8 14.5,8 C12,12.2 4,12.2 1.5,8 Z M8,6.2 A1.8,1.8 0 1 0 8,9.8 A1.8,1.8 0 1 0 8,6.2",
             CommandIds.Edit or CommandIds.Rename => "M2.5,13.5 L5.8,12.7 L13.5,5 L11,2.5 L3.3,10.2 Z M9.8,3.7 L12.3,6.2",
             CommandIds.Copy or CommandIds.Duplicate => "M5,3 L13.5,3 L13.5,12 L5,12 Z M2.5,5.5 L2.5,14 L11,14",

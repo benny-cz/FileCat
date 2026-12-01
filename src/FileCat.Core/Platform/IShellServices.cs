@@ -13,6 +13,9 @@ public interface IShellServices
     /// <summary>Opens a file or folder through the OS association, with its normal security prompts.</summary>
     void Open(string path);
 
+    /// <summary>Optional one-time selection of an application registered with the desktop.</summary>
+    IFileApplications? FileApplications => null;
+
     /// <summary>Opens the OS file manager with the item selected.</summary>
     void Reveal(string path);
 
@@ -80,6 +83,9 @@ public interface IShellServices
 /// <summary>Portable fallback using xdg-open / open.</summary>
 public class PortableShellServices : IShellServices
 {
+    public virtual IFileApplications? FileApplications { get; } = OperatingSystem.IsLinux() ? new LinuxFileApplications()
+        : OperatingSystem.IsMacOS() ? new MacFileApplications() : null;
+
     public virtual void Open(string path)
     {
         RefuseElevated("System file associations");

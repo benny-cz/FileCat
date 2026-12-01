@@ -304,7 +304,7 @@ Installed-Size: $SIZE_KB
 Maintainer: FileCat contributors <filecat@users.noreply.github.com>
 Homepage: https://github.com/benny-cz/FileCat
 Depends: libc6, libgcc-s1, libstdc++6, libssl3 | libssl1.1, libicu78 | libicu76 | libicu74 | libicu72 | libicu71 | libicu70 | libicu67, libfontconfig1, libx11-6, libice6, libsm6$BROKER_DEPENDS
-Recommends: xdg-utils, libsecret-1-0, apparmor, libwebkit2gtk-4.1-0 | libwebkit2gtk-4.0-37
+Recommends: xdg-utils, libglib2.0-0t64 | libglib2.0-0, shared-mime-info, libsecret-1-0, apparmor, libwebkit2gtk-4.1-0 | libwebkit2gtk-4.0-37
 Description: Multi-panel file manager with built-in viewers and recovery
  FileCat brings local folders, archives and remote servers into a workspace
  with dockable panels and tabs. Built-in viewers open text, hex, images, PDF,

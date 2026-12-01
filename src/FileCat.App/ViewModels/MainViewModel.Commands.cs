@@ -35,6 +35,7 @@ public sealed partial class MainViewModel
         if (!MainMenuModel.IsPlatformApplicable(id))
             return CommandAvailability.No(id == CommandIds.CopyUncPaths
                 ? "UNC paths are available on Windows network shares and mapped drives."
+                : id == CommandIds.OpenWith ? "FileCat's application chooser is available on Linux and macOS."
                 : "This command is available on Windows.");
         if (id == CommandIds.OpenAdministratorWindow)
             return Services.Shell.IsElevated ? CommandAvailability.No("This FileCat window is already running as administrator.") : CommandAvailability.Yes;
@@ -66,6 +67,8 @@ public sealed partial class MainViewModel
         }
         switch (id)
         {
+            case CommandIds.OpenWith:
+                return OpenWithAvailability(OpenWithTarget(tab));
             case CommandIds.PermissionsOwnership:
                 if (Scope?.StorageAvailability?.Invoke() is { Enabled: false })
                     return CommandAvailability.No("Wait for the results to finish before inspecting permissions.");
@@ -275,6 +278,9 @@ public sealed partial class MainViewModel
                 break;
             case CommandIds.OpenWithSystem:
                 OpenFocused(withSystem: true);
+                break;
+            case CommandIds.OpenWith:
+                await OpenWithAsync(OpenWithTarget(tab));
                 break;
             case CommandIds.Parent:
                 tab?.GoUp();

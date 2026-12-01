@@ -24,7 +24,7 @@ public static class MainMenuModel
             new Submenu("_Working sets", [CommandIds.AddToWorkingSet, CommandIds.RemoveFromSet]),
             new Submenu("_Registry", [CommandIds.RegistryExport, CommandIds.RegistryImport, CommandIds.RegistrySaveData, CommandIds.RegistryLoadData,
                 CommandIds.RegistryWritable, CommandIds.RegistryView]), "-",
-            CommandIds.Undo, CommandIds.Properties, CommandIds.Reveal, CommandIds.OpenWithSystem, CommandIds.ContextMenu, "-", CommandIds.Exit]),
+            CommandIds.Undo, CommandIds.Properties, CommandIds.Reveal, CommandIds.OpenWithSystem, CommandIds.OpenWith, CommandIds.ContextMenu, "-", CommandIds.Exit]),
         ("_Mark", [CommandIds.MarkToggleDown, CommandIds.MarkToggle, CommandIds.CountFolderSizes, CommandIds.MarkSelectMask, CommandIds.MarkUnselectMask, CommandIds.MarkAllComplete,
             CommandIds.MarkInvert, CommandIds.MarkInvertAll, CommandIds.MarkAll, CommandIds.MarkNone, "-", CommandIds.MarkSameExt,
             CommandIds.UnmarkSameExt, CommandIds.MarkSameName, CommandIds.UnmarkSameName, "-", CommandIds.MarkRestore, CommandIds.UnmarkHidden, CommandIds.ReviewMarks, "-",
@@ -116,6 +116,7 @@ public static class MainMenuModel
     public static bool IsPlatformApplicable(string id) => id switch
     {
         CommandIds.CopyUncPaths or CommandIds.ChangeJournal or CommandIds.OpenAdministratorWindow => OperatingSystem.IsWindows(),
+        CommandIds.OpenWith => OperatingSystem.IsLinux() || OperatingSystem.IsMacOS(),
         _ => true,
     };
 

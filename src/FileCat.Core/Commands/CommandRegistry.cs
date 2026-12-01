@@ -76,6 +76,7 @@ public static class CommandIds
     public const string DeletePermanent = "file.deletePermanent";
     public const string Open = "file.open";
     public const string OpenWithSystem = "file.openWithSystem";
+    public const string OpenWith = "file.openWith";
     public const string Properties = "file.properties";
     public const string PermissionsOwnership = "file.permissionsOwnership";
     /// <summary>The focused item's alternate data streams and extended attributes (D-55).</summary>
@@ -327,6 +328,7 @@ public sealed class CommandRegistry
         Add(CommandIds.DeletePermanent, "Delete permanently…", F, "Delete!", CommandContext.Panel, "Shift+F8", "Shift+Delete");
         Add(CommandIds.Open, "Open", F, null, CommandContext.Panel, "Enter");
         Add(CommandIds.OpenWithSystem, "Open with system application", F, null, CommandContext.Panel, "Shift+Enter");
+        Add(CommandIds.OpenWith, "Open with…", F, null, CommandContext.Panel);
         Add(CommandIds.Properties, "Properties", F, null, CommandContext.Panel, "Alt+Enter");
         Add(CommandIds.PermissionsOwnership, "Permissions and ownership…", F);
         Add(CommandIds.HiddenData, OperatingSystem.IsWindows() ? "Streams and attributes" : OperatingSystem.IsMacOS() ? "Extended attributes and resource fork" : "Extended attributes", F, null, CommandContext.Panel, "Alt+Shift+Enter");
@@ -633,6 +635,7 @@ public sealed class CommandRegistry
         K(CommandIds.HiddenData, "alternate data streams", "ADS", "xattr", "extended attributes", "resource fork", "Zone.Identifier", "Mark of the Web", "quarantine", "capabilities");
         K(CommandIds.Reveal, "explorer", "show in folder", "finder", "file manager");
         K(CommandIds.OpenWithSystem, "open with", "default program", "associated program");
+        K(CommandIds.OpenWith, "choose application", "choose program", "other application");
         K(CommandIds.OpenTerminal, "shell", "console", "cmd", "powershell", "command prompt", "bash");
         K(CommandIds.QuickFilter, "filter", "narrow");
         K(CommandIds.FocusPanelFilter, "filter field", "edit filter", "address filter");
