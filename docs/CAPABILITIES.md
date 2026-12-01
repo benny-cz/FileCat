@@ -39,7 +39,7 @@ worker; exact native binary provenance and final installed-candidate qualificati
 | Search results and flat view | Yes | Yes | Yes (keeps relative folders unless you flatten) | No | Acts on the original items; the set follows renamed and moved items | No | Acts on the originals; removing from the set (Ctrl+Del) never deletes | – |
 | Working sets (Navigate → Working sets, or Alt+F1/Alt+F2) | Yes: named sets kept between sessions; each item shows where it is, and vanished ones show as unavailable | Yes | Yes (flat) | Adds references only (F5 or F6 from another panel, or Ctrl+Shift+W); nothing is copied | Acts on the originals; the set follows them | F7 in the list of sets creates a set; F2 renames one | Ctrl+Del removes from the set; F8 deletes the originals and drops their references; F8 in the list forgets a set, never its items | – |
 
-On Linux and macOS, **Open with…** in the item menu opens the indicated local file once in an application you choose. This includes local files in Find and working sets. Linux shows registered handlers and can also show other installed apps. macOS uses Launch Services and can browse for another app bundle. **Open with system application** (`Shift+Enter`) uses the system default. Windows offers its chooser through the native Shell menu.
+**Open with…** in FileCat's item menu opens the indicated local file in an application you choose. This includes local files in Find and working sets. On Windows, **FileCat actions… → Open with…** opens the Windows chooser. Linux shows registered handlers and can also show other installed apps. macOS uses Launch Services and can browse for another app bundle. **Open with system application** (`Shift+Enter`) uses the system default.
 
 ## Known gaps in v1 (planned later)
 

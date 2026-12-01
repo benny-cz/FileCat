@@ -1328,7 +1328,7 @@ public partial class PanelView : UserControl
         string? invokedAnalysisRoot = null;
         IReadOnlyList<string>? markedAnalysisRoots = null;
         var permissionSelection = Panel?.ActiveTab is { Location: not null } permissionsTab ? MainViewModel.CapturePermissionsSelection(permissionsTab) : null;
-        var openWithTarget = vm.Services.Shell.FileApplications is null ? null : MainViewModel.OpenWithTarget(Panel?.ActiveTab, invokedStoreIndex);
+        var openWithTarget = vm.SupportsOpenWith ? MainViewModel.OpenWithTarget(Panel?.ActiveTab, invokedStoreIndex) : null;
         if (!Environment.IsPrivilegedProcess && Panel?.ActiveTab is { } source)
         {
             if (invokedStoreIndex is { } invoked)

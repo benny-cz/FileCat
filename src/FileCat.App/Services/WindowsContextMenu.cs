@@ -14,7 +14,7 @@ namespace FileCat.App.Services;
 /// own menu for its empty space (Explorer's background menu: New, Paste, the folder's handlers, Properties). Shell
 /// extension code runs in a short-lived FileCat child process so a faulty extension cannot bring down the file manager.
 /// </summary>
-internal static class WindowsContextMenu
+internal static partial class WindowsContextMenu
 {
     internal const string HostArgument = "--native-context-menu";
     internal const string ReadyMessage = "FILECAT_CONTEXT_READY";
@@ -42,7 +42,7 @@ internal static class WindowsContextMenu
     private static readonly TimeSpan InteractiveTimeout = TimeSpan.FromMinutes(10);
     private static readonly TimeSpan InvokeTimeout = TimeSpan.FromSeconds(20);
     internal enum Result { Handled, FileCatActions, ActionFailed, Failed, RecoverImage, Properties, CompressedZip, Copy, Cut, ShareInExplorer, Created,
-        AnalyzeDiskSpace, AnalyzeSelectedFolders }
+        AnalyzeDiskSpace, AnalyzeSelectedFolders, Cancelled }
 
     /// <summary>What came of a menu: the result, and for <see cref="Result.Created"/> the new item's name in the folder.</summary>
     internal readonly record struct Outcome(Result Result, string? Created = null);
@@ -142,12 +142,13 @@ internal static class WindowsContextMenu
             }
             if (child.ExitCode == 11 && details.Length != 0)
                 AppLog.Warn("Windows context menu action failed: " + details[..Math.Min(240, details.Length)].Trim());
-            if (child.ExitCode is not (0 or 10 or 11 or 12 or 13 or 14 or 15 or 16 or 17 or 19 or 20 or 21))
+            if (child.ExitCode is not (0 or 10 or 11 or 12 or 13 or 14 or 15 or 16 or 17 or 19 or 20 or 21 or OpenWithCancelledExitCode))
                 AppLog.Warn("Windows context menu helper exited with code " + child.ExitCode +
                     (details.Length == 0 ? string.Empty : ": " + details[..Math.Min(240, details.Length)].Trim()));
             var result = child.ExitCode switch { 0 => Result.Handled, 10 => Result.FileCatActions, 11 => Result.ActionFailed, 12 => Result.RecoverImage,
                 13 => Result.Properties, 14 => Result.CompressedZip, 15 => Result.Copy, 16 => Result.Cut,
-                17 => Result.ShareInExplorer, 19 => Result.Created, 20 => Result.AnalyzeDiskSpace, 21 => Result.AnalyzeSelectedFolders, _ => Result.Failed };
+                17 => Result.ShareInExplorer, 19 => Result.Created, 20 => Result.AnalyzeDiskSpace, 21 => Result.AnalyzeSelectedFolders,
+                OpenWithCancelledExitCode => Result.Cancelled, _ => Result.Failed };
             if (result != Result.Created) return new(result);
             // The new item's name is the helper's last line, read until its output closed with its exit.
             try { await report.Drained.WaitAsync(TimeSpan.FromSeconds(5)); }
@@ -375,6 +376,7 @@ internal static class WindowsContextMenu
     internal static int RunHost(string[] args)
     {
         if (!CanStartHost()) return 1;
+        if (args.Length > 1 && args[1] == OpenWithOption) return DisplayOpenWith(args);
         int i = 1;
         bool probe = false, verbProbe = false, background = false, extended = false, pasteProbe = false;
         bool analyze = false, analyzeSelected = false;

@@ -7,6 +7,8 @@ namespace FileCat.App.ViewModels;
 
 public sealed partial class MainViewModel
 {
+    internal bool SupportsOpenWith => OperatingSystem.IsWindows() || Services.Shell.FileApplications is not null;
+
     internal static ItemRef? OpenWithTarget(TabViewModel? tab, int? invokedStoreIndex = null)
     {
         if (tab?.Location is null) return null;
@@ -19,7 +21,7 @@ public sealed partial class MainViewModel
 
     internal CommandAvailability OpenWithAvailability(ItemRef? target)
     {
-        if (Services.Shell.FileApplications is null) return CommandAvailability.No("Application selection is unavailable on this system.");
+        if (!SupportsOpenWith) return CommandAvailability.No("Application selection is unavailable on this system.");
         if (Services.Shell.IsElevated) return CommandAvailability.No(ProcessAuthority.UsualProcessAdvice);
         return target is { Kind: EntryKind.File, FileSystemPath: not null }
             ? CommandAvailability.Yes : CommandAvailability.No("Focus a local file to choose an application.");
@@ -29,13 +31,21 @@ public sealed partial class MainViewModel
     {
         var availability = OpenWithAvailability(target);
         if (!availability.Enabled) { Notify(availability.Reason!); return; }
-        var applications = Services.Shell.FileApplications!;
         string path = target!.FileSystemPath!;
         string name = Formatters.SafeName(target.Name);
         var dialogs = Dialogs;
         if (dialogs.IsOpen) return;
         try
         {
+            if (OperatingSystem.IsWindows())
+            {
+                var result = await WindowsContextMenu.ShowOpenWithAsync(path, NativeOwner());
+                if (result is not (WindowsContextMenu.Result.Handled or WindowsContextMenu.Result.Cancelled))
+                    Notify($"Could not open the Windows application chooser for \"{name}\".", true);
+                return;
+            }
+
+            var applications = Services.Shell.FileApplications!;
             var choice = await OpenWithDialog.ChooseAsync(dialogs, View.TopLevel, name, () => Task.Run(() => applications.Find(path)));
             if (choice is not { } selected) return;
             await Task.Run(() => applications.Launch(path, selected.File, selected.ApplicationId));

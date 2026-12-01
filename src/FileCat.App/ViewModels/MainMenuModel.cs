@@ -116,7 +116,6 @@ public static class MainMenuModel
     public static bool IsPlatformApplicable(string id) => id switch
     {
         CommandIds.CopyUncPaths or CommandIds.ChangeJournal or CommandIds.OpenAdministratorWindow => OperatingSystem.IsWindows(),
-        CommandIds.OpenWith => OperatingSystem.IsLinux() || OperatingSystem.IsMacOS(),
         _ => true,
     };
 

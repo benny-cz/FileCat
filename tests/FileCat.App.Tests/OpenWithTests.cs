@@ -32,9 +32,11 @@ public sealed class OpenWithTests
             Assert.Null(MainViewModel.OpenWithTarget(tab, int.MaxValue));
 
             var item = ContextMenuFactory.OpenWithItem(vm, target);
-            bool supported = (OperatingSystem.IsLinux() || OperatingSystem.IsMacOS()) && !services.Shell.IsElevated;
+            bool supported = (OperatingSystem.IsWindows() || OperatingSystem.IsLinux() || OperatingSystem.IsMacOS()) && !services.Shell.IsElevated;
             Assert.Equal(supported, item is not null);
-            if (item is not null)
+            var menu = ContextMenuFactory.Build(vm);
+            Assert.Equal(supported, menu.Items.OfType<MenuItem>().Any(command => Equals(command.Header, "Open with…")));
+            if (item is not null && !OperatingSystem.IsWindows())
             {
                 item.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
                 await Until(() => window.GetVisualDescendants().OfType<TextBlock>().Any(label => label.Text == "b.txt"));

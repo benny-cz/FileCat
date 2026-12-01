@@ -533,7 +533,7 @@ public sealed partial class FindWindow : Window, IViewActions
         UpdateShortcutHints();
     }
 
-    private List<Control> FileItems() => BuildFileItems(_services.Shell.FileApplications is null ? null : CommandItem(CommandIds.OpenWith));
+    private List<Control> FileItems() => BuildFileItems(_vm.SupportsOpenWith ? CommandItem(CommandIds.OpenWith) : null);
 
     private List<Control> BuildFileItems(MenuItem? openWith)
     {
