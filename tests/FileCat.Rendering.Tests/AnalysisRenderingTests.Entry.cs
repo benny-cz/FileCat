@@ -1,5 +1,7 @@
 using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 using FileCat.App.Services;
@@ -97,6 +99,40 @@ public sealed partial class AnalysisRenderingTests
             Assert.True(analyzer.HasTemporaryWork);
         }
         finally { await CloseDiskSpaceEntryAsync(profile.Services, vm, main); }
+    }
+
+    [AvaloniaFact]
+    public async Task DiskSpaceEntryEnterInLocationStartsAnalysis()
+    {
+        OrdinaryPreparation();
+        using var styles = new ProductStyles();
+        using var profile = new PreparationFixture();
+        string source = Directory.CreateDirectory(Path.Combine(profile.Root, "source")).FullName;
+        const string file = "scan-this.bin";
+        File.WriteAllText(Path.Combine(source, file), "keep");
+        using var model = new DiskSpaceViewModel(profile.Services);
+        var window = new DiskSpaceWindow();
+        window.AddSession(model);
+        window.Show();
+        try
+        {
+            Frame(window);
+            var location = window.GetVisualDescendants().OfType<TextBox>()
+                .Single(box => AutomationLabel(box) == "Analysis location 1");
+            Assert.True(location.Focus());
+            window.KeyTextInput(source);
+            Assert.Equal(source, location.Text);
+            window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
+            window.KeyRelease(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
+            await Until(() => model.Phase == AnalysisPhase.Finished &&
+                model.Tree?.Snapshot.Nodes.Any(node => node.Name == file) == true, () => model.Status, TimeSpan.FromSeconds(20));
+        }
+        finally
+        {
+            window.ForceClose();
+            await window.WaitForIndexedCloseAsync();
+            await model.CloseCompletion;
+        }
     }
 
     [AvaloniaTheory]

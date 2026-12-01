@@ -266,7 +266,7 @@ public sealed partial class DiskSpaceWindow : Window
         private readonly WrapPanel _basketHost = new() { ItemSpacing = 10, Margin = new Thickness(10, 5) };
         private readonly StackPanel _basketFooter = new() { Spacing = 4 };
         private readonly TextBlock _resolved = new() { TextWrapping = TextWrapping.Wrap };
-        private readonly Button _start = new() { Content = "Start analysis", Classes = { "primary" } };
+        private readonly Button _start = new() { Content = "Start analysis", IsDefault = true, Classes = { "primary" } };
         private readonly ComboBox _components = new() { ItemsSource = new[] { "Standard allocation", "Detailed allocation" }, MinWidth = 250 };
         private const string UsePanelFilterLabel = "Use panel filter for display after scan";
         private const string UsePrivateIndexLabel = "Use a private index for standard analysis";
@@ -535,8 +535,12 @@ public sealed partial class DiskSpaceWindow : Window
             _reviewCleanup.Margin = new Thickness(10, 0, 10, 4);
             _basketFooter.Children.Add(_reviewCleanup);
             Grid.SetRow(_basketFooter, 3); Children.Add(_basketFooter); Grid.SetRow(_status, 4); _status.Margin = new Thickness(10, 3, 10, 8); Children.Add(_status);
-            _start.Click += async (_, _) => await Model.StartAsync(_rootEditors.Select(e => e.Text ?? "").ToArray(), CaptureFolderExclusions(),
-                _usePanelFilter.IsChecked == true, _usePrivateIndex.IsChecked == true);
+            _start.Click += async (_, _) =>
+            {
+                if (_window._dialogs.IsOpen) return;
+                await Model.StartAsync(_rootEditors.Select(e => e.Text ?? "").ToArray(), CaptureFolderExclusions(),
+                    _usePanelFilter.IsChecked == true, _usePrivateIndex.IsChecked == true);
+            };
             _pause.Click += (_, _) => Model.PauseOrResume(); _stop.Click += (_, _) => Model.Stop();
             _mode.SelectionChanged += (_, _) => { Model.Chart = _mode.SelectedIndex switch { 1 => "Sunburst", 2 => "Table", _ => "Treemap" }; Refresh(); };
             _color.SelectionChanged += (_, _) => { Model.ColorDimension = (AnalysisColorDimension)Math.Clamp(_color.SelectedIndex, 0, 2); Refresh(); };

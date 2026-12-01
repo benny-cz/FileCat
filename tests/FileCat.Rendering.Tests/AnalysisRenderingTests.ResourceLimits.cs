@@ -1,5 +1,7 @@
 using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 using FileCat.App.Services;
@@ -33,9 +35,14 @@ public sealed partial class AnalysisRenderingTests
             Assert.Contains("This view currently holds no private index reservation.", text);
             var close = Find("Close limits");
             Assert.True(close.IsDefault && close.IsCancel);
-            close.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Assert.True(close.Focus());
+            window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
+            window.KeyRelease(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
             Frame(window);
+            Assert.DoesNotContain(window.GetVisualDescendants().OfType<Button>(),
+                button => button.IsEffectivelyVisible && Equals(button.Content, "Close limits"));
             Assert.True(Find("Start analysis").IsEnabled);
+            Assert.False(model.IsPreparing);
             Assert.Null(model.Tree);
         }
         finally { window.ForceClose(); await window.WaitForIndexedCloseAsync(); }
