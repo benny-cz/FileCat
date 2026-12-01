@@ -3,7 +3,9 @@ name: Publish FileCat Store downloads
 on:
   push:
     branches: [store-downloads]
-    paths: [.github/workflows/store-downloads.yml]
+    paths:
+      - .github/workflows/store-downloads.yml
+      - .github/store-pages/privacy.html
 
 concurrency:
   group: filecat-store-downloads
@@ -15,18 +17,25 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 12
     permissions:
+      contents: read
       pages: write
       id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - name: Check out the privacy page
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          sparse-checkout: .github/store-pages
+          persist-credentials: false
       - name: Stage the immutable Windows installers
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p public/downloads
-          printf '%s\n' '<!doctype html><meta charset="utf-8"><title>FileCat downloads</title><h1>FileCat downloads</h1><p><a href="https://github.com/benny-cz/FileCat/releases">Release notes and downloads</a></p>' > public/index.html
+          printf '%s\n' '<!doctype html><meta charset="utf-8"><title>FileCat downloads</title><h1>FileCat downloads</h1><p><a href="https://github.com/benny-cz/FileCat/releases">Release notes and downloads</a></p><p><a href="privacy.html">Privacy policy</a></p>' > public/index.html
+          cp .github/store-pages/privacy.html public/privacy.html
           while read -r version size sha256; do
             name="FileCat-${version}-win-x64-setup.exe"
             folder="public/downloads/v${version}"
