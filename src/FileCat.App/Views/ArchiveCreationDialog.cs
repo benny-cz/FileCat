@@ -43,10 +43,10 @@ internal sealed class ArchiveCreationDialog : IDisposable
 {
     private sealed record Choice<T>(string Name, T Value) { public override string ToString() => Name; }
     private readonly TextBox path, password, confirmation;
-    private readonly ComboBox format, level, codec, filter, dictionary, header, protection;
+    private readonly ComboBox format, level, archiveMethod, codec, filter, dictionary, header, protection;
     private readonly NumericUpDown delta;
-    private readonly Control compressionRow, protectionRow, protectionRows, confirmationRow, dictionaryRow, deltaRow;
-    private readonly TextBlock passwordHelp;
+    private readonly Control levelRow, protectionRow, protectionRows, confirmationRow, dictionaryRow, deltaRow;
+    private readonly TextBlock fixedMethod, passwordHelp;
     private readonly Expander advanced;
     private readonly TextBlock problem, preview, estimate;
     private readonly Func<ArchivePlan, ArchiveJobAvailability> availability;
@@ -73,12 +73,13 @@ internal sealed class ArchiveCreationDialog : IDisposable
         generatedStem = known is null ? suggestedPath : suggestedPath[..^known.Length];
         path = new() { Text = suggestedPath, MinWidth = 240 };
         format = Box("Archive format", formats); format.SelectedIndex = 0;
-        level = Box("Compression", Array.Empty<object>());
+        level = Box("Compression level", Array.Empty<object>());
+        archiveMethod = Box("Compression method", Array.Empty<object>());
         codec = Box("7z compression method", new[] {
             new Choice<ArchiveSevenZipCodec>("LZMA2", ArchiveSevenZipCodec.Lzma2), new("LZMA", ArchiveSevenZipCodec.Lzma),
-            new("PPMd", ArchiveSevenZipCodec.Ppmd7), new("Bzip2", ArchiveSevenZipCodec.Bzip2),
+            new("PPMd", ArchiveSevenZipCodec.Ppmd7), new("bzip2", ArchiveSevenZipCodec.Bzip2),
             new("Deflate", ArchiveSevenZipCodec.Deflate), new("Zstandard (compatible reader required)", ArchiveSevenZipCodec.Zstandard),
-            new("Store", ArchiveSevenZipCodec.Copy),
+            new("Store (no compression)", ArchiveSevenZipCodec.Copy),
         });
         filter = Box("7z preprocessing", new[] {
             new Choice<ArchiveSevenZipFilter>("None", ArchiveSevenZipFilter.None), new("Delta", ArchiveSevenZipFilter.Delta),
@@ -103,14 +104,16 @@ internal sealed class ArchiveCreationDialog : IDisposable
         estimate = Text("Checking what will be packed…"); estimate.Classes.Add("muted");
         AutomationProperties.SetName(estimate, "Size and space estimate");
         preview = Text("");
-        compressionRow = Row("Compression:", level);
+        fixedMethod = Text("");
+        var methodRow = Row("Compression method", new Panel { Children = { archiveMethod, codec, fixedMethod } });
+        levelRow = Row("Compression level", level);
         protectionRow = Row("Protection:", protection);
         confirmationRow = Row("Confirm password:", confirmation);
         passwordHelp = Text("Enter the existing archive's password, or leave it empty for an unprotected archive. Its protection mode is preserved.");
         protectionRows = new StackPanel { Spacing = 6, Children = { passwordHelp, Row("Password:", password), confirmationRow } };
         dictionaryRow = Row("Dictionary:", dictionary); deltaRow = Row("Delta distance:", delta);
         advanced = new() { Header = "7z options", HorizontalAlignment = HorizontalAlignment.Stretch,
-            Content = new StackPanel { Spacing = 8, Children = { Row("Method:", codec), Row("Preprocessing:", filter),
+            Content = new StackPanel { Spacing = 8, Children = { Row("Preprocessing:", filter),
                 dictionaryRow, deltaRow, Row("Header compression:", header) } } };
         var included = new Expander { Header = "What is included", Content = Text(
             "Regular files and folders are checked before writing; links are not followed. Unsupported inputs are reviewed or refused. " +
@@ -118,7 +121,7 @@ internal sealed class ArchiveCreationDialog : IDisposable
         // Screen readers name an unnamed expander by its type ("Expander panel" in Orca); give each its header's words.
         AutomationProperties.SetName(advanced, "7z options"); AutomationProperties.SetName(included, "What is included");
         Content = new() { Spacing = 8, Children = { Text("Pack " + selectedSummary + " into:"), path,
-            Row("Format:", format), compressionRow, advanced, protectionRow, protectionRows,
+            Row("Format:", format), methodRow, levelRow, advanced, protectionRow, protectionRows,
             preview, estimate, problem, included } };
         // TextChanged is queued, so it cannot distinguish an automatic suffix change from an edit once
         // the updating scope has ended. Property changes are synchronous and keep that ownership exact.
@@ -131,7 +134,7 @@ internal sealed class ArchiveCreationDialog : IDisposable
         password.PropertyChanged += (_, change) => { if (change.Property == TextBox.TextProperty) { if (!updating) externalProblem = null; Validate(); } };
         confirmation.PropertyChanged += (_, change) => { if (change.Property == TextBox.TextProperty) { if (!updating) externalProblem = null; Validate(); } };
         format.SelectionChanged += (_, _) => ChangeFormat();
-        foreach (var box in new[] { level, codec, filter, dictionary, header, protection }) box.SelectionChanged += (_, _) => Validate();
+        foreach (var box in new[] { level, archiveMethod, codec, filter, dictionary, header, protection }) box.SelectionChanged += (_, _) => Validate();
         delta.ValueChanged += (_, _) => Validate();
         ChangeFormat();
     }
@@ -150,10 +153,29 @@ internal sealed class ArchiveCreationDialog : IDisposable
                     ? Path.Combine(Path.GetDirectoryName(generatedStem) ?? "", singleFileName) : generatedStem;
                 path.Text = stem + selected.Extension;
             }
+            bool seven = selected.Format == ArchiveWriteFormat.SevenZip;
+            bool canStore = selected.Format is ArchiveWriteFormat.Zip or ArchiveWriteFormat.Rar5;
+            archiveMethod.IsVisible = canStore;
+            codec.IsVisible = advanced.IsVisible = seven;
+            fixedMethod.IsVisible = !canStore && !seven;
+            fixedMethod.Text = selected.Format switch
+            {
+                ArchiveWriteFormat.Tar => "Uncompressed",
+                ArchiveWriteFormat.TarGzip or ArchiveWriteFormat.Gzip => "gzip (Deflate)",
+                ArchiveWriteFormat.TarBzip2 or ArchiveWriteFormat.Bzip2 => "bzip2",
+                ArchiveWriteFormat.TarZstd or ArchiveWriteFormat.Zstd => "Zstandard",
+                _ => "",
+            };
+            if (canStore)
+            {
+                archiveMethod.ItemsSource = new[] { new Choice<bool>(selected.Format == ArchiveWriteFormat.Zip ? "Deflate" : "RAR5 compression", false),
+                    new("Store (no compression)", true) };
+                archiveMethod.SelectedIndex = 0;
+            }
             level.ItemsSource = selected.Format switch
             {
-                ArchiveWriteFormat.Zip => new[] { new Choice<int>("Normal compression", 2), new("Fastest", 1), new("No compression (store)", 0) },
-                ArchiveWriteFormat.Rar5 => new[] { new Choice<int>("Normal", 3), new("Fastest", 1), new("Fast", 2), new("Good", 4), new("Best", 5), new("Store", 0) },
+                ArchiveWriteFormat.Zip => new[] { new Choice<int>("Normal", 2), new("Fastest", 1) },
+                ArchiveWriteFormat.Rar5 => new[] { new Choice<int>("Normal", 3), new("Fastest", 1), new("Fast", 2), new("Good", 4), new("Best", 5) },
                 _ => new[] { new Choice<int>("Normal", 2), new("Fast", 1), new("Smaller", 3) },
             };
             level.SelectedIndex = 0; externalProblem = null;
@@ -170,11 +192,18 @@ internal sealed class ArchiveCreationDialog : IDisposable
         Selection = null;
         if (format.SelectedItem is not ArchiveCreationFormat selected) return;
         bool seven = selected.Format == ArchiveWriteFormat.SevenZip, encryptedFormat = seven || selected.Format == ArchiveWriteFormat.Rar5;
+        var sevenCodec = seven ? Value<ArchiveSevenZipCodec>(codec) : ArchiveSevenZipCodec.Copy;
         protectionRow.IsVisible = encryptedFormat && !ExistingTarget;
-        advanced.IsVisible = seven;
-        compressionRow.IsVisible = selected.Format is not (ArchiveWriteFormat.Tar or ArchiveWriteFormat.TarBzip2 or ArchiveWriteFormat.Bzip2) &&
-            (!seven || Value<ArchiveSevenZipCodec>(codec) != ArchiveSevenZipCodec.Copy);
-        dictionaryRow.IsVisible = seven && Value<ArchiveSevenZipCodec>(codec) is ArchiveSevenZipCodec.Lzma or ArchiveSevenZipCodec.Lzma2;
+        bool hasLevels = selected.Format switch
+        {
+            ArchiveWriteFormat.Zip or ArchiveWriteFormat.Rar5 => !Value<bool>(archiveMethod),
+            ArchiveWriteFormat.SevenZip => sevenCodec != ArchiveSevenZipCodec.Copy,
+            ArchiveWriteFormat.Tar or ArchiveWriteFormat.TarBzip2 or ArchiveWriteFormat.Bzip2 => false,
+            _ => true,
+        };
+        levelRow.IsVisible = hasLevels;
+        bool usesDictionary = sevenCodec is ArchiveSevenZipCodec.Lzma or ArchiveSevenZipCodec.Lzma2;
+        dictionaryRow.IsVisible = usesDictionary;
         deltaRow.IsVisible = seven && Value<ArchiveSevenZipFilter>(filter) == ArchiveSevenZipFilter.Delta;
         var mode = !encryptedFormat ? ArchiveEncryptionMode.None : ExistingTarget
             ? string.IsNullOrEmpty(password.Text) ? ArchiveEncryptionMode.None : ArchiveEncryptionMode.Data
@@ -188,7 +217,7 @@ internal sealed class ArchiveCreationDialog : IDisposable
             string destination = ResolvePath(path.Text ?? "", selected);
             if (selected.IsStandalone && singleFileName is null)
                 throw new ArgumentException($"A compressed file holds exactly one file. To pack several items or a folder, choose {selected.TarAlternative}.");
-            int effort = Value<int>(level);
+            int effort = hasLevels ? Value<int>(level) : 0;
             int distance = checked((int)(delta.Value ?? 1));
             if (seven && Value<ArchiveSevenZipFilter>(filter) == ArchiveSevenZipFilter.Delta && delta.Value != distance)
                 throw new ArgumentException("Delta distance must be a whole number from 1 to 256.");
@@ -201,11 +230,10 @@ internal sealed class ArchiveCreationDialog : IDisposable
                 ArchiveWriteFormat.Zip => new ArchiveWriteProfile(ArchiveWriteFormat.Zip, compressionLevel: effort switch { 0 => 3, 1 => 1, _ => 0 }) is var zip &&
                     composes(new(destination, null, [], Profile: zip)) ? zip : null,
                 ArchiveWriteFormat.Rar5 => ArchiveWriteProfile.ForRar5((ArchiveRar5Compression)effort, encryption),
-                ArchiveWriteFormat.SevenZip => ArchiveWriteProfile.ForSevenZip(new(Value<ArchiveSevenZipCodec>(codec), Value<ArchiveSevenZipFilter>(filter),
+                ArchiveWriteFormat.SevenZip => ArchiveWriteProfile.ForSevenZip(new(sevenCodec, Value<ArchiveSevenZipFilter>(filter),
                     deltaDistance: Value<ArchiveSevenZipFilter>(filter) == ArchiveSevenZipFilter.Delta ? distance : 1,
                     headerCompression: Value<ArchiveSevenZipHeaderCompression>(header)),
-                    Value<ArchiveSevenZipCodec>(codec) == ArchiveSevenZipCodec.Copy ? 0 : effort,
-                    Value<ArchiveSevenZipCodec>(codec) is ArchiveSevenZipCodec.Lzma or ArchiveSevenZipCodec.Lzma2 ? Value<int>(dictionary) : 8 << 20, encryption),
+                    effort, usesDictionary ? Value<int>(dictionary) : 8 << 20, encryption),
                 ArchiveWriteFormat.Tar or ArchiveWriteFormat.TarBzip2 or ArchiveWriteFormat.Bzip2 => new(selected.Format),
                 _ => new(selected.Format, compressionLevel: effort),
             };

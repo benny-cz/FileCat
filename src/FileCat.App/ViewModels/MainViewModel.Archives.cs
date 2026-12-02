@@ -297,7 +297,7 @@ public sealed partial class MainViewModel
             {
                 answer = await Dialogs.ShowCustomAsync(dialog.ExistingTarget ? "Add to archive" : "Create archive", body,
                     [new DialogButton("Cancel", "cancel", IsCancel: true), new DialogButton(dialog.ExistingTarget ? "Continue" : "Pack", "pack", IsDefault: true)],
-                    dialog.InitialFocus, canConfirm: () => dialog.CanConfirm);
+                    dialog.InitialFocus, canConfirm: () => dialog.CanConfirm, behavior: new DialogBehavior { DismissOnBackdrop = false });
             }
             finally { body.Child = null; }
             if (answer as string != "pack" || dialog.Selection is not { } choice || Services.Io.IsStopped) return;
@@ -366,7 +366,8 @@ public sealed partial class MainViewModel
                 }
                 // Plan §11.2 step 5: an existing ZIP is changed only after an explicit "Add to this archive", never silently.
                 if (!await Dialogs.ConfirmAsync("Add to this archive",
-                    $"{Path.GetFileName(choice.Path)} already exists. Add {selected.Value.Summary} to it? Choose Cancel to pick another filename; the existing archive is kept.",
+                    $"{Path.GetFileName(choice.Path)} already exists. Add {selected.Value.Summary} to it? " +
+                    "New files use Deflate at the normal compression level. Choose Cancel to pick another filename.",
                     "Add")) continue;
                 if (Services.Io.IsStopped) return;
                 await AddToArchiveTransferAsync(JobKind.Copy, items, ZipProvider.ForFile(choice.Path), new TransferOptions(),

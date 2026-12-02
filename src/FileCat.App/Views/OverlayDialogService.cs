@@ -123,25 +123,37 @@ public sealed class OverlayDialogService(Panel host, Func<IInputElement?> fallba
         top.OnImplicitDismiss();
     }
 
-    private void OnRootPointerPressed(object? sender, PointerPressedEventArgs e)
+    private void OnModalPointerPressed(object? sender, PointerPressedEventArgs e)
     {
         if (_sessions.Count == 0 || e.Source is not Visual source) return;
         var top = _sessions[^1];
         if (InOperations(source, top)) return;
-        // ComboBox popups in an in-window modal do not reliably light-dismiss when a
-        // press lands on another control or the non-dismissing backdrop. Close only
-        // choosers outside the pressed target; a press on the chooser or its popup
-        // must still reach its own toggle/selection handler.
+        bool insideDialog = IsInCardOrPopup(source, top);
+        bool dismissedPopup = false;
         if (top.Layer.Child is Visual card)
+        {
+            // A press on a chooser or its popup belongs to that control. A press
+            // on another control can close the chooser and still reach its target.
             foreach (var chooser in card.GetVisualDescendants().OfType<ComboBox>())
                 if (chooser.IsDropDownOpen && !IsInCardOrPopup(source, chooser))
+                {
                     chooser.IsDropDownOpen = false;
+                    dismissedPopup = true;
+                }
+            if (insideDialog) return;
+
+            // Dialogs also host standalone popups, such as folder suggestions.
+            foreach (var popup in card.GetVisualDescendants().OfType<Popup>().Where(popup => popup.IsOpen).ToArray())
+            {
+                popup.SetCurrentValue(Popup.IsOpenProperty, false);
+                dismissedPopup = true;
+            }
+        }
         // At minimum window sizes a native hit can land on a footer or other
-        // window chrome outside the overlay's arranged hit surface. Treat it
-        // like the backdrop before the obscured control receives its press.
-        if (IsInCardOrPopup(source, top)) return;
+        // window chrome. Consume the press before the obscured control receives
+        // it. If it dismissed a popup, the dialog remains open.
         e.Handled = true;
-        if (top.DismissOnBackdrop) top.OnImplicitDismiss();
+        if (!dismissedPopup && top.DismissOnBackdrop) top.OnImplicitDismiss();
     }
 
     private void OnRootGotFocus(object? sender, RoutedEventArgs e)
@@ -182,7 +194,7 @@ public sealed class OverlayDialogService(Panel host, Func<IInputElement?> fallba
         {
             _escapeRoot = root;
             root.AddHandler(InputElement.KeyDownEvent, OnRootKeyDown, Avalonia.Interactivity.RoutingStrategies.Bubble, handledEventsToo: true);
-            root.AddHandler(InputElement.PointerPressedEvent, OnRootPointerPressed, RoutingStrategies.Tunnel, handledEventsToo: true);
+            root.AddHandler(InputElement.PointerPressedEvent, OnModalPointerPressed, RoutingStrategies.Tunnel, handledEventsToo: true);
             root.AddHandler(InputElement.GotFocusEvent, OnRootGotFocus, RoutingStrategies.Bubble, handledEventsToo: true);
         }
         card.HorizontalAlignment = HorizontalAlignment.Center;
@@ -235,11 +247,9 @@ public sealed class OverlayDialogService(Panel host, Func<IInputElement?> fallba
                 session.OnImplicitDismiss();
             }
         }, Avalonia.Interactivity.RoutingStrategies.Bubble);
-        session.Layer.PointerPressed += (_, e) =>
+        session.Layer.PointerPressed += (sender, e) =>
         {
-            if (!ReferenceEquals(e.Source, session.Layer) || !IsCurrent(session)) return;
-            e.Handled = true;
-            if (session.DismissOnBackdrop) session.OnImplicitDismiss();
+            if (ReferenceEquals(e.Source, session.Layer) && IsCurrent(session)) OnModalPointerPressed(sender, e);
         };
         if (card is DialogCard dialogCard)
             dialogCard.CloseRequested += () =>

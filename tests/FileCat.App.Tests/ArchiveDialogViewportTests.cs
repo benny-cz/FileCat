@@ -41,6 +41,12 @@ public sealed class ArchiveDialogViewportTests
             var format = Combo(window, "Archive format");
             format.SelectedItem = format.Items.Cast<ArchiveCreationFormat>().Single(value => value.Format == ArchiveWriteFormat.SevenZip);
             Layout(window);
+            var advanced = Assert.Single(window.GetVisualDescendants().OfType<Expander>(), e => Equals(e.Header, "7z options"));
+            Assert.False(advanced.IsExpanded);
+            var method = Combo(window, "7z compression method");
+            Assert.True(method.IsEffectivelyVisible);
+            Assert.Equal("LZMA2", method.SelectedItem?.ToString());
+            advanced.IsExpanded = true;
             Combo(window, "Password protection").SelectedIndex = 2;
             Layout(window);
             var path = Input(window, "Archive path");

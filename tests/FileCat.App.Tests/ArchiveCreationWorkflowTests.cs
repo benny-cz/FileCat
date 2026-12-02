@@ -3,13 +3,17 @@ using System.IO.Compression;
 using System.Reflection;
 using System.Security.Cryptography;
 using System.Text.Json;
+using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using FileCat.App.Controls;
 using FileCat.App.Services;
 using FileCat.App.ViewModels;
 using FileCat.App.Views;
@@ -79,6 +83,85 @@ public sealed partial class ArchiveCreationWorkflowTests
         f.Combo("Password protection").SelectedIndex = 2;
         var password = f.Input("Archive password"); var confirmation = f.Input("Confirm archive password"); password.Text = confirmation.Text = Secret;
         f.Click("Cancel"); await pending.WaitAsync(TimeSpan.FromSeconds(25), TestContext.Current.CancellationToken); Assert.Equal("", password.Text); Assert.Equal("", confirmation.Text); Assert.Empty(f.Services.Jobs.Jobs);
+    }
+
+    [AvaloniaFact]
+    public async Task Alt_F5_keeps_the_format_and_path_when_the_dropdown_is_dismissed()
+    {
+        using var f = await Fixture.Open();
+        Assert.True(f.Window.GetVisualDescendants().OfType<FileListControl>().First(list => list.Tab == f.Vm.ActiveTab).Focus());
+        f.Window.KeyPress(Key.F5, RawInputModifiers.Alt, PhysicalKey.F5, null);
+        f.Window.KeyRelease(Key.F5, RawInputModifiers.Alt, PhysicalKey.F5, null);
+        await f.Ready();
+
+        f.SelectFormat(ArchiveWriteFormat.TarZstd);
+        string path = Path.Combine(f.Files, "chosen.tar.zst");
+        f.Input("Archive path").Text = path;
+        var format = f.Combo("Archive format");
+        format.IsDropDownOpen = true;
+        f.Window.UpdateLayout();
+        Dispatcher.UIThread.RunJobs();
+
+        var backdrop = new Point(5, 5);
+        for (int click = 0; click < 2; click++)
+        {
+            f.Window.MouseDown(backdrop, MouseButton.Left);
+            f.Window.MouseUp(backdrop, MouseButton.Left);
+            Assert.False(format.IsDropDownOpen);
+            Assert.True(f.Vm.Dialogs.IsOpen);
+        }
+        Assert.Equal(ArchiveWriteFormat.TarZstd, Assert.IsType<ArchiveCreationFormat>(format.SelectedItem).Format);
+        Assert.Equal(path, f.Input("Archive path").Text);
+        Assert.Empty(f.Services.Jobs.Jobs);
+        f.Click("Cancel");
+        Assert.False(f.Vm.Dialogs.IsOpen);
+    }
+
+    [AvaloniaFact]
+    public async Task Fixed_methods_are_visible_and_only_supported_levels_are_offered()
+    {
+        using var f = await Fixture.Open();
+        var operation = f.Vm.ExecuteAsync(CommandIds.Pack);
+        await f.Ready();
+        (ArchiveWriteFormat Format, string Method, bool HasLevels)[] cases =
+        [
+            (ArchiveWriteFormat.Tar, "Uncompressed", false),
+            (ArchiveWriteFormat.TarGzip, "gzip (Deflate)", true),
+            (ArchiveWriteFormat.Gzip, "gzip (Deflate)", true),
+            (ArchiveWriteFormat.TarBzip2, "bzip2", false),
+            (ArchiveWriteFormat.Bzip2, "bzip2", false),
+            (ArchiveWriteFormat.TarZstd, "Zstandard", true),
+            (ArchiveWriteFormat.Zstd, "Zstandard", true),
+        ];
+        foreach (var (format, method, hasLevels) in cases)
+        {
+            f.SelectFormat(format);
+            Assert.Contains(f.Window.GetVisualDescendants().OfType<TextBlock>(), text => text.IsEffectivelyVisible && text.Text == method);
+            Assert.False(f.Combo("Compression method").IsEffectivelyVisible);
+            Assert.Equal(hasLevels, f.Combo("Compression level").IsEffectivelyVisible);
+        }
+        f.Click("Cancel");
+        await f.Complete(operation);
+    }
+
+    [AvaloniaTheory]
+    [InlineData(false, ArchiveRar5Compression.Best)]
+    [InlineData(true, ArchiveRar5Compression.Store)]
+    public async Task Rar5_dispatches_the_selected_method_and_level(bool store, ArchiveRar5Compression expected)
+    {
+        using var f = await Fixture.Open();
+        var operation = f.Vm.ExecuteAsync(CommandIds.Pack);
+        await f.Ready();
+        f.SelectFormat(ArchiveWriteFormat.Rar5);
+        var method = f.Combo("Compression method");
+        Assert.Equal("RAR5 compression", method.SelectedItem?.ToString());
+        var level = f.Combo("Compression level");
+        level.SelectedIndex = 4;
+        if (store) method.SelectedIndex = 1;
+        Assert.Equal(!store, level.IsEffectivelyVisible);
+        f.Click("Pack");
+        await f.Complete(operation);
+        Assert.Equal((int)expected, Assert.Single(f.Services.Jobs.Jobs).Request.Archive!.Profile!.CompressionLevel);
     }
 
     [AvaloniaFact]

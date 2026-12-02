@@ -24,21 +24,48 @@ namespace FileCat.App.Tests;
 public sealed class ArchiveZipWorkerRouteTests
 {
     [AvaloniaTheory]
-    [InlineData(0, 0)] // Normal compression: the worker's normal Deflate
-    [InlineData(1, 1)] // Fastest
-    [InlineData(2, 3)] // No compression: stored
-    public async Task Pack_takes_the_ZIP_worker_profile_and_its_level_where_a_ZIP_route_is_composed(int choice, int level)
+    [InlineData(false, 0, 0)] // Normal Deflate
+    [InlineData(false, 1, 1)] // Fastest Deflate
+    [InlineData(true, 1, 3)] // Store overrides the compression level.
+    public async Task Pack_takes_the_ZIP_worker_profile_and_its_level_where_a_ZIP_route_is_composed(bool store, int levelIndex, int expectedLevel)
     {
         var backend = new ArchiveCreationWorkflowTests.RecordingBackend(ArchiveWriteFormat.Zip);
         using var f = await Fixture.Open(customBackends: new([backend]));
         var operation = f.Vm.ExecuteAsync(CommandIds.Pack); await f.Ready(); f.SelectFormat(ArchiveWriteFormat.Zip);
-        f.Combo("Compression").SelectedIndex = choice;
+        var method = f.Combo("Compression method");
+        Assert.Equal("Deflate", method.SelectedItem?.ToString());
+        var level = f.Combo("Compression level");
+        level.SelectedIndex = levelIndex;
+        if (store) method.SelectedIndex = 1;
+        Assert.Equal(!store, level.IsEffectivelyVisible);
         await Wait(() => f.Button("Pack")?.IsEffectivelyEnabled == true); f.Click("Pack"); await f.Complete(operation);
         var job = Assert.Single(f.Services.Jobs.Jobs); await Wait(() => job.State.IsFinished());
         Assert.Equal(JobState.Completed, job.State);
         var profile = Assert.IsType<ArchiveWriteProfile>(job.Request.Archive!.Profile);
-        Assert.Equal(ArchiveWriteFormat.Zip, profile.Format); Assert.Equal(level, profile.CompressionLevel);
+        Assert.Equal(ArchiveWriteFormat.Zip, profile.Format); Assert.Equal(expectedLevel, profile.CompressionLevel);
         Assert.Same(job.Request.Archive, backend.Plan);
+    }
+
+    [AvaloniaTheory]
+    [InlineData(false, CompressionLevel.Optimal)]
+    [InlineData(true, CompressionLevel.NoCompression)]
+    public async Task Pack_writes_the_selected_method_on_the_legacy_ZIP_route(bool store, CompressionLevel expectedLevel)
+    {
+        using var f = await Fixture.Open();
+        File.WriteAllText(Path.Combine(f.Files, "a.txt"), new string('a', 8192));
+        var operation = f.Vm.ExecuteAsync(CommandIds.Pack);
+        await f.Ready();
+        if (store) f.Combo("Compression method").SelectedIndex = 1;
+        f.Click("Pack");
+        await f.Complete(operation);
+        var job = Assert.Single(f.Services.Jobs.Jobs);
+        await Wait(() => job.State.IsFinished());
+        Assert.Equal(JobState.Completed, job.State);
+        Assert.Null(job.Request.Archive!.Profile);
+        Assert.Equal(expectedLevel, job.Request.Archive.Level);
+        using var zip = ZipFile.OpenRead(job.Request.Archive.ArchivePath);
+        var entry = Assert.Single(zip.Entries);
+        Assert.Equal(store, entry.CompressedLength == entry.Length);
     }
 
     [AvaloniaFact]
