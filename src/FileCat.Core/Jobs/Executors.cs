@@ -2005,6 +2005,7 @@ internal sealed class TransferExecutor(Job job, IFileSystemOperations fs, JobJou
 /// <summary>Permanent deletion (Shift+F8): never follows links; folders are removed only once empty.</summary>
 internal sealed class DeleteExecutor(Job job, IFileSystemOperations fs, JobJournal journal) : ExecutorBase(job, fs, journal)
 {
+    private const int JournalBatchSize = 256;
     private static readonly EnumerationOptions ChildOptions = new() { RecurseSubdirectories = false, IgnoreInaccessible = false, AttributesToSkip = 0 };
 
     public override void Execute()
@@ -2018,33 +2019,55 @@ internal sealed class DeleteExecutor(Job job, IFileSystemOperations fs, JobJourn
     internal void Run(IEnumerable<(int Index, string Path)> roots, int count)
     {
         Job.AddTotals(count, 0);
-        foreach (var (index, path) in roots)
+        if (Job.Request.OnlyAsCompared)
+        {
+            foreach (var (index, path) in roots) DeleteRoot(index, path);
+            return;
+        }
+
+        foreach (var batch in roots.Chunk(JournalBatchSize))
         {
             Job.Checkpoint();
-            var info = Fs.TryGetInfo(path);
-            if (info is null)
-            {
-                Job.ItemSkipped();
-                Issue(IssueSeverity.Info, path, "Already gone; nothing to delete.", StepOutcome.Skipped);
-                Job.RootCompleted(index);
-                continue;
-            }
-            if (index < Job.Request.Sources.Count && ChangedSinceCompared(Job.Request.Sources[index], info, path))
-            {
-                Job.ItemSkipped();
-                Job.RootFailed(index);
-                continue;
-            }
-            int step = Journal.Intent(info.IsDirectory && !info.IsLink ? "delete-tree" : "delete", path);
-            bool ok = Job.Request.OnlyAsCompared && info.IsDirectory && !info.IsLink
-                ? DeleteComparedTree(path, Job.Request.Sources[index])
-                : info.IsDirectory && !info.IsLink ? DeleteTree(path)
-                : Job.Request.OnlyAsCompared && index < Job.Request.Sources.Count
-                    ? DeleteComparedOne(path, info, Job.Request.Sources[index]) : DeleteOne(path, info);
-            Journal.Done(step, ok ? StepOutcome.Committed : StepOutcome.PartiallyApplied);
-            if (ok) Job.RootCompleted(index);
-            else Job.RootFailed(index);
+            // Journal the selected paths together. Read live metadata at each deletion because an earlier root
+            // can remove a later one, or an item can change while the job is paused or waiting for an answer.
+            var steps = new int[batch.Length];
+            for (int i = 0; i < batch.Length; i++)
+                steps[i] = Journal.Intent("delete", batch[i].Path, null, null, durable: false);
+            Journal.Flush();
+
+            for (int i = 0; i < batch.Length; i++)
+                DeleteRoot(batch[i].Index, batch[i].Path, steps[i]);
         }
+    }
+
+    private void DeleteRoot(int index, string path, int? recordedStep = null)
+    {
+        Job.Checkpoint();
+        var info = Fs.TryGetInfo(path);
+        if (info is null)
+        {
+            if (recordedStep is int skipped) Journal.Done(skipped, StepOutcome.Skipped);
+            Job.ItemSkipped();
+            Issue(IssueSeverity.Info, path, "Already gone; nothing to delete.", StepOutcome.Skipped);
+            Job.RootCompleted(index);
+            return;
+        }
+        bool compared = Job.Request.OnlyAsCompared;
+        if (compared && index < Job.Request.Sources.Count && ChangedSinceCompared(Job.Request.Sources[index], info, path))
+        {
+            Job.ItemSkipped();
+            Job.RootFailed(index);
+            return;
+        }
+        bool tree = info.IsDirectory && !info.IsLink;
+        int step = recordedStep ?? Journal.Intent(tree ? "delete-tree" : "delete", path);
+        bool ok = tree
+            ? compared ? DeleteComparedTree(path, Job.Request.Sources[index]) : DeleteTree(path)
+            : compared && index < Job.Request.Sources.Count
+                ? DeleteComparedOne(path, info, Job.Request.Sources[index]) : DeleteOne(path, info);
+        Journal.Done(step, ok ? StepOutcome.Committed : StepOutcome.PartiallyApplied);
+        if (ok) Job.RootCompleted(index);
+        else Job.RootFailed(index);
     }
 
     private bool DeleteComparedOne(string path, FileSystemItemInfo info, ItemRef source)
@@ -2302,7 +2325,8 @@ internal sealed class RecycleExecutor(Job job, IFileSystemOperations fs, JobJour
 
     private void RecycleChunk(List<(int Index, string Path)> recyclable)
     {
-        foreach (var (_, p) in recyclable) Journal.Intent("recycle", p);
+        foreach (var (_, p) in recyclable) Journal.Intent("recycle", p, null, null, durable: false);
+        Journal.Flush();
         var results = Fs.Recycle(recyclable.Select(r => r.Path).ToList(), started => Job.SetCurrent(started), Job.Token);
         var byPath = new Dictionary<string, int>(recyclable.Count, PathUtil.SafetyComparer);
         foreach (var (index, path) in recyclable) byPath.TryAdd(path, index);

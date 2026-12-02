@@ -420,8 +420,9 @@ public sealed partial class JobJournal : IDisposable
     public int Intent(string op, string path, string? target = null, string? staged = null) => Intent(op, path, target, staged, durable: true);
 
     /// <summary>
-    /// Records an intent. Destructive or replacing transitions pass <paramref name="durable"/> (flushed to disk before
-    /// returning); creating new items is group-committed (plan §9.3: a sync per small file would dominate the copy).
+    /// Records an intent. Setting <paramref name="durable"/> flushes it to disk before returning. For a batch of
+    /// destructive intents, write each with <paramref name="durable"/> set to false and call <see cref="Flush"/>
+    /// before the first mutation.
     /// </summary>
     public int Intent(string op, string path, string? target, string? staged, bool durable)
     {
