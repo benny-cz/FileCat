@@ -18,7 +18,12 @@ internal static class LinuxArchiveJobBackend
             (nonce, cpu) => Start(nonce, cpu, "archive-assess-v2"),
             (nonce, cpu) => Start(nonce, cpu, "archive-transform-v2"),
             (nonce, cpu) => Start(nonce, cpu, "archive-verify-v2"),
-            _ => !OperatingSystem.IsLinux() ? ArchiveJobAvailability.Unqualified
-                : LinuxArchiveIsolation.BundleProblem(executable) is { } problem ? new(false, problem) : ArchiveJobAvailability.Ready, retainArtifacts);
+            _ =>
+            {
+                if (!OperatingSystem.IsLinux()) return ArchiveJobAvailability.Unqualified;
+
+                string? problem = LinuxArchiveIsolation.BundleProblem(executable) ?? LinuxArchiveIsolation.RuntimeProblem();
+                return problem is null ? ArchiveJobAvailability.Ready : new(false, problem);
+            }, retainArtifacts);
     }
 }

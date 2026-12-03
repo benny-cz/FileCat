@@ -14,6 +14,10 @@ Choose your operating system and processor architecture. Direct download links p
 | Ubuntu 24.04/26.04 · x64 · GNOME (preview) | [Debian package (.deb)](https://github.com/benny-cz/FileCat/releases/download/v1.0.0/filecat_1.0.0_amd64.deb) | [AppImage](https://github.com/benny-cz/FileCat/releases/download/v1.0.0/FileCat-1.0.0-x86_64.AppImage) · [Portable tar.gz](https://github.com/benny-cz/FileCat/releases/download/v1.0.0/FileCat-1.0.0-linux-x64.tar.gz) |
 | macOS 26+ · Apple silicon (preview) | [Application ZIP](https://github.com/benny-cz/FileCat/releases/download/v1.0.0/FileCat-1.0.0-osx-arm64.zip) | Ad-hoc signed; not notarized |
 
+The FileCat 1.0.0 x64 DEB passed smoke tests on **Ubuntu 22.04.5 with GNOME** and **Linux Mint 21.3 with Xfce**. Both tests used X11 live sessions and covered APT installation, desktop launch, file copying, TAR member viewing, and HTML preview.
+
+An updated Ubuntu 22.04.5 Desktop Minimal installation on ext4 also passed the copy and viewer checks under GNOME Wayland through XWayland. APT upgraded preview.11 to 1.0.0 and removed 1.0.0 with the workspace preserved. TAR creation through the confined writer failed because the stock Jammy user session lacks CPU delegation. The tested Jammy kernel provides Landlock ABI 4, and the confined writer requires ABI 8. [Compatibility report](https://github.com/benny-cz/FileCat/issues/86)
+
 Read the release notes on the [release page](https://github.com/benny-cz/FileCat/releases/tag/v1.0.0) before installing, and check each download's SHA-256. GitHub shows it beside each asset, and each platform's manifest (`FileCat-1.0.0-windows-assets.json`, `FileCat-1.0.0-linux-assets.json`, `FileCat-1.0.0-macos-assets.json`) lists the name, size and SHA-256 of every package with the source commit that built it.
 
 ### Install with APT (Debian 13 amd64)

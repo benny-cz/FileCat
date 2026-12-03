@@ -15,6 +15,8 @@ internal sealed class LinuxArchiveCgroup : IDisposable
     // native charged-memory control, not a claim that cgroup accounting equals arbitrary summed process VmRSS.
     internal const long MemoryMaximum = 768L << 20;
     internal const int ProcessThreadMaximum = 128;
+    private static readonly (string Name, string Label)[] requiredControllers =
+        [("cpu", "CPU"), ("memory", "memory"), ("pids", "processes (pids)")];
     private readonly SafeFileHandle root, directory;
     private readonly FileIdentity identity;
     private readonly string leaf;
@@ -30,23 +32,55 @@ internal sealed class LinuxArchiveCgroup : IDisposable
         identity = UnixFiles.Stat(directory)?.Identity ?? throw LinuxArchiveNative.Unavailable("The native archive controller identity is unavailable.");
     }
 
+    private static string UserRelativePath(uint uid)
+    {
+        string id = uid.ToString(CultureInfo.InvariantCulture);
+        return $"/user.slice/user-{id}.slice/user@{id}.service";
+    }
+
+    internal static string? DelegationProblem()
+    {
+        try
+        {
+            uint uid = LinuxArchiveNative.RequireOrdinaryIdentity();
+            using var root = LinuxArchiveNative.OpenDirectory("/sys/fs/cgroup" + UserRelativePath(uid));
+            return DelegationProblem(root, uid);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or NotSupportedException)
+        {
+            return "FileCat could not verify cgroup v2 delegation for CPU, memory and processes in the systemd user session.";
+        }
+    }
+
+    private static string? DelegationProblem(SafeFileHandle root, uint uid)
+    {
+        LinuxArchiveNative.RequireCgroupFileSystem(root);
+        if (UnixFiles.Stat(root) is not { Owner: var owner, Mode: var mode } || owner != uid || (mode & 0x12) != 0)
+            throw LinuxArchiveNative.Unavailable("The delegated archive controller is not privately writable by this user.");
+        return MissingControllerProblem(LinuxArchiveNative.ReadAt(root, "cgroup.subtree_control"));
+    }
+
+    internal static string? MissingControllerProblem(string controllerText)
+    {
+        string[] enabled = controllerText.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        var missing = requiredControllers.Where(controller => !enabled.Contains(controller.Name, StringComparer.Ordinal))
+            .Select(controller => controller.Label).ToArray();
+        return missing.Length == 0 ? null : $"The systemd user session is missing cgroup delegation for {string.Join(", ", missing)}.";
+    }
+
     internal static LinuxArchiveCgroup Create(Guid nonce)
     {
         if (nonce == Guid.Empty) throw new ArgumentException("A task nonce is required.");
         uint uid = LinuxArchiveNative.RequireOrdinaryIdentity();
-        string relativeRoot = $"/user.slice/user-{uid.ToString(CultureInfo.InvariantCulture)}.slice/user@{uid.ToString(CultureInfo.InvariantCulture)}.service";
+        string relativeRoot = UserRelativePath(uid);
         string rootPath = "/sys/fs/cgroup" + relativeRoot;
         var root = LinuxArchiveNative.OpenDirectory(rootPath);
         string leaf = "filecat-archive-" + nonce.ToString("N"); bool created = false;
         SafeFileHandle? child = null; LinuxArchiveCgroup? result = null;
         try
         {
-            LinuxArchiveNative.RequireCgroupFileSystem(root);
-            if (UnixFiles.Stat(root) is not { Owner: var owner, Mode: var mode } || owner != uid || (mode & 0x12) != 0)
-                throw LinuxArchiveNative.Unavailable("The delegated archive controller is not privately writable by this user.");
-            string[] enabled = LinuxArchiveNative.ReadAt(root, "cgroup.subtree_control").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
-            if (!new[] { "memory", "pids", "cpu" }.All(enabled.Contains))
-                throw LinuxArchiveNative.Unavailable("The user session has no delegated archive memory, CPU and process controllers.");
+            if (DelegationProblem(root, uid) is { } problem)
+                throw LinuxArchiveNative.Unavailable(problem);
             if (LinuxArchiveNative.MkdirAt(checked((int)root.DangerousGetHandle()), leaf, 0x1c0) != 0)
                 throw LinuxArchiveNative.Unavailable("An exclusive archive controller could not be created; no existing group is reused.");
             created = true; child = LinuxArchiveNative.OpenAt(root, leaf, directory: true);
@@ -140,7 +174,7 @@ internal sealed class LinuxArchiveCgroup : IDisposable
     {
         if (nonce == Guid.Empty) throw new ArgumentException("A task nonce is required.");
         uint uid = LinuxArchiveNative.RequireOrdinaryIdentity();
-        string relative = $"/user.slice/user-{uid.ToString(CultureInfo.InvariantCulture)}.slice/user@{uid.ToString(CultureInfo.InvariantCulture)}.service/filecat-archive-{nonce:N}";
+        string relative = $"{UserRelativePath(uid)}/filecat-archive-{nonce:N}";
         var handle = LinuxArchiveNative.OpenDirectory("/sys/fs/cgroup" + relative);
         try
         {

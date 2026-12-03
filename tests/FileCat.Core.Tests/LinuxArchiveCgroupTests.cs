@@ -17,6 +17,24 @@ public sealed class LinuxArchiveCgroupTests
         Assert.Throws<PlatformNotSupportedException>(() => LinuxArchiveCgroup.Create(Guid.NewGuid()));
     }
 
+    private const string CpuProblem = "The systemd user session is missing cgroup delegation for CPU.";
+    private const string LandlockProblem = "Archive writing requires Landlock ABI 8 or later. ";
+    private const string OldLandlock = LandlockProblem + "This kernel provides ABI 4.";
+
+    [Theory]
+    [InlineData("memory pids\n", 4L, CpuProblem + " " + OldLandlock)]
+    [InlineData("memory pids cpuset\n", 8L, CpuProblem)]
+    [InlineData("cpu memory pids\n", 4L, OldLandlock)]
+    [InlineData("cpu memory pids\n", -1L, LandlockProblem + "Landlock is unavailable.")]
+    [InlineData("cpu\n", 8L, "The systemd user session is missing cgroup delegation for memory, processes (pids).")]
+    [InlineData("cpu memory pids\n", 8L, null)]
+    [InlineData("pids\tcpu memory\n", 9L, null)]
+    public void Archive_preflight_reports_each_missing_Linux_requirement(string controllers, long abi, string? expected)
+    {
+        string? delegation = LinuxArchiveCgroup.MissingControllerProblem(controllers);
+        Assert.Equal(expected, LinuxArchiveIsolation.RuntimeProblem(delegation, abi));
+    }
+
     [Theory]
     [InlineData("")]
     [InlineData("max\n")]

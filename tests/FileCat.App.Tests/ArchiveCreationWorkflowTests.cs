@@ -86,6 +86,27 @@ public sealed partial class ArchiveCreationWorkflowTests
     }
 
     [AvaloniaFact]
+    public async Task Pack_shows_the_reason_for_a_refused_archive_plan_before_starting_a_job()
+    {
+        using var f = await Fixture.Open();
+        var operation = f.Vm.ExecuteAsync(CommandIds.Pack);
+        await f.Ready();
+        f.SelectFormat(ArchiveWriteFormat.Tar);
+        await Wait(() => f.Button("Pack")?.IsEffectivelyEnabled == true);
+        var firstPack = f.Button("Pack");
+        const string reason = "The systemd user session is missing cgroup delegation for CPU.";
+        f.Backends.Single(backend => backend.Format == ArchiveWriteFormat.Tar).SubmissionAvailability = new(false, reason);
+
+        f.Click("Pack");
+        await Wait(() => f.Button("Pack") is { } current && !ReferenceEquals(current, firstPack));
+        Assert.Contains(reason, f.Text());
+        Assert.False(f.Button("Pack")!.IsEffectivelyEnabled);
+        Assert.Empty(f.Services.Jobs.Jobs);
+        f.Click("Cancel");
+        await f.Complete(operation);
+    }
+
+    [AvaloniaFact]
     public async Task Alt_F5_keeps_the_format_and_path_when_the_dropdown_is_dismissed()
     {
         using var f = await Fixture.Open();
@@ -400,7 +421,8 @@ public sealed partial class ArchiveCreationWorkflowTests
     {
         public ArchiveWriteFormat Format => format;
         internal ArchivePlan? Plan; internal char[]? Buffer; internal bool SecretMatched;
-        public ArchiveJobAvailability Availability(ArchivePlan plan) => ArchiveJobAvailability.Ready;
+        internal ArchiveJobAvailability SubmissionAvailability { get; set; } = ArchiveJobAvailability.Ready;
+        public ArchiveJobAvailability Availability(ArchivePlan plan) => plan.Changes.Count == 0 ? ArchiveJobAvailability.Ready : SubmissionAvailability;
         public void Execute(ArchiveJobExecution execution)
         {
             Plan = execution.Plan;

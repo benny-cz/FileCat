@@ -389,8 +389,11 @@ public sealed partial class MainViewModel
                 return;
             }
             var plan = new ArchivePlan(choice.Path, null, changes, Profile: choice.Profile);
-            if (!Services.Jobs.ArchiveAvailability(plan).Available)
-            { dialog.ShowProblem("Writing this format is unavailable here. Choose another format or location."); continue; }
+            if (Services.Jobs.ArchiveAvailability(plan) is { Available: false } refused)
+            {
+                dialog.ShowProblem(refused.Reason ?? "Writing this format is unavailable here. Choose another format or location.");
+                continue;
+            }
             ArchiveJobPassword? password = null;
             try
             {

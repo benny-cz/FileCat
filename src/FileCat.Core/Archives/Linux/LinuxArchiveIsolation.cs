@@ -12,6 +12,7 @@ internal static unsafe partial class LinuxArchiveIsolation
 {
     internal const string LauncherArgument = "--archive-linux-launch", WorkerArgument = "--archive-linux-worker";
     internal const long ReadableAssetMaximum = 256L << 20;
+    private const int MinimumLandlockAbi = 8;
     internal readonly record struct Startup(Guid Nonce, int Parent, int CpuSeconds, int CancellationDescriptor);
     [StructLayout(LayoutKind.Sequential)]
     private struct RLimit { internal ulong Current, Maximum; }
@@ -151,6 +152,17 @@ internal static unsafe partial class LinuxArchiveIsolation
         catch (Exception ex) when (ex is IOException or ArgumentException or PlatformNotSupportedException or UnauthorizedAccessException) { return ex.Message; }
     });
 
+    internal static string? RuntimeProblem() => RuntimeProblem(LinuxArchiveCgroup.DelegationProblem(), LandlockAbi());
+
+    internal static string? RuntimeProblem(string? delegationProblem, long landlockAbi)
+    {
+        if (landlockAbi >= MinimumLandlockAbi) return delegationProblem;
+
+        string detail = landlockAbi > 0 ? $"This kernel provides ABI {landlockAbi}." : "Landlock is unavailable.";
+        string landlockProblem = $"Archive writing requires Landlock ABI {MinimumLandlockAbi} or later. {detail}";
+        return delegationProblem is null ? landlockProblem : $"{delegationProblem} {landlockProblem}";
+    }
+
     /// <summary>Whether <paramref name="root"/> (the bundle's real folder) lies in the AppImage mount this process runs from.</summary>
     internal static bool InAppImage(string root)
     {
@@ -245,10 +257,12 @@ internal static unsafe partial class LinuxArchiveIsolation
         }
     }
 
+    private static long LandlockAbi() => LinuxArchiveNative.Syscall(444, 0, 0, 1 /* VERSION */, 0, 0, 0);
+
     private static void ApplyReadPolicy(IReadOnlyList<(string Path, bool Directory)> paths)
     {
-        long abi = LinuxArchiveNative.Syscall(444, 0, 0, 1 /* VERSION */, 0, 0, 0);
-        if (abi < 8) throw LinuxArchiveNative.Unavailable("This archive route requires Landlock ABI 8 all-thread enforcement.");
+        if (LandlockAbi() < MinimumLandlockAbi)
+            throw LinuxArchiveNative.Unavailable($"This archive route requires Landlock ABI {MinimumLandlockAbi} all-thread enforcement.");
         var attributes = new Ruleset { FileSystem = 0xffff, Network = 3, Scoped = 3 };
         long fd = LinuxArchiveNative.Syscall(444, (nint)(&attributes), sizeof(Ruleset), 0, 0, 0, 0);
         if (fd < 0) throw LinuxArchiveNative.Unavailable("The archive filesystem policy could not be created.");
