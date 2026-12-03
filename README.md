@@ -13,8 +13,9 @@ labelled previews. Read the release notes and check the asset hashes on the
 
 **Start here:** [**Download FileCat**](docs/DOWNLOAD.md) · [Build from source](#try-a-local-build) · [Recovery](#recover-deleted-files) · [Safety](#work-with-visible-outcomes) · [Screenshots](#make-it-yours) · [Capabilities](docs/CAPABILITIES.md) · [Code signing policy](docs/DOWNLOAD.md#code-signing-policy) · [Privacy](docs/PRIVACY.md)
 
-On Debian 13 (amd64), [add the signed FileCat APT repository](docs/DOWNLOAD.md#install-with-apt-debian-13-amd64),
-then run `sudo apt update` and `sudo apt install filecat`.
+On Debian 13, Ubuntu 24.04 or 26.04 LTS, and Linux Mint 22.x (amd64),
+[add the signed FileCat APT repository](docs/DOWNLOAD.md#install-with-apt), then run
+`sudo apt update` and `sudo apt install filecat`.
 
 [![FileCat on Windows: Architecture.md selected in Projects, Documents marked as target, four panels with three tabs each](docs/screenshots/windows/WorkspaceSelected-20261030.png)](docs/screenshots/windows/WorkspaceSelected-20261030.png)
 
