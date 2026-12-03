@@ -1,19 +1,51 @@
 # Download FileCat
 
-**FileCat 1.0.0** is the first stable release, for Windows 11 x64. Its packages for Windows 11 ARM64, Ubuntu 24.04/26.04 x64 and macOS 26 or later on Apple silicon are labelled previews, built from the same source. The Windows packages are signed; see the [code signing policy](#code-signing-policy).
+**FileCat 1.0.0** is the first stable release, for Windows 11 x64. Its packages for Windows 11 ARM64, Debian 13 amd64, Ubuntu 24.04/26.04 x64 and macOS 26 or later on Apple silicon are labelled previews, built from the same source. The Windows packages are signed. See the [code signing policy](#code-signing-policy).
 
 ## Choose your download
 
-Choose your operating system and processor architecture. The links below point to the exact [1.0.0 release](https://github.com/benny-cz/FileCat/releases/tag/v1.0.0).
+Choose your operating system and processor architecture. Direct download links point to the exact [1.0.0 release](https://github.com/benny-cz/FileCat/releases/tag/v1.0.0).
 
 | Your system | Start here | Other package options |
 |---|---|---|
 | Windows 11 · x64 (stable) | [Installer (.exe)](https://github.com/benny-cz/FileCat/releases/download/v1.0.0/FileCat-1.0.0-win-x64-setup.exe) | [Portable ZIP](https://github.com/benny-cz/FileCat/releases/download/v1.0.0/FileCat-1.0.0-win-x64-portable.zip) |
 | Windows 11 · ARM64 (preview) | [Native ARM64 installer (.exe)](https://github.com/benny-cz/FileCat/releases/download/v1.0.0/FileCat-1.0.0-win-arm64-setup.exe) | [Native ARM64 portable ZIP](https://github.com/benny-cz/FileCat/releases/download/v1.0.0/FileCat-1.0.0-win-arm64-portable.zip) |
+| Debian 13 · amd64 · GNOME (preview) | [Signed APT repository](#install-with-apt-debian-13-amd64) | [Debian package (.deb)](https://github.com/benny-cz/FileCat/releases/download/v1.0.0/filecat_1.0.0_amd64.deb) |
 | Ubuntu 24.04/26.04 · x64 · GNOME (preview) | [Debian package (.deb)](https://github.com/benny-cz/FileCat/releases/download/v1.0.0/filecat_1.0.0_amd64.deb) | [AppImage](https://github.com/benny-cz/FileCat/releases/download/v1.0.0/FileCat-1.0.0-x86_64.AppImage) · [Portable tar.gz](https://github.com/benny-cz/FileCat/releases/download/v1.0.0/FileCat-1.0.0-linux-x64.tar.gz) |
 | macOS 26+ · Apple silicon (preview) | [Application ZIP](https://github.com/benny-cz/FileCat/releases/download/v1.0.0/FileCat-1.0.0-osx-arm64.zip) | Ad-hoc signed; not notarized |
 
 Read the release notes on the [release page](https://github.com/benny-cz/FileCat/releases/tag/v1.0.0) before installing, and check each download's SHA-256. GitHub shows it beside each asset, and each platform's manifest (`FileCat-1.0.0-windows-assets.json`, `FileCat-1.0.0-linux-assets.json`, `FileCat-1.0.0-macos-assets.json`) lists the name, size and SHA-256 of every package with the source commit that built it.
+
+### Install with APT (Debian 13 amd64)
+
+The [signed FileCat APT repository](https://benny-cz.github.io/filecat-apt/) serves Debian 13 (trixie) on amd64. The setup uses `curl` and `gpg`. If needed, install them with `sudo apt install curl gpg`.
+
+Download the archive key and display its fingerprint.
+
+```sh
+filecat_apt_key="$(mktemp)"
+curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
+  --output "$filecat_apt_key" \
+  https://benny-cz.github.io/filecat-apt/filecat-archive-keyring.gpg
+gpg --show-keys --with-fingerprint "$filecat_apt_key"
+```
+
+Check that the fingerprint is `7200 7348 715F BBAC 8247 6A5A 74DC 017E 83E6 0E41`, then continue in the same shell.
+
+```sh
+sudo install -Dm0644 "$filecat_apt_key" /etc/apt/keyrings/filecat-archive-keyring.gpg
+sudo tee /etc/apt/sources.list.d/filecat.sources >/dev/null <<'EOF'
+Types: deb
+URIs: https://benny-cz.github.io/filecat-apt/
+Suites: trixie
+Components: main
+Architectures: amd64
+Signed-By: /etc/apt/keyrings/filecat-archive-keyring.gpg
+EOF
+sudo apt update && sudo apt install filecat
+```
+
+Future FileCat releases from this repository are available through normal APT upgrades.
 
 ### Install with Scoop (Windows x64)
 
@@ -42,7 +74,7 @@ The [bucket documentation](https://github.com/benny-cz/scoop-bucket#readme) cove
 
 **Archive writing:** the new worker routes cover Windows x64/NTFS, Linux x64/ext4 and macOS ARM64/APFS. Windows ARM64 has no qualified new archive-writing route. The framework-dependent Windows ZIPs cannot run the new worker. A portable x64 copy in a folder you own gives the worker read access to its program files on first use, never to its `Data` folder. A mounted AppImage cannot run the worker; use the `.deb` or extract it onto ext4. On macOS, FileCat samples the worker's memory and stops it above its budget; a fast allocation can exceed that budget between samples, so it is not a hard ceiling. See [what works where](CAPABILITIES.md#known-gaps-in-v1-planned-later) for target restrictions.
 
-Windows ARM64 has been built, tested and started on a hosted ARM64 runner; physical ARM64 hardware has not been qualified. Other Linux distributions and desktops are outside the claimed support. See [what works where](CAPABILITIES.md) for platform and location limits.
+Windows ARM64 has been built, tested and started on a hosted ARM64 runner; physical ARM64 hardware has not been qualified. Linux validation covers the distributions and desktops listed above. See [what works where](CAPABILITIES.md) for platform and location limits.
 
 The [release page](https://github.com/benny-cz/FileCat/releases/tag/v1.0.0) also contains the package manifests, software bills of materials (SBOMs), and Linux AppImage runtime source bundle. The [README](../README.md) introduces FileCat and its source-build route.
 
@@ -56,7 +88,7 @@ The [release page](https://github.com/benny-cz/FileCat/releases/tag/v1.0.0) also
 
   Delete them yourself if you want them gone.
 - **Windows ZIPs:** delete the folder. A portable copy keeps its state in `Data/` inside it; a framework-dependent copy keeps it in `%APPDATA%\FileCat` and `%LOCALAPPDATA%\FileCat`, as an installed one does. The AppContainer profile can stay, as above.
-- **Ubuntu:** `sudo apt remove filecat` removes the `.deb` and its AppArmor profile. For the AppImage or the tarball, delete the files. Your settings stay in your home folder (by default `~/.config/FileCat` and `~/.local/share/FileCat`).
+- **Debian and Ubuntu:** `sudo apt remove filecat` removes the `.deb` and its AppArmor profile. For the AppImage or the tarball, delete the files. Your settings stay in your home folder (by default `~/.config/FileCat` and `~/.local/share/FileCat`).
 - **macOS:** move FileCat.app to the Trash. Your settings stay in your account.
 
 ## Code signing policy
@@ -65,7 +97,7 @@ The [release page](https://github.com/benny-cz/FileCat/releases/tag/v1.0.0) also
 
 **How signing runs.** Signing runs in GitHub Actions for a release-candidate tag, in the protected `signing` environment: the maintainer approves each run, administrator bypass is off, and only `main` and `v*` tags can use it. The credentials reach only the signing steps, on a machine that never built the packages. That job checks the unsigned files against the build job's manifest, signs one canary file and checks it against the pinned certificate before it signs the rest, verifies every signature against Windows' roots with revocation, and keeps the signed packages in a private draft release. Nothing is published until the maintainer approves it. A stable release publishes the qualified candidate's signed packages unchanged: its tag builds and signs nothing.
 
-**Other platforms.** The macOS app is ad-hoc signed and not notarized: its signature shows that the bundle is intact but names no publisher. The Linux `.deb`, AppImage and tarball are not signed. Check them by their SHA-256.
+**Other platforms.** The macOS app is ad-hoc signed and not notarized: its signature shows that the bundle is intact but names no publisher. Check unsigned Linux `.deb`, AppImage and tarball downloads against their published SHA-256 hashes. For [APT installations](#install-with-apt-debian-13-amd64), APT verifies FileCat's signed repository metadata and the hashes of the packages it downloads.
 
 SignPath Foundation declined FileCat's application on 2026-10-31 because the project did not yet have enough independent public visibility; the maintainer then chose the SSL.com route above.
 

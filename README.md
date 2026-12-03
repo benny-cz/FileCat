@@ -3,15 +3,18 @@
 **A file manager for everyday work, with serious tools when you need to go deeper.**
 
 FileCat puts local disks, removable storage, archives and remote servers in a multi-panel,
-multi-tab workspace on Windows, Ubuntu and macOS. See the destination before an operation and
+multi-tab workspace on Windows, Debian, Ubuntu and macOS. See the destination before an operation and
 its result afterward; inspect unfamiliar files or recover deleted data when the work goes deeper.
 
 **Release status:** [FileCat 1.0.0](https://github.com/benny-cz/FileCat/releases/tag/v1.0.0) is the
-first stable release, for Windows 11 x64. Its Windows 11 ARM64, Ubuntu and macOS packages are
+first stable release, for Windows 11 x64. Its Windows 11 ARM64, Linux and macOS packages are
 labelled previews. Read the release notes and check the asset hashes on the
 [release page](https://github.com/benny-cz/FileCat/releases/tag/v1.0.0) before installing.
 
 **Start here:** [**Download FileCat**](docs/DOWNLOAD.md) · [Build from source](#try-a-local-build) · [Recovery](#recover-deleted-files) · [Safety](#work-with-visible-outcomes) · [Screenshots](#make-it-yours) · [Capabilities](docs/CAPABILITIES.md) · [Code signing policy](docs/DOWNLOAD.md#code-signing-policy) · [Privacy](docs/PRIVACY.md)
+
+On Debian 13 (amd64), [add the signed FileCat APT repository](docs/DOWNLOAD.md#install-with-apt-debian-13-amd64),
+then run `sudo apt update` and `sudo apt install filecat`.
 
 [![FileCat on Windows: Architecture.md selected in Projects, Documents marked as target, four panels with three tabs each](docs/screenshots/windows/WorkspaceSelected-20261030.png)](docs/screenshots/windows/WorkspaceSelected-20261030.png)
 
@@ -255,10 +258,11 @@ header, and the Terminal showcase. [Original gallery](docs/screenshots/CAPTURE-2
 
 ## Platforms
 
-In 1.0.0, **Windows 11 x64 is the stable tier**. Windows 11 ARM64, Ubuntu 24.04/26.04 x64
-with GNOME, and macOS 26+ on Apple silicon get labelled previews built from the same source.
-The Windows packages are code-signed; the macOS app is ad-hoc signed and not notarized, and
-the Linux packages are unsigned ([code signing policy](docs/DOWNLOAD.md#code-signing-policy)).
+In 1.0.0, **Windows 11 x64 is the stable tier**. Preview builds from the same source cover
+Windows 11 ARM64, GNOME on Debian 13 amd64 and Ubuntu 24.04/26.04 x64, and macOS 26+ on
+Apple silicon. The Windows packages are code-signed. The macOS app uses ad-hoc signing
+without notarization. APT verifies FileCat's signed repository metadata and package hashes
+([code signing policy](docs/DOWNLOAD.md#code-signing-policy)).
 The x64 installer also accepts Windows Server 2016 (build 14393) with Desktop Experience,
 which it does not check. It refuses Windows 10 and Windows Server 2019 and 2022; Windows Server 2025
 passes its build check but has not been tried. The ARM64 installer needs Windows 11.
