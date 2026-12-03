@@ -69,7 +69,7 @@ jobs:
             echo 'The verified snapshot has no changes.'
           else
             git -C "$repo" -c user.name='FileCat release automation' \
-              -c user.email='5889050+benny-cz@users.noreply.github.com' commit -m "Publish FileCat $VERSION for Debian 13 amd64"
+              -c user.email='5889050+benny-cz@users.noreply.github.com' commit -m "Publish FileCat $VERSION APT snapshot"
           fi
           if [[ "$DRY_RUN" == true ]]; then
             git -C "$repo" push --dry-run git@github.com:benny-cz/filecat-apt.git HEAD:main
@@ -79,16 +79,28 @@ jobs:
           fi
       - name: Verify the live HTTPS snapshot
         if: steps.snapshot.outputs.ready == 'true' && !inputs.dry_run
+        env:
+          SUITES: ${{ steps.snapshot.outputs.suites }}
         run: |
-          expected=$(sha256sum "$RUNNER_TEMP/apt-deployment/dists/trixie/InRelease" | cut -d' ' -f1)
+          set -euo pipefail
+          base_url=https://benny-cz.github.io/filecat-apt
+          repo="$RUNNER_TEMP/apt-deployment"
+          read -r -a suites <<< "$SUITES"
+          matches_live() {
+            curl --silent --show-error --fail --proto '=https' --connect-timeout 5 --max-time 10 "$base_url/$1" |
+              cmp -s "$repo/$1" -
+          }
           for attempt in {1..30}; do
-            if curl --silent --show-error --fail --proto '=https' --connect-timeout 5 --max-time 10 \
-                -o "$RUNNER_TEMP/published-InRelease" https://benny-cz.github.io/filecat-apt/dists/trixie/InRelease &&
-                printf '%s  %s\n' "$expected" "$RUNNER_TEMP/published-InRelease" | sha256sum --check --status; then
-              echo 'The signed snapshot is live.'
+            remaining=()
+            for suite in "${suites[@]}"; do
+              if ! matches_live "dists/$suite/InRelease"; then remaining+=("$suite"); fi
+            done
+            if (( ${#remaining[@]} == 0 )) && matches_live index.html; then
+              echo "The signed snapshot is live for $SUITES."
               exit 0
             fi
+            echo "Waiting for Pages to serve current content. Pending suites: ${remaining[*]:-none}."
             sleep 10
           done
-          echo 'Pages did not serve the new InRelease before the verification deadline.' >&2
+          echo 'Pages did not serve the signed snapshot and landing page before the verification deadline.' >&2
           exit 1

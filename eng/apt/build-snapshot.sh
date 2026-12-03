@@ -7,6 +7,9 @@ repo=${1:?pass the filecat-apt checkout}
 tag=${RELEASE_TAG:-}
 fingerprint=72007348715FBBAC82476A5A74DC017E83E60E41
 source_repo=benny-cz/FileCat
+base_url=https://benny-cz.github.io/filecat-apt
+script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+suites=(trixie noble resolute)
 pool="$repo/pool/main/f/filecat"
 public_key="$repo/filecat-archive-keyring.gpg"
 stable_pattern='^v[0-9]+\.[0-9]+\.[0-9]+$'
@@ -58,13 +61,21 @@ fi
 if [[ -e "$pool/$name" ]]; then
     printf '%s  %s\n' "$hash" "$pool/$name" | sha256sum --check
     if [[ "${DRY_RUN:-false}" != true ]]; then
-        if curl --fail --silent --show-error --proto '=https' --retry 2 --max-time 10 \
-            https://benny-cz.github.io/filecat-apt/dists/trixie/InRelease |
-            cmp -s "$repo/dists/trixie/InRelease" -; then
+        live=true
+        for suite in "${suites[@]}"; do
+            if [[ ! -s "$repo/dists/$suite/InRelease" ]] ||
+                ! curl --fail --silent --show-error --proto '=https' --retry 2 --max-time 10 \
+                    "$base_url/dists/$suite/InRelease" | cmp -s "$repo/dists/$suite/InRelease" -; then
+                live=false
+                break
+            fi
+        done
+        if [[ "$live" == true ]] &&
+            sed "s/@VERSION@/$version/g" "$script_dir/index.html" | cmp -s "$repo/index.html" -; then
             echo "$tag is already published with these exact bytes."
             exit 0
         fi
-        echo 'The live Pages snapshot is behind the publication branch. Regenerating the signed indexes.'
+        echo 'The snapshot or landing page needs an update. Regenerating the signed indexes.'
     fi
 fi
 
@@ -99,13 +110,16 @@ else
     "${aptly_stage[@]}" repo add filecat "$pool" "$temp/$name"
 fi
 "${aptly_stage[@]}" snapshot create "filecat-$version" from repo filecat
-"${aptly_stage[@]}" publish snapshot -distribution=trixie -component=main -architectures=amd64 \
-    -origin=FileCat -label=FileCat -acquire-by-hash -skip-contents -skip-signing "filecat-$version"
 generated="$temp/aptly/public"
-release_dir="$generated/dists/trixie"
+for suite in "${suites[@]}"; do
+    "${aptly_stage[@]}" publish snapshot -distribution="$suite" -component=main -architectures=amd64 \
+        -origin=FileCat -label=FileCat -acquire-by-hash -skip-contents -skip-signing "filecat-$version"
+    release_dir="$generated/dists/$suite"
+    grep -Fx "Codename: $suite" "$release_dir/Release"
+    grep -Fx 'Acquire-By-Hash: yes' "$release_dir/Release"
+    grep -Fx "SHA256: $hash" "$release_dir/main/binary-amd64/Packages"
+done
 printf '%s  %s\n' "$hash" "$generated/pool/main/f/filecat/$name" | sha256sum --check
-grep -Fx 'Acquire-By-Hash: yes' "$release_dir/Release"
-grep -Fx "SHA256: $hash" "$release_dir/main/binary-amd64/Packages"
 
 printf '%s\n' "${APT_ARCHIVE_PRIVATE_KEY:?Missing archive signing key}" | gpg --batch --import
 unset APT_ARCHIVE_PRIVATE_KEY
@@ -113,12 +127,18 @@ sign() {
     printf '%s\n' "${APT_ARCHIVE_PASSPHRASE:?Missing archive key passphrase}" |
         gpg --batch --pinentry-mode loopback --passphrase-fd 0 --local-user "$fingerprint" --digest-algo SHA256 "$@"
 }
-sign --clearsign --output "$release_dir/InRelease" "$release_dir/Release"
-sign --armor --detach-sign --output "$release_dir/Release.gpg" "$release_dir/Release"
+for suite in "${suites[@]}"; do
+    release_dir="$generated/dists/$suite"
+    sign --clearsign --output "$release_dir/InRelease" "$release_dir/Release"
+    sign --armor --detach-sign --output "$release_dir/Release.gpg" "$release_dir/Release"
+done
 unset APT_ARCHIVE_PASSPHRASE
-gpgv --status-fd 1 --keyring "$public_key" "$release_dir/InRelease" |
-    grep -F "[GNUPG:] VALIDSIG $fingerprint "
-gpgv --keyring "$public_key" "$release_dir/Release.gpg" "$release_dir/Release"
+for suite in "${suites[@]}"; do
+    release_dir="$generated/dists/$suite"
+    gpgv --status-fd 1 --keyring "$public_key" "$release_dir/InRelease" |
+        grep -F "[GNUPG:] VALIDSIG $fingerprint "
+    gpgv --keyring "$public_key" "$release_dir/Release.gpg" "$release_dir/Release"
+done
 
 # Keep old by-hash indexes and pool files available to clients during the Pages CDN switch.
 # Aptly can hard-link pool files it imported from the checkout.
@@ -126,6 +146,5 @@ cp -aL -- "$generated/dists/." "$repo/dists/"
 if [[ ! -e "$pool/$name" ]]; then
     install -m 0644 "$generated/pool/main/f/filecat/$name" "$pool/$name"
 fi
-sed -Ei "s/(FileCat )[0-9]+[.][0-9]+[.][0-9]+( for Debian 13)/\1$version\2/" "$repo/index.html"
-grep -F "FileCat $version for Debian 13" "$repo/index.html"
-printf 'ready=true\nversion=%s\n' "$version" >>"${GITHUB_OUTPUT:?Missing workflow output file}"
+sed "s/@VERSION@/$version/g" "$script_dir/index.html" >"$repo/index.html"
+printf 'ready=true\nversion=%s\nsuites=%s\n' "$version" "${suites[*]}" >>"${GITHUB_OUTPUT:?Missing workflow output file}"
