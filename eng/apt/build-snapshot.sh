@@ -58,8 +58,13 @@ fi
 if [[ -e "$pool/$name" ]]; then
     printf '%s  %s\n' "$hash" "$pool/$name" | sha256sum --check
     if [[ "${DRY_RUN:-false}" != true ]]; then
-        echo "$tag is already published with these exact bytes."
-        exit 0
+        if curl --fail --silent --show-error --proto '=https' --retry 2 --max-time 10 \
+            https://benny-cz.github.io/filecat-apt/dists/trixie/InRelease |
+            cmp -s "$repo/dists/trixie/InRelease" -; then
+            echo "$tag is already published with these exact bytes."
+            exit 0
+        fi
+        echo 'The live Pages snapshot is behind the publication branch. Regenerating the signed indexes.'
     fi
 fi
 
@@ -116,7 +121,11 @@ gpgv --status-fd 1 --keyring "$public_key" "$release_dir/InRelease" |
 gpgv --keyring "$public_key" "$release_dir/Release.gpg" "$release_dir/Release"
 
 # Keep old by-hash indexes and pool files available to clients during the Pages CDN switch.
-cp -aL -- "$generated/." "$repo/"
+# Aptly can hard-link pool files it imported from the checkout.
+cp -aL -- "$generated/dists/." "$repo/dists/"
+if [[ ! -e "$pool/$name" ]]; then
+    install -m 0644 "$generated/pool/main/f/filecat/$name" "$pool/$name"
+fi
 sed -Ei "s/(FileCat )[0-9]+[.][0-9]+[.][0-9]+( for Debian 13)/\1$version\2/" "$repo/index.html"
 grep -F "FileCat $version for Debian 13" "$repo/index.html"
 printf 'ready=true\nversion=%s\n' "$version" >>"${GITHUB_OUTPUT:?Missing workflow output file}"
