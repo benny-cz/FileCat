@@ -367,7 +367,7 @@ public static class AnalysisClassification
         void Add(string family, string extensions) { foreach (string e in extensions.Split(' ')) d.Add(e, family); }
         Add("text", "txt md log csv tsv rst"); Add("code", "cs fs vb cpp c h hpp py js ts tsx jsx java go rs rb sh ps1 json xml yaml yml toml css html sql");
         Add("image", "png jpg jpeg gif webp bmp tiff tif heic avif svg ico"); Add("audio", "mp3 wav flac ogg m4a aac opus");
-        Add("video", "mp4 mkv mov avi webm m4v"); Add("archive", "zip 7z rar tar gz bz2 xz zst iso dmg");
+        Add("video", "mp4 mkv mov avi webm m4v"); Add("archive", "zip 7z rar tar gz bz2 xz zst iso dmg cab");
         Add("executable", "exe dll msi msix appx deb rpm pkg appimage"); Add("document", "pdf doc docx xls xlsx ppt pptx odt ods odp rtf epub");
         return d;
     }

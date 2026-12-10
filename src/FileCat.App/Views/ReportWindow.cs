@@ -14,6 +14,7 @@ using FileCat.App.Services;
 using FileCat.Core.Content;
 using FileCat.Core.FileSystem;
 using FileCat.Core.HiddenData;
+using FileCat.Core.Jobs;
 using FileCat.Core.Records;
 using FileCat.Core.Resources;
 
@@ -31,6 +32,7 @@ public sealed partial class ReportWindow : Window
         new FileCat.App.Controls.DescendantFocusWindowAutomationPeer(this);
 
     private Func<CancellationToken, Task<string>>? _produce;
+    private readonly JobManager? _mutationJobs;
     private Func<CancellationToken, Task<SupplementaryValueReport>>? _produceSupplementary;
     private SupplementaryValueReport? _supplementaryReport;
     private readonly string _subject;
@@ -81,9 +83,11 @@ public sealed partial class ReportWindow : Window
     /// <param name="title">What the report is ("File-system record").</param>
     /// <param name="subject">What it is about (a path), shown in the window's title and status line.</param>
     /// <param name="produce">Writes the report; run off the UI thread, again on Refresh.</param>
-    public ReportWindow(string title, string subject, Func<CancellationToken, Task<string>> produce)
+    public ReportWindow(string title, string subject, Func<CancellationToken, Task<string>> produce,
+        JobManager? mutationJobs = null)
     {
         _produce = produce;
+        _mutationJobs = mutationJobs;
         _subject = subject;
         string name = Path.GetFileName(subject.TrimEnd('\\', '/'));
         Title = $"{(name.Length > 0 ? name : subject)} · {title} — FileCat";
@@ -107,7 +111,9 @@ public sealed partial class ReportWindow : Window
         _copyVisible.Click += async (_, _) => await CopyTextAsync(displayed: false, explicitVisible: true);
         displayed.Click += async (_, _) => await CopyTextAsync(displayed: true, explicitVisible: true);
         var save = _save;
-        ToolTip.SetTip(save, "Save the report as a text file");
+        ToolTip.SetTip(save, OperatingSystem.IsLinux()
+            ? "Save the report as a new text file on a local ext4 directory"
+            : "Save the report as a text file");
         var toolbar = new WrapPanel { Margin = new Thickness(8, 4), ItemSpacing = 8, LineSpacing = 4 };
         foreach (var part in new Control[] { _refresh, _search, _matchCase, _wrap, copy, _copyVisible, displayed, save }) toolbar.Children.Add(part);
         var lineActions = new WrapPanel { ItemSpacing = 8, LineSpacing = 4 };
@@ -231,9 +237,10 @@ public sealed partial class ReportWindow : Window
     /// <summary>The reading in progress, if any (tests wait for it).</summary>
     internal Task? Reading { get; private set; }
 
-    internal static ReportWindow ForSupplementaryValue(string subject, Func<CancellationToken, Task<SupplementaryValueReport>> produce)
+    internal static ReportWindow ForSupplementaryValue(string subject,
+        Func<CancellationToken, Task<SupplementaryValueReport>> produce, JobManager? mutationJobs = null)
     {
-        var window = new ReportWindow("Supplementary value report", subject, _ => Task.FromResult(string.Empty))
+        var window = new ReportWindow("Supplementary value report", subject, _ => Task.FromResult(string.Empty), mutationJobs)
         { _produceSupplementary = produce };
         window._save.Content = "Save as new file…";
         window.SetSupplementaryOutputActions();
@@ -657,11 +664,16 @@ public sealed partial class ReportWindow : Window
                 FileTypeChoices = [new FilePickerFileType("Text") { Patterns = ["*.txt"] }],
             });
             if (ct.IsCancellationRequested || !ReferenceEquals(_reader, capturedReader) || picked?.TryGetLocalPath() is not { } target) return;
+            using var owner = _mutationJobs?.BeginDirectMutation();
+            owner?.Verify();
             string? verificationWarning = null;
-            // General report replacement shares the Windows destination guard. The selected-value
-            // route below keeps its separate source-provenance refusal and CreateNew rule.
+            // Windows retains its destination guard. Linux claims a new name only after writing
+            // an unnamed stage in a held local directory, so an existing path is never truncated.
             if (supplementary is null && OperatingSystem.IsWindows())
                 verificationWarning = await Task.Run(() => FileCat.Platform.Windows.WindowsMetadataReportOutput.Save(target, capturedText, () => startedOutput = target, ct), ct);
+            else if (OperatingSystem.IsLinux())
+                await Task.Run(() => LinuxReviewedTextOutput.SaveNew(target, supplementary?.Text ?? capturedText,
+                    () => owner?.Verify(), () => startedOutput = target, ct), ct);
             else if (_detailsReader is null && supplementary is null)
                 await File.WriteAllTextAsync(target, capturedText, new UTF8Encoding(true), ct);
             else await Task.Run(async () =>
@@ -671,6 +683,7 @@ public sealed partial class ReportWindow : Window
                     OperatingSystem.IsWindows() && !StoragePaths.IsOrdinaryLocalPath(target) || PathUtil.IsOnNetwork(target)))
                     throw new IOException("Choose a new local file to save this report.");
                 ct.ThrowIfCancellationRequested();
+                owner?.Verify();
                 await using var output = new FileStream(target, supplementary is null ? FileMode.Create : FileMode.CreateNew,
                     FileAccess.Write, FileShare.None, 1, FileOptions.Asynchronous);
                 startedOutput = target;
@@ -681,18 +694,23 @@ public sealed partial class ReportWindow : Window
                     await output.WriteAsync(contents.AsMemory(offset, Math.Min(chunkSize, contents.Length - offset)), ct);
                 await output.FlushAsync(ct);
             }, ct);
+            owner?.Verify();
             if (!ct.IsCancellationRequested) _status.Text = verificationWarning ?? $"Saved as {target}.";
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
             if (startedOutput is not null && !_closing.IsCancellationRequested)
-                _status.Text = $"Save canceled after opening {startedOutput} for writing. The file may be incomplete.";
+                _status.Text = OperatingSystem.IsLinux()
+                    ? $"The report may have been published before cancellation. Inspect the selected folder for {startedOutput}."
+                    : $"Save canceled after opening {startedOutput} for writing. The file may be incomplete.";
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or System.ComponentModel.Win32Exception)
         {
             if (!_closing.IsCancellationRequested)
                 _status.Text = startedOutput is null ? $"It could not be saved: {ex.Message}"
-                    : $"The report at {startedOutput} may be incomplete. {ex.Message}";
+                    : OperatingSystem.IsLinux()
+                        ? $"The report may have been published; inspect the selected folder for {startedOutput}. {ex.Message}"
+                        : $"The report at {startedOutput} may be incomplete. {ex.Message}";
         }
         finally { if (ReferenceEquals(_saving, cts)) _saving = null; }
     }

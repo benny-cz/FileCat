@@ -3,21 +3,19 @@
 **A file manager for everyday work, with serious tools when you need to go deeper.**
 
 FileCat puts local disks, removable storage, archives and remote servers in a multi-panel,
-multi-tab workspace on Windows, Ubuntu and macOS. See the destination before an operation and
+multi-tab workspace on Windows, Debian, Ubuntu, Linux Mint and macOS. See the destination before an operation and
 its result afterward; inspect unfamiliar files or recover deleted data when the work goes deeper.
 
-**Release status:** [FileCat 1.0.0](https://github.com/benny-cz/FileCat/releases/tag/v1.0.0) is the
-first stable release, for Windows 11 x64. Its Windows 11 ARM64, Ubuntu and macOS packages are
-labelled previews. Read the release notes and check the asset hashes on the
-[release page](https://github.com/benny-cz/FileCat/releases/tag/v1.0.0) before installing.
+**Releases:** [filecat.eu/releases](https://www.filecat.eu/releases/) lists what is public, with notes and
+file hashes. For 1.1.0, Windows 11 x64 is the stable tier and Windows 10 version 1607 or later on x64 is
+supported; Windows 11 ARM64, Linux and macOS are previews. **filecat-tui** is FileCat in a terminal.
 
-**Start here:** [**Download FileCat**](docs/DOWNLOAD.md) · [Build from source](#try-a-local-build) · [Recovery](#recover-deleted-files) · [Safety](#work-with-visible-outcomes) · [Screenshots](#make-it-yours) · [Capabilities](docs/CAPABILITIES.md) · [Code signing policy](docs/DOWNLOAD.md#code-signing-policy) · [Privacy](docs/PRIVACY.md)
+**Start here:** [Releases](https://www.filecat.eu/releases/) · [Build from source](#try-a-local-build) · [In a terminal](#filecat-in-a-terminal) · [Capabilities](docs/CAPABILITIES.md)
 
 [![FileCat on Windows: Architecture.md selected in Projects, Documents marked as target, four panels with three tabs each](docs/screenshots/windows/WorkspaceSelected-20261030.png)](docs/screenshots/windows/WorkspaceSelected-20261030.png)
 
-*Architecture.md is selected in Projects, with Documents marked as the target. Four panels and
-twelve tabs stay in view. This is a [development-source render](docs/screenshots/CAPTURE-2026-10-30.md)
-on Windows, not an installed-package test.*
+*FileCat on Windows, with four panels and twelve tabs. This [screenshot](docs/screenshots/CAPTURE-2026-10-30.md)
+was rendered from development source.*
 
 ## Why FileCat
 
@@ -28,6 +26,7 @@ on Windows, not an installed-package test.*
 | [Rescue deleted files](#recover-deleted-files) | Read-only NTFS, FAT and exFAT scans of disks or images, lost-partition search, evidence-based recovery states and partial-byte reporting. |
 | [Understand a file before acting](#look-inside-files-not-just-at-their-names) | Built-in text, hex, picture, page and structured-info viewers; checksums and signatures; streams, attributes and file-system details. |
 | [Work outside a local folder](#go-beyond-a-local-directory) | Archives, SMB, SFTP, FTPS, FTP, and Windows phones/cameras, with each location's supported actions explained in the UI. |
+| [Work over SSH or without a desktop](#filecat-in-a-terminal) | filecat-tui: two panels in a terminal, with the same reviews, jobs, archives and servers as the desktop app. |
 
 ## Inspect a program without running it
 
@@ -186,9 +185,9 @@ make every parser a full sandbox.
 
 ### Go beyond a local directory
 
-- Browse nested **ZIP, 7z, RAR 1.5–7, TAR/compressed TAR, single compressed files and ISO/UDF**
+- Browse nested **ZIP, CAB, 7z, RAR 1.5–7, TAR/compressed TAR, single compressed files and ISO/UDF**
   images. Damaged members are reported. On Windows x64 (NTFS), Linux x64 (ext4) and macOS (APFS),
-  create and change TAR (plain, gzip, bzip2 and Zstandard), 7z, RAR5 and ZIP archives and single
+  create and change TAR (plain, gzip, bzip2 and Zstandard), 7z, RAR5, ZIP and CAB archives and single
   `.gz`, `.bz2` and `.zst` files: a confined worker rebuilds the archive beside the original and
   checks it before replacing it. An archive FileCat cannot write back exactly stays read-only and
   says why. So does one in a place FileCat cannot write safely (such as a cloud-synced folder, or
@@ -215,13 +214,68 @@ make every parser a full sandbox.
 - **Create links where supported.** Make symbolic or hard links, or Windows junctions, after
   FileCat checks the target and file system.
 
+## FileCat in a terminal
+
+**filecat-tui** is FileCat for terminals: two keyboard-driven panels on the same engine as the
+desktop app, sharing its settings, workspaces and job journals. It runs in Windows Terminal or
+another console with virtual-terminal support, and in Linux and macOS terminals, also over SSH and
+inside tmux, with no graphical session. Get it from the
+[download page](docs/DOWNLOAD.md#the-terminal-ui-filecat-tui): console ZIPs for Windows x64 and
+ARM64, a `.deb` and a server tarball for Linux, and an archive for macOS. It refuses to start as
+administrator or root. F1 or `?` opens a searchable Help; on Linux and macOS, a manual page
+describes the options.
+
+[![filecat-tui with two panels: Projects active with two files marked and the cursor on release-notes.md, Backup as the target, and the F-key bar below](docs/screenshots/terminal/filecat-tui-panels.png)](docs/screenshots/terminal/filecat-tui-panels.png)
+
+*Projects is active with two files marked; Backup is the target. Names take the terminal's own
+colors and `LS_COLORS`. A [capture](docs/screenshots/CAPTURE-2026-12-10-TUI.md) of the 1.1.0 source
+in a 120 × 32 terminal on Ubuntu 24.04 under WSL, over synthetic files.*
+
+- **Panels:** tabs, history, sorting, marks with their total size, a filter, type-ahead jump,
+  full, long and brief listings (Alt+T), hidden items (Alt+.), a hotlist of bookmarked folders and
+  `~` for your home folder. The mouse focuses, marks and scrolls, and its Back and Forward buttons
+  move through a panel's history where the terminal reports them (Windows Terminal does not); it
+  never approves a review.
+- **Reviewed file work:** copy (F5), move (F6), rename (F2), new folder (F7), Trash (F8) and
+  permanent deletion (Shift+F8, confirmed by typing `delete`). A review shows where everything goes
+  before anything starts; each job then appears in Operations (F12) with its journal, and Undo
+  (Ctrl+Z) where supported. A held or repeated key never approves a review.
+- **Find, compare and synchronize:** Find, compare directories, one-way Synchronize (Update or
+  Mirror), checksums and checksum-manifest checks, Bulk Rename and working sets.
+- **Look inside:** F3 shows text or hex with less's keys (`/` and `?` search, `:` go to, follow)
+  and file facts for programs (PE, ELF, Mach-O), APKs, media, images and HTML. F4 hands a file to
+  `$VISUAL` or `$EDITOR`, and Ctrl+O opens your shell in the folder.
+- **Archives and servers:** browse, view, extract and search archives, and change them through the
+  same confined worker as the desktop app. SFTP (also with SSH agent sign-in), FTPS and FTP; a new
+  host key or certificate is trusted only when you type `trust`.
+- **More tools:** Disk usage in the manner of ncdu, Properties and permissions, deleted-file
+  recovery from disk images (NTFS, FAT, exFAT), and on Windows the Registry and phones and cameras
+  (MTP).
+- **Looks and keys:** your terminal's own colors by default and the desktop's themes in a truecolor
+  terminal, `NO_COLOR` and ASCII glyphs; optional vi keys and your own key bindings. The Actions
+  menu (C) lists commands with their keys and filters as you type.
+
+| The copy review (F5) | Disk usage (D) |
+|---|---|
+| [![filecat-tui's copy review: two items from Projects into the literal destination Backup, the mapping of build.log, and Enter/F8 Start, F9 Queue and Esc Cancel](docs/screenshots/terminal/filecat-tui-copy-review.png)](docs/screenshots/terminal/filecat-tui-copy-review.png) | [![filecat-tui's Disk usage of Projects: sizes, shares, item counts, modification dates and bars for each entry, photos-2026 first at 35 percent](docs/screenshots/terminal/filecat-tui-disk-usage.png)](docs/screenshots/terminal/filecat-tui-disk-usage.png) |
+
+| The viewer (F3) | Help (F1) |
+|---|---|
+| [![filecat-tui's read-only text view of release-notes.md with line numbers and the viewer's keys](docs/screenshots/terminal/filecat-tui-viewer.png)](docs/screenshots/terminal/filecat-tui-viewer.png) | [![filecat-tui's Help, the key atlas: a cat drawn in text and the panel keys with what each does](docs/screenshots/terminal/filecat-tui-help.png)](docs/screenshots/terminal/filecat-tui-help.png) |
+
+Pictures, PDF pages and web pages are drawn only by the desktop app, as are the thumbnail grid and
+more than two panels; filecat-tui has no update check.
+
 ## Make it yours
 
 Choose **View → Theme…** to preview a theme on FileCat itself. Press Enter to keep it or Esc to return.
 Animated effects can be turned off, and system high contrast takes priority.
 
-Here are an everyday look, an expressive choice, DOS Commander and the dark macOS view. Select
-any image for its full-size version. The remaining themes and Ubuntu view follow below.
+**Terminal** uses the Lean ANSI palette with charcoal panels, muted blue for directory
+names and the prompt, a gray reverse-video file cursor, and an F1–F12 command strip.
+Select any image for its full-size version.
+
+[![FileCat Terminal theme on Windows with four charcoal panes, blue directory names, and a gray file cursor](docs/screenshots/windows/Terminal.png)](docs/screenshots/windows/Terminal.png)
 
 | Windows · Classic | Windows · Psychedelic |
 |---|---|
@@ -244,20 +298,24 @@ above. Classic, Psychedelic, DOS Commander and macOS Classic Dark are shown imme
 |---|---|
 | [![FileCat High Contrast theme on Windows, four panels with three tabs each](docs/screenshots/windows/HighContrast.png)](docs/screenshots/windows/HighContrast.png) | [![FileCat Classic Dark theme on Ubuntu, four panels with three tabs each](docs/screenshots/ubuntu/ClassicDark.png)](docs/screenshots/ubuntu/ClassicDark.png) |
 
-These are real MainWindow renders from development source on their named operating systems.
-The [gallery capture record](docs/screenshots/CAPTURE-2026-10-29.md) documents the original set;
-the [updated Steampunk capture](docs/screenshots/CAPTURE-2026-11-02-STEAMPUNK.md) shows its
-connected-glass header. They do not establish installed-package or native-interaction acceptance.
+These off-screen captures show FileCat's MainWindow rendered from development source on the
+named operating systems. The capture records document the original gallery, the updated Steampunk
+header, and the Terminal showcase. [Original gallery](docs/screenshots/CAPTURE-2026-10-29.md) ·
+[Steampunk capture](docs/screenshots/CAPTURE-2026-11-02-STEAMPUNK.md) ·
+[Terminal capture](docs/screenshots/CAPTURE-2026-11-30-TERMINAL.md)
 
 ## Platforms
 
-In 1.0.0, **Windows 11 x64 is the stable tier**. Windows 11 ARM64, Ubuntu 24.04/26.04 x64
-with GNOME, and macOS 26+ on Apple silicon get labelled previews built from the same source.
-The Windows packages are code-signed; the macOS app is ad-hoc signed and not notarized, and
-the Linux packages are unsigned ([code signing policy](docs/DOWNLOAD.md#code-signing-policy)).
-The x64 installer also accepts Windows Server 2016 (build 14393) with Desktop Experience,
-which it does not check. It refuses Windows 10 and Windows Server 2019 and 2022; Windows Server 2025
-passes its build check but has not been tried. The ARM64 installer needs Windows 11.
+In 1.1.0, **Windows 11 x64 is the stable tier**, and Windows 10 version 1607 or later on x64 is
+supported. Preview builds from the same source cover Windows 11 ARM64, GNOME on Debian 13 amd64,
+Ubuntu 24.04/26.04 x64 and Linux Mint 22.x, and macOS 26+ on Apple silicon. The terminal UI,
+filecat-tui, ships for the same systems. The Windows packages are code-signed. The macOS app uses
+ad-hoc signing without notarization
+([code signing policy](docs/DOWNLOAD.md#code-signing-policy)).
+The x64 installer accepts Windows 10 version 1607 or later, and Windows Server 2016 or later with
+Desktop Experience, which it does not check. Windows 10 22H2 and Windows Server 2016 were each tried
+in a virtual machine; Windows Server 2019, 2022 and 2025 have not been tried. The 1.0.0 x64 installer
+refused Windows 10. The ARM64 installer needs Windows 11.
 Windows provides MTP, Registry and native Shell actions. The Unix builds use their own trash,
 permission, keyring and device-authorization paths. See [what works where](docs/CAPABILITIES.md)
 for differences by platform and location.
@@ -270,8 +328,9 @@ with **C# · .NET 10 · Avalonia 12** and is **MIT-licensed**.
 AI helps build FileCat and helps question it. Security reviews probe trust boundaries; QA tests
 exercise failures and interruptions; UX/UI reviews challenge awkward paths and unclear results.
 Findings are checked with automated tests and native platform runs. People decide what ships;
-the [release dashboard](docs/release/1.0.0/FILECAT_1_0_RELEASE_EXECUTION_REPORT.md) records the
-remaining qualification gates.
+the [1.1.0 release plan](docs/release/1.1.0/FILECAT_1_1_RELEASE_PLAN.md) records how this release is
+qualified, and the [1.0.0 release dashboard](docs/release/1.0.0/FILECAT_1_0_RELEASE_EXECUTION_REPORT.md)
+the first release's gates.
 
 Contributors can run the full solution suite from the repository root:
 

@@ -55,6 +55,7 @@ public sealed class ListingModel : IDisposable
     private EntryStore _store = new();
     private int[] _visible = [];
     private DiskView? _diskView;
+    private readonly List<Task> _retirements = [];
     private int[] _positions = [];
     private MarkSet _marks = new();
     private MarkStats? _statsCache;
@@ -64,6 +65,7 @@ public sealed class ListingModel : IDisposable
     private StagedNavigation? _stagedNavigation;
     /// <summary>A refresh was asked for while one was under way: it runs when that one has finished.</summary>
     private bool _refreshAgain;
+    private bool _refreshQueued;
     /// <summary>The pipeline that began as a refresh and has not finished yet (it becomes the main one when it swaps in).</summary>
     private Pipeline? _refreshing;
     private int _generation;
@@ -96,6 +98,7 @@ public sealed class ListingModel : IDisposable
     /// <summary>Entries are still arriving (a load, or a refresh after it replaced the rows) and names may not be found yet.</summary>
     private bool _awaitingEntries;
     private readonly List<string> _issues = [];
+    private readonly List<string> _notes = [];
     private bool _disposed;
 
     public ListingModel(ProviderRegistry providers, DeviceIoScheduler io, IUiDispatcher ui,
@@ -125,6 +128,7 @@ public sealed class ListingModel : IDisposable
     /// <summary>Why the location could not be listed (<see cref="Error"/> says it in words), or null.</summary>
     public Exception? LoadError { get; private set; }
     public IReadOnlyList<string> Issues => _issues;
+    public IReadOnlyList<string> Notes => _notes;
     public HiddenData.HiddenInventory? SupplementaryInventory { get; private set; }
     public bool IncludeSupplementaryEaValues { get; private set; }
 
@@ -188,10 +192,19 @@ public sealed class ListingModel : IDisposable
     public int TotalCount => Math.Max(0, _appliedCount - (HasParentRow ? 1 : 0));
     public DateTime? CompletedAtUtc { get; private set; }
     public TimeSpan LastLoadDuration { get; private set; }
-    public bool IsRefreshing => _pendingRefresh is not null;
+    // A refresh remains unsettled after its first partial-row swap and while a requested follow-up is queued.
+    public bool IsRefreshing => _refreshing is not null || _refreshQueued;
 
     /// <summary>Closed with its tab: nothing may read it any more.</summary>
     public bool IsDisposed => _disposed;
+    /// <summary>Completes after cancelled listing workers close their scratch files.</summary>
+    public Task Retirement => Task.WhenAll(_retirements.ToArray());
+
+    private void TrackRetirement(Task task)
+    {
+        _retirements.RemoveAll(previous => previous.IsCompletedSuccessfully);
+        _retirements.Add(task);
+    }
 
     /// <summary>What the provider says a long load or refresh is doing, or null.</summary>
     public string? LoadingProgress => State == ListingState.Loading || IsRefreshing ? (_pendingRefresh ?? _pipeline)?.Progress : null;
@@ -434,6 +447,18 @@ public sealed class ListingModel : IDisposable
         return true;
     }
 
+    /// <summary>
+    /// Focus the exact result after an asynchronous load. Archive members can share a name; their provider item
+    /// identity (including the occurrence ordinal) must survive navigation from a search result.
+    /// </summary>
+    public void FocusItem(ItemRef item)
+    {
+        if (Location != item.Parent) throw new ArgumentException("The item does not belong to this listing.", nameof(item));
+        _pendingFocusName = null;
+        _pendingFocusKind = null;
+        _pendingIdentityFocus = item;
+    }
+
     /// <summary>A user scroll takes precedence over the pending history viewport.</summary>
     public void CancelVisitViewport()
     {
@@ -509,6 +534,7 @@ public sealed class ListingModel : IDisposable
         _marks = new MarkSet();
         _statsCache = null;
         _issues.Clear();
+        _notes.Clear();
         IsPartial = false;
         LastRefreshError = null;
         _focusStore = HasParentRow ? 0 : -1;
@@ -541,6 +567,7 @@ public sealed class ListingModel : IDisposable
     public void Refresh()
     {
         if (Location is null || Provider is null || _disposed) return;
+        if (_refreshQueued) return; // the queued pass will observe the latest contents
         if (_refreshing is not null)
         {
             // A refresh may already have swapped in partial rows, leaving _pendingRefresh null while its pipeline
@@ -572,24 +599,33 @@ public sealed class ListingModel : IDisposable
     {
         if (!ReferenceEquals(p, _refreshing)) return;
         _refreshing = null;
-        if (!_refreshAgain) return;
+        // Consumers waiting for a settled review saw the completion event while this pass was still active.
+        if (!_refreshAgain)
+        {
+            Raise(ListingChange.State);
+            return;
+        }
         _refreshAgain = false;
+        _refreshQueued = true;
         // Only for the listing it was asked for: a navigation meanwhile loads its own location afresh.
         var current = _pipeline;
         _ui.Post(() =>
         {
-            if (ReferenceEquals(current, _pipeline)) Refresh();
+            if (!ReferenceEquals(current, _pipeline) || !_refreshQueued) return;
+            _refreshQueued = false;
+            Refresh();
         });
     }
 
     public void CancelLoading()
     {
-        if (State != ListingState.Loading && _pendingRefresh is null) return;
+        if (State != ListingState.Loading && !IsRefreshing) return;
         _pipeline?.Cts.Cancel();
         _pendingRefresh?.Retire();
         _pendingRefresh = null;
         _refreshing = null;
         _refreshAgain = false;
+        _refreshQueued = false;
         if (State == ListingState.Loading)
         {
             State = ListingState.Complete;
@@ -643,6 +679,7 @@ public sealed class ListingModel : IDisposable
         // A new load reads the location afresh: nothing is owed to the requests made before it.
         _refreshing = null;
         _refreshAgain = false;
+        _refreshQueued = false;
     }
 
     private ViewSpec CurrentSpec() => new(_sort, _filter, _showHidden, _specVersion, _orderingVersion);
@@ -769,6 +806,7 @@ public sealed class ListingModel : IDisposable
         _statsCache = null;
         _appliedCount = 0;
         _issues.Clear();
+        _notes.Clear();
         IsPartial = false;
         LastRefreshError = null;
         _pendingMarks = marked;
@@ -957,6 +995,7 @@ public sealed class ListingModel : IDisposable
             LastLoadDuration = Stopwatch.GetElapsedTime(p.StartedTimestamp);
             Diagnostics.FileCatEventSource.Log.ListingCompleted(TotalCount, LastLoadDuration.TotalMilliseconds);
             foreach (var issue in p.DrainIssues()) _issues.Add(issue);
+            _notes.AddRange(p.DrainNotes());
             if (r.Error is not null)
             {
                 Error = DescribeError(r.Error);
@@ -1367,6 +1406,173 @@ public sealed class ListingModel : IDisposable
 
     public bool HasMarks => _marks.Count > 0;
 
+    /// <summary>Captures visible and hidden roots together, with the visible subset as a prefix in display order.</summary>
+    public (SelectionSnapshot Roots, int VisibleRoots)? CaptureTransferRoots()
+    {
+        if (_disposed || Provider is null || Location is null) return null;
+        if (!HasMarks)
+        {
+            if (!TryGetFocused(out var item) || item.Kind == EntryKind.Parent) return null;
+            return (new SelectionSnapshot(Provider, Location, _store, [_focusStore]), 1);
+        }
+
+        int[] indices = new int[_marks.Count];
+        int visible = 0;
+        int hidden = indices.Length;
+        if (_marks.Count <= 64)
+        {
+            // Sparse marks may be far apart on an external index. Look up their positions directly.
+            var positions = new int[indices.Length];
+            foreach (int index in _marks.Enumerate())
+            {
+                if (index >= _appliedCount) continue;
+                int position = GetVisibleIndex(index);
+                if (position < 0) indices[--hidden] = index;
+                else
+                {
+                    positions[visible] = position;
+                    indices[visible++] = index;
+                }
+            }
+            Array.Sort(positions, indices, 0, visible);
+        }
+        else
+        {
+            var seen = new MarkSet();
+            foreach (int index in EnumerateVisible())
+                if (_marks.Get(index))
+                {
+                    indices[visible++] = index;
+                    seen.Set(index, true);
+                }
+            foreach (int index in _marks.Enumerate())
+                if (index < _appliedCount && !seen.Get(index)) indices[--hidden] = index;
+        }
+        int hiddenCount = indices.Length - hidden;
+        Array.Reverse(indices, hidden, hiddenCount);
+        Array.Copy(indices, hidden, indices, visible, hiddenCount);
+        int count = visible + hiddenCount;
+        return (new SelectionSnapshot(Provider, Location, _store, count == indices.Length ? indices : indices[..count]), visible);
+    }
+
+    /// <summary>
+    /// The focused item alone as a frozen root, whatever is marked: for a command about one row (a disk usage row's
+    /// removal, I-04). Null when nothing but the parent row is focused.
+    /// </summary>
+    public (SelectionSnapshot Roots, int VisibleRoots)? CaptureFocusedRoot()
+    {
+        if (_disposed || Provider is null || Location is null) return null;
+        if (!TryGetFocused(out var item) || item.Kind == EntryKind.Parent) return null;
+        return (new SelectionSnapshot(Provider, Location, _store, [_focusStore]), 1);
+    }
+
+    /// <summary>A frozen root projection. Its caller owns the selection until it is transferred to a draft.</summary>
+    public sealed class TransferRootCapture : IDisposable
+    {
+        private readonly ListingModel _owner;
+        private readonly EntryStore _store;
+        private readonly int[] _visible;
+        private readonly DiskView? _external;
+        private readonly int _appliedCount;
+        private SelectionSnapshot? _roots;
+
+        internal TransferRootCapture(ListingModel owner, SelectionSnapshot roots, int visibleRoots,
+            Location location, EntryStore store, int[] visible, DiskView? external, int appliedCount,
+            int generation, long markRevision, int appliedView, int focusedStore)
+        {
+            _owner = owner;
+            _roots = roots;
+            VisibleRoots = visibleRoots;
+            Location = location;
+            _store = store;
+            _visible = visible;
+            _external = external;
+            _appliedCount = appliedCount;
+            Generation = generation;
+            MarkRevision = markRevision;
+            AppliedView = appliedView;
+            FocusedStore = focusedStore;
+        }
+
+        public int VisibleRoots { get; }
+        public Location Location { get; }
+        public int Generation { get; }
+        public long MarkRevision { get; }
+        public int AppliedView { get; }
+        public int FocusedStore { get; }
+        public bool IsCurrent => !_owner._disposed && _owner.Location == Location &&
+            _owner._generation == Generation && _owner.MarkRevision == MarkRevision &&
+            _owner.AppliedViewSpecVersion == AppliedView && _owner._appliedCount == _appliedCount &&
+            ReferenceEquals(_owner._store, _store) && ReferenceEquals(_owner._visible, _visible) &&
+            ReferenceEquals(_owner._diskView, _external) &&
+            (FocusedStore < 0 || _owner._focusStore == FocusedStore);
+
+        public SelectionSnapshot TakeRoots() => Interlocked.Exchange(ref _roots, null) ??
+            throw new ObjectDisposedException(nameof(TransferRootCapture));
+
+        public void Dispose() => Interlocked.Exchange(ref _roots, null)?.Release();
+    }
+
+    /// <summary>
+    /// The common sparse selection stays synchronous. Dense marks freeze their bits, store and visible order on the
+    /// owner, then project the ordered roots on a worker. The caller must check IsCurrent on the owner before use.
+    /// </summary>
+    public Task<TransferRootCapture?> CaptureTransferRootsAsync(CancellationToken ct = default)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        ct.ThrowIfCancellationRequested();
+        if (Provider is null || Location is null) return Task.FromResult<TransferRootCapture?>(null);
+        var provider = Provider;
+        var location = Location;
+        var store = _store;
+        var visible = _visible;
+        var external = _diskView;
+        int applied = _appliedCount, generation = _generation, view = AppliedViewSpecVersion;
+        long markRevision = MarkRevision;
+        int focus = _marks.Count == 0 ? _focusStore : -1;
+        if (_marks.Count <= 64)
+        {
+            var selection = CaptureTransferRoots();
+            return Task.FromResult(selection is null ? null : new TransferRootCapture(this, selection.Value.Roots,
+                selection.Value.VisibleRoots, location, store, visible, external, applied,
+                generation, markRevision, view, focus));
+        }
+        var marks = _marks.Snapshot();
+        var storeLease = store.Lease();
+        IDisposable? viewLease;
+        try { viewLease = external?.Lease(); }
+        catch { storeLease.Dispose(); throw; }
+        return Task.Run<TransferRootCapture?>(() =>
+        {
+            using (storeLease)
+            using (viewLease)
+            {
+                ct.ThrowIfCancellationRequested();
+                int[] indices = new int[marks.Count];
+                var seen = new MarkSet();
+                int count = 0, visibleCount = 0, scanned = 0;
+                foreach (int index in external?.Enumerate() ?? visible)
+                {
+                    if ((scanned++ & 4095) == 0) ct.ThrowIfCancellationRequested();
+                    if (index >= applied || !marks.Get(index)) continue;
+                    indices[count++] = index;
+                    visibleCount++;
+                    seen.Set(index, true);
+                }
+                foreach (int index in marks.Enumerate())
+                {
+                    if ((scanned++ & 4095) == 0) ct.ThrowIfCancellationRequested();
+                    if (index < applied && !seen.Get(index)) indices[count++] = index;
+                }
+                ct.ThrowIfCancellationRequested();
+                var roots = new SelectionSnapshot(provider, location, store,
+                    count == indices.Length ? indices : indices[..count]);
+                return new TransferRootCapture(this, roots, visibleCount, location, store, visible, external,
+                    applied, generation, markRevision, view, focus);
+            }
+        });
+    }
+
     // ---- Entry updates -----------------------------------------------------------------------------------
 
     /// <summary>Records an explicitly computed directory size (Space) and re-sorts when sorting by size.</summary>
@@ -1424,6 +1630,7 @@ public sealed class ListingModel : IDisposable
         _nameIndex.Clear();
         _nameIndexStore = null;
         _issues.Clear();
+        _notes.Clear();
         LastRefreshError = null;
         Error = null;
         LoadError = null;
@@ -1458,6 +1665,7 @@ public sealed class ListingModel : IDisposable
         private PipelineResult? _queuedResult;
         private bool _resultPosted;
         private readonly List<string> _issues = [];
+        private readonly List<string> _notes = [];
         private volatile ViewSpec _spec;
         private long _externalSortBytes;
 
@@ -1531,6 +1739,21 @@ public sealed class ListingModel : IDisposable
             }
         }
 
+        public void AddNote(string note)
+        {
+            lock (_issueLock) _notes.Add(note);
+        }
+
+        public List<string> DrainNotes()
+        {
+            lock (_issueLock)
+            {
+                var copy = _notes.ToList();
+                _notes.Clear();
+                return copy;
+            }
+        }
+
         public void Run() => WorkTask = Task.Run(LoopAsync);
 
         public void ReleaseIndexReservation() => _owner._indexBudget.Release(this);
@@ -1538,7 +1761,7 @@ public sealed class ListingModel : IDisposable
         public void Retire()
         {
             Cts.Cancel();
-            _ = Task.WhenAll(LoadTask ?? Task.CompletedTask, WorkTask ?? Task.CompletedTask)
+            var cleanup = Task.WhenAll(LoadTask ?? Task.CompletedTask, WorkTask ?? Task.CompletedTask)
                 .ContinueWith(_ =>
                 {
                     lock (_resultLock)
@@ -1551,6 +1774,7 @@ public sealed class ListingModel : IDisposable
                     Cts.Dispose();
                     _signal.Dispose();
                 }, TaskScheduler.Default);
+            _owner.TrackRetirement(cleanup);
         }
 
         private async Task LoopAsync()
@@ -1799,6 +2023,7 @@ public sealed class ListingModel : IDisposable
             }
 
             public void ReportIssue(string message) => owner.AddIssue(message);
+            public void ReportNote(string message) => owner.AddNote(message);
 
             public void ReportProgress(string text)
             {

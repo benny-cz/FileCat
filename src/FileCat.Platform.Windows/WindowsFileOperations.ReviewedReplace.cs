@@ -213,9 +213,15 @@ public partial class WindowsFileOperations : ILegacyZipBackupRestorer
         DateTime? expectedModifiedUtc = null)
         => ReplaceReviewedCore(source, destination, expectedIdentity, expectedSha256, expectedLength, ct, null, recoveryPath, expectedModifiedUtc);
 
+    public override BoundReplacement? ReplaceReviewedMoveIdentified(string source, string destination, string? expectedIdentity,
+        string expectedSha256, long expectedLength, ReviewedMoveBinding move, CancellationToken ct,
+        string? recoveryPath = null, DateTime? expectedModifiedUtc = null)
+        => ReplaceReviewedCore(source, destination, expectedIdentity, expectedSha256, expectedLength, ct, null,
+            recoveryPath, expectedModifiedUtc, move);
+
     internal BoundReplacement? ReplaceReviewedCore(string source, string destination, string? expectedIdentity,
         string expectedSha256, long expectedLength, CancellationToken ct, Action? afterRetire,
-        string? recoveryPath = null, DateTime? expectedModifiedUtc = null)
+        string? recoveryPath = null, DateTime? expectedModifiedUtc = null, ReviewedMoveBinding? reviewedMove = null)
     {
         if (!OperatingSystem.IsWindows()) return null;
         // Bound by its complete content, or (beyond the content budget, or kept by a cloud provider) by its identity,
@@ -239,6 +245,10 @@ public partial class WindowsFileOperations : ILegacyZipBackupRestorer
         using var parent = LocalIconFileLease.TryOpenDirectory(parentPath, LeaseLinks.Refuse, removable: true);
         if (parent is null)
             return new BoundReplacement(false, true, Reason: "The destination's parent is linked or cannot be held.");
+        if (reviewedMove is not null &&
+            !string.Equals(ProtectedHexFile.Identity(parent.LastHandle).ToString(), reviewedMove.DestinationParentIdentity,
+                StringComparison.OrdinalIgnoreCase))
+            return new BoundReplacement(false, true, Reason: "The reviewed destination folder changed; nothing was moved.");
         SafeFileHandle opened;
         try
         {
@@ -287,9 +297,17 @@ public partial class WindowsFileOperations : ILegacyZipBackupRestorer
                 ct.ThrowIfCancellationRequested();
                 afterRetire?.Invoke();
                 if (IsEfsProtected(old)) throw new IOException(EfsReplacementUnavailable);
-                new SecureFileOps(() => ct.ThrowIfCancellationRequested()).MoveItem(
-                    ElevationPaths.ToVolumePathWithoutFollowing(source),
-                    ElevationPaths.ToVolumePathWithoutFollowing(parentPath), name);
+                if (reviewedMove is { } move)
+                {
+                    var published = MoveIdentifiedReviewed(source, destination, move.SourceIdentity,
+                        move.SourceParentIdentity, move.DestinationParentIdentity, ct);
+                    if (published is not { Moved: true })
+                        throw new IOException(published?.Reason ?? "The native reviewed move is unavailable.");
+                }
+                else
+                    new SecureFileOps(() => ct.ThrowIfCancellationRequested()).MoveItem(
+                        ElevationPaths.ToVolumePathWithoutFollowing(source),
+                        ElevationPaths.ToVolumePathWithoutFollowing(parentPath), name);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or Win32Exception or OperationCanceledException)
             {

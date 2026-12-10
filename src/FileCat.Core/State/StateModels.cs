@@ -33,8 +33,10 @@ public sealed class SavedFilter
 public sealed class TerminalSettings
 {
     /// <summary>
-    /// "auto" (Windows: Windows Terminal, else PowerShell 7, else Windows PowerShell), "cmd", "powershell", "pwsh", "wt"
-    /// (Windows Terminal), or "posix".
+    /// "auto" (Windows: Open terminal opens Windows Terminal, else PowerShell 7, else Windows PowerShell; the command line
+    /// runs System32's cmd.exe directly, which Windows' default-terminal setting may host in Windows Terminal), "cmd",
+    /// "powershell", "pwsh", "wt" (Windows Terminal; the command line goes through it only where its parsing leaves the
+    /// line unchanged, H-19), or "posix".
     /// </summary>
     public string Shell { get; set; } = OperatingSystem.IsWindows() ? "auto" : "posix";
     public string? CustomExecutable { get; set; }
@@ -80,7 +82,7 @@ public sealed class AppSettings : IVersionedState
     public int SchemaVersion { get; set; } = CurrentSchema;
     /// <summary>Finite, diagnostic-safe preferences. No private paths or inventories and no runtime approval.</summary>
     public Analysis.AnalysisPreferences AnalysisPreferences { get; set; } = new();
-    /// <summary>"Classic", "ClassicDark", "Cyberpunk", "Psychedelic", "Steampunk", "HighContrast", or "System".</summary>
+    /// <summary>The selected theme's stable identifier. "System" follows the operating system's appearance.</summary>
     public string Theme { get; set; } = "System";
     /// <summary>Animated theme light, edges, and glitches; off, they stand still. The system's reduce-motion setting also stops them.</summary>
     public bool ThemeAnimations { get; set; } = true;
@@ -172,6 +174,7 @@ public sealed class AppSettings : IVersionedState
 public sealed class TabState
 {
     public Location? Location { get; set; }
+    public string? CustomName { get; set; }
     public bool Locked { get; set; }
     /// <summary>Locked tabs that return to their root when revisited (project roots).</summary>
     public bool ReturnToRoot { get; set; }

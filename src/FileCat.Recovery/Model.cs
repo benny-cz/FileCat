@@ -47,6 +47,14 @@ public enum ExtentState : byte
 public readonly record struct Extent(long Offset, long Length, ExtentState State);
 
 /// <summary>A reconstructed entry: an existing folder on the way to deleted items, or a deleted file or folder.</summary>
+/// <summary>
+/// How many of a file's bytes are not its own (<see cref="Lost"/> of <see cref="Total"/>), and why: other data uses their
+/// space now (<see cref="InUse"/>), or they cannot be read (<see cref="Unreadable"/>). Recovery reads them as zeros.
+/// <see cref="Guessed"/>: the run is FileCat's guess past the first cluster (FAT forgets a deleted file's pieces), so the
+/// bytes were not found rather than lost; if the file was stored in pieces, the rest may be intact in free space.
+/// </summary>
+public readonly record struct RecoveryLoss(long Lost, long Total, bool InUse, bool Unreadable, bool Guessed = false);
+
 public sealed class RecoveryItem
 {
     public required string Name { get; init; }
@@ -59,6 +67,15 @@ public sealed class RecoveryItem
 
     /// <summary>Why the state is what it is, in plain words, most important first.</summary>
     public List<string> Evidence { get; } = [];
+
+    /// <summary>
+    /// A partly lost or uncertain file's bytes that are not its own, as numbers (its <see cref="Evidence"/> says the same in
+    /// words, <see cref="LossNote"/>), so a host can word and format them itself; null when none are lost.
+    /// </summary>
+    public RecoveryLoss? Loss { get; private set; }
+
+    /// <summary>The sentence of <see cref="Evidence"/> that states <see cref="Loss"/>; null when none are lost.</summary>
+    public string? LossNote { get; private set; }
 
     /// <summary>Where the content is, in order; covers <see cref="Size"/> bytes when the location is known.</summary>
     public IReadOnlyList<Extent> Extents { get; set; } = [];
@@ -94,6 +111,12 @@ public sealed class RecoveryItem
     /// <summary>Where the content starts is a best guess (see <see cref="RecoveryState.Uncertain"/>).</summary>
     public bool StartGuessed { get; set; }
 
+    /// <summary>
+    /// The content is read as one run from its first cluster because the file system kept no list of its pieces (FAT):
+    /// beyond that cluster the run is a guess, and bytes it finds in use were not found rather than lost.
+    /// </summary>
+    public bool RunGuessed { get; set; }
+
     /// <summary>Items with the same name in one folder are told apart by this (0 for the first).</summary>
     public int Ordinal { get; set; }
 
@@ -105,6 +128,10 @@ public sealed class RecoveryItem
     /// <summary>Classifies content from its extents: the state and its first reason.</summary>
     public void Classify(long clusterBytes)
     {
+        // A second classification (after more of the volume was read) states the loss once, as it is now.
+        if (LossNote is not null) Evidence.Remove(LossNote);
+        Loss = null;
+        LossNote = null;
         if (IsDirectory)
         {
             State = RecoveryState.NameOnly;
@@ -141,12 +168,26 @@ public sealed class RecoveryItem
         else if (lost >= total || Extents[0].State is ExtentState.InUse or ExtentState.Unreadable && Extents.Count == 1)
         {
             State = RecoveryState.Overwritten;
-            Evidence.Insert(0, "All of its space is in use by other data now.");
+            // Past a FAT file's first cluster the run is a guess: only that cluster is known to be taken (the sixth review).
+            if (RunGuessed) Evidence.Add("Its first cluster is in use by other data now, and so is the rest of that run.");
+            else Evidence.Insert(0, "All of its space is in use by other data now.");
         }
         else
         {
             State = StartGuessed ? RecoveryState.Uncertain : RecoveryState.Partial;
-            Evidence.Insert(0, $"{Bytes(lost)} of {Bytes(total)} are in use by other data now or cannot be read; those bytes come back as zeros.");
+            // Say which: space other data uses now, or bytes that cannot be read (a missing tail, a place past the volume).
+            bool inUse = Extents.Any(e => e.State == ExtentState.InUse), unreadable = Extents.Any(e => e.State == ExtentState.Unreadable);
+            Loss = new RecoveryLoss(lost, total, inUse, unreadable, RunGuessed);
+            // A guessed run (FAT) that runs into other data did not find those bytes: if the file was stored in pieces, they
+            // may be intact elsewhere in free space (a fixture's frag-a.bin is), so they are not called lost.
+            LossNote = RunGuessed
+                ? $"{Bytes(lost)} of {Bytes(total)} were not found: the one run FileCat reads " + (inUse && unreadable
+                    ? "continues into space other data uses now and past the end of the volume"
+                    : inUse ? "continues into space other data uses now" : "runs past the end of the volume") +
+                    "; those bytes come back as zeros."
+                : $"{Bytes(lost)} of {Bytes(total)} " + (inUse && unreadable ? "are in use by other data now or cannot be read"
+                    : inUse ? "are in use by other data now" : "cannot be read") + "; those bytes come back as zeros.";
+            Evidence.Insert(0, LossNote);
         }
         if (State == RecoveryState.Uncertain) Evidence.Insert(0, UncertainStart);
     }
@@ -163,8 +204,13 @@ public sealed class RecoveryItem
     /// </summary>
     public bool SizeMayBeCleared { get; init; }
 
-    internal static string Bytes(long n) => n < 1024 ? $"{n} bytes" : n < 1024 * 1024 ? $"{n / 1024.0:0.#} KiB"
-        : n < 1024L * 1024 * 1024 ? $"{n / (1024.0 * 1024):0.#} MiB" : $"{n / (1024.0 * 1024 * 1024):0.#} GiB";
+    internal static string Bytes(long n) => Bytes(n, System.Globalization.CultureInfo.CurrentCulture);
+
+    /// <summary>The same size in <paramref name="numbers"/>' style (a host that keeps invariant numbers passes its own).</summary>
+    internal static string Bytes(long n, IFormatProvider numbers) => n < 1024 ? string.Create(numbers, $"{n} bytes")
+        : n < 1024 * 1024 ? string.Create(numbers, $"{n / 1024.0:0.#} KiB")
+        : n < 1024L * 1024 * 1024 ? string.Create(numbers, $"{n / (1024.0 * 1024):0.#} MiB")
+        : string.Create(numbers, $"{n / (1024.0 * 1024 * 1024):0.#} GiB");
 }
 
 public enum CompressedUnitKind : byte

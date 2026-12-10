@@ -19,9 +19,10 @@ public static partial class AnalysisInventoryFormat
         AnalysisReportFormat format, bool redactPaths, CancellationToken cancellation)
     {
         ArgumentNullException.ThrowIfNull(header); ArgumentNullException.ThrowIfNull(rows);
-        string extension = format switch { AnalysisReportFormat.Markdown => ".md", AnalysisReportFormat.Html => ".html", AnalysisReportFormat.Csv => ".csv", _ => throw new ArgumentOutOfRangeException(nameof(format)) };
+        if (format is not (AnalysisReportFormat.Markdown or AnalysisReportFormat.Html or AnalysisReportFormat.Csv)) throw new ArgumentOutOfRangeException(nameof(format));
         AnalysisExportDestination.ValidateName(name);
-        if (!name.EndsWith(extension, StringComparison.Ordinal)) throw new ArgumentException("The selected report format and filename extension differ.", nameof(name));
+        // L-27: the extension selects the format in any letter case, and .htm is HTML too.
+        if (AnalysisExportDestination.ReportFormatOf(name) != format) throw new ArgumentException("The selected report format and filename extension differ.", nameof(name));
         return ExportNewAsync(io, devices, name, createDestination,
             (sink, token) => WriteHumanReportPipeAsync(sink, io, devices, header, rows, format, redactPaths, token), cancellation);
     }

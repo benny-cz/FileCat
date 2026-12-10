@@ -35,7 +35,8 @@ internal sealed class UnixArchiveExchangeRecovery : IDisposable
         catch { journal.Dispose(); throw; }
     }
 
-    internal sealed record Inspection(bool Published, IReadOnlyList<string> Present, IReadOnlyList<string> Absent, string PrivateDirectory);
+    internal sealed record Inspection(bool Published, IReadOnlyList<string> Present, IReadOnlyList<string> Absent,
+        string PrivateDirectory, bool PrivateDirectoryPresent);
 
     /// <summary>
     /// Observe the current names and the remaining recorded objects without writing anything, for user review. The same
@@ -43,7 +44,7 @@ internal sealed class UnixArchiveExchangeRecovery : IDisposable
     /// </summary>
     internal Inspection Inspect(CancellationToken ct)
     {
-        if (Facts.IsResolved) return new(Facts.WasPublished, [], [], Facts.PrivateDirectoryPath);
+        if (Facts.IsResolved) return new(Facts.WasPublished, [], [], Facts.PrivateDirectoryPath, false);
         if (Facts.Phase == ArchiveExchangeUpdatePhase.NeedsReview)
             throw new ArchiveWriteException(ArchiveWriteReason.NeedsReview, "This archive update was recorded as needing review; its files are retained.");
         using var target = UnixArchiveDirectory.Open(Path.GetDirectoryName(Facts.ArchivePath)!);
@@ -52,7 +53,7 @@ internal sealed class UnixArchiveExchangeRecovery : IDisposable
         if (target.ObserveName(privateLeaf) is null)
         {
             if (Facts.CleanedCount != Facts.CleanupCount) throw Review("The private stage folder is missing before its recorded cleanup finished.");
-            return new(Facts.WasPublished, [], [], Facts.PrivateDirectoryPath);
+            return new(Facts.WasPublished, [], [], Facts.PrivateDirectoryPath, false);
         }
         using var privateDirectory = target.OpenPrivateStageDirectory(privateLeaf, Facts.PrivateDirectoryIdentity);
         bool published = Facts.WasPublished;
@@ -71,7 +72,7 @@ internal sealed class UnixArchiveExchangeRecovery : IDisposable
             string path = i < Facts.Sidecars.Count ? Facts.Sidecars[i].Path : Facts.StagePath;
             (privateDirectory.ObserveName(Path.GetFileName(path)) is null ? absent : present).Add(path);
         }
-        return new(published, present.AsReadOnly(), absent.AsReadOnly(), Facts.PrivateDirectoryPath);
+        return new(published, present.AsReadOnly(), absent.AsReadOnly(), Facts.PrivateDirectoryPath, true);
     }
 
     /// <summary>Classify, reconcile and clean. Returns the resolved facts or throws after recording NeedsReview.</summary>

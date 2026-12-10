@@ -18,18 +18,32 @@ public sealed class SelectionSnapshot : IReadOnlyList<ItemRef>
     private IDisposable? _lease;
 
     internal SelectionSnapshot(ResourceProvider provider, Location location, EntryStore store, int[] indices)
+        : this(provider, location, store, indices, indices.Length)
+    { }
+
+    private SelectionSnapshot(ResourceProvider provider, Location location, EntryStore store, int[] indices, int count)
     {
         _provider = provider;
         _location = location;
         Store = store;
         _indices = indices;
+        Count = count;
         _lease = store.Lease();
     }
 
     /// <summary>The store the indices refer to (compared by reference to map outcomes back to marks).</summary>
     public EntryStore Store { get; }
 
-    public int Count => _indices.Length;
+    public int Count { get; }
+
+    /// <summary>Retains the first <paramref name="count"/> captured roots with an independent store lease.</summary>
+    public SelectionSnapshot Retain(int count)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(count);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(count, Count);
+        ObjectDisposedException.ThrowIf(Volatile.Read(ref _lease) is null, this);
+        return new SelectionSnapshot(_provider, _location, Store, _indices, count);
+    }
 
     /// <summary>The one parent every item has, when known without enumerating (a plain folder listing).</summary>
     public Location? CommonParent => _provider.ItemsShareListingParent ? _location : null;
@@ -39,11 +53,16 @@ public sealed class SelectionSnapshot : IReadOnlyList<ItemRef>
         get
         {
             if (Volatile.Read(ref _lease) is null) throw new ObjectDisposedException(nameof(SelectionSnapshot), "The captured selection was released.");
-            return _provider.GetItemRef(_location, Store[_indices[index]]);
+            return _provider.GetItemRef(_location, Store[GetStoreIndex(index)]);
         }
     }
 
-    public int GetStoreIndex(int index) => _indices[index];
+    public int GetStoreIndex(int index)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(index);
+        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(index, Count);
+        return _indices[index];
+    }
 
     /// <summary>
     /// Writes the full path of every item, one per line, with bulk reads of the store. False when the items do not
@@ -54,7 +73,7 @@ public sealed class SelectionSnapshot : IReadOnlyList<ItemRef>
         if (Volatile.Read(ref _lease) is null || CommonParent is not { IsFileSystem: true } parent) return false;
         var folder = Path.EndsInDirectorySeparator(parent.Path) ? parent.Path : parent.Path + Path.DirectorySeparatorChar;
         using var scan = new EntryStore.Scan(Store, Store.Count);
-        foreach (int si in _indices)
+        foreach (int si in _indices.AsSpan(0, Count))
         {
             var name = scan[si].Name;
             if (name.IndexOfAny('\r', '\n') >= 0) return false;
@@ -70,7 +89,7 @@ public sealed class SelectionSnapshot : IReadOnlyList<ItemRef>
     {
         if (Volatile.Read(ref _lease) is null) throw new ObjectDisposedException(nameof(SelectionSnapshot), "The captured selection was released.");
         using var scan = new EntryStore.Scan(Store, Store.Count, positions is IReadOnlyCollection<int> c ? c.Count : int.MaxValue);
-        foreach (int p in positions) names.Add(scan[_indices[p]].Name.ToString());
+        foreach (int p in positions) names.Add(scan[GetStoreIndex(p)].Name.ToString());
     }
 
     /// <summary>Allows the store to be discarded. Indices stay readable for mapping outcomes.</summary>
@@ -78,7 +97,7 @@ public sealed class SelectionSnapshot : IReadOnlyList<ItemRef>
 
     public IEnumerator<ItemRef> GetEnumerator()
     {
-        for (int i = 0; i < _indices.Length; i++) yield return this[i];
+        for (int i = 0; i < Count; i++) yield return this[i];
     }
 
     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();

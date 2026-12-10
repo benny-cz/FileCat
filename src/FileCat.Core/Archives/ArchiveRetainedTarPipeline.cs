@@ -77,7 +77,13 @@ internal static class ArchiveRetainedContainerPipeline
                 sealedState = finalized;
             }
             if (beforeVerification is not null) await Task.Run(() => beforeVerification(sealedState), ct).ConfigureAwait(false);
-            var verified = await verifier.VerifyAsync(sealedState.Version, invocation.Expected, () => stage.OpenReadView(sealedState, ct), ct, password?.CreateGrant()).ConfigureAwait(false);
+            ArchiveCabTransformPlan? cab = plan as ArchiveCabTransformPlan;
+            var cabProof = cab is null ? null : ArchiveCabVerificationProof.ForTransform(original,
+                cab.Folders.Select((folder, output) => (folder, output))
+                    .Where(item => item.folder.Raw).Select(item => (item.output, item.folder.SourceFolder)).ToArray());
+            var verified = await verifier.VerifyAsync(sealedState.Version, invocation.Expected,
+                () => stage.OpenReadView(sealedState, ct), ct, password?.CreateGrant(),
+                cab?.RequiredWitnesses, cab?.EncodedFolders, cabProof).ConfigureAwait(false);
             await Task.Run(() =>
             {
                 stage.Review(sealedState, ct);

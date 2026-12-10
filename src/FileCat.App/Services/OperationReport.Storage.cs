@@ -4,7 +4,7 @@ namespace FileCat.App.Services;
 
 internal static partial class OperationReport
 {
-    private static void WriteStorage(Snapshot snapshot, Action<string> line)
+    private static void WriteStorage(Snapshot snapshot, Action<string> line, CancellationToken cancellationToken)
     {
         line("FileCat storage operation report");
         line("Title: " + Quoted(snapshot.Job.Title));
@@ -24,7 +24,7 @@ internal static partial class OperationReport
         else
         {
             line("Live observations at (UTC): " + (result.ObservedUtc ?? snapshot.CapturedUtc).ToString("O"));
-            line(StorageOperationText.Details(result));
+            line(StorageOperationText.Details(result, snapshot.State.IsFinished()));
             line("Counter basis: " + (result.ObservationCounts ? "observations; repeated identities may be counted more than once" : "disjoint observed-object outcomes"));
             line("Ambiguous repeated identities: " + Count(result.AmbiguousDuplicates));
         }
@@ -43,6 +43,15 @@ internal static partial class OperationReport
             foreach (var reason in result.Reasons)
                 line($"Reason total: {Count(reason.Count)} · {reason.Problem.Kind} · {(reason.Problem.IsError ? "error" : "warning")} · " +
                     Quoted(reason.Problem.Code) + " · " + Quoted(reason.Problem.Message));
+
+        // What the job recorded outside the typed outcome: why execution was refused before the first storage call, or
+        // an EFS setup artifact kept for review. The typed counts above never depend on these rows.
+        if (snapshot.Issues.Total > 0)
+        {
+            line(""); line("Recorded issues");
+            WriteIssueTotals(snapshot, line);
+            WriteIssueDetails(snapshot, line, request is null ? snapshot.Job.Kind.ToString() : StorageOperationText.Action(request.Action), cancellationToken);
+        }
 
         line(""); line("Call details");
         if (result?.DurablePrefix is { } prefix)

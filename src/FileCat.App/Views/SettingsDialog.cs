@@ -91,7 +91,8 @@ public static class SettingsDialog
             ("", Note("View → Theme… previews every theme. System high contrast takes priority. FileCat follows reduced-motion settings on Windows, macOS, and GNOME; on other desktops, turn off Animate theme effects here."))) });
 
         // ---- Behavior
-        var hidden = new CheckBox { Content = "Show hidden and system items (dimmed)", IsChecked = s.ShowHidden };
+        var hidden = new CheckBox { Content = "Show hidden files and folders", IsChecked = s.ShowHidden };
+        var hiddenNote = Note("Windows: items with the Hidden or System attribute. macOS and Linux: names beginning with a dot (.). Hidden items are dimmed when shown. Ctrl+. toggles this in the panels.");
         var natural = new CheckBox { Content = "Natural sort (file2 before file10)", IsChecked = s.NaturalSort };
         var dirsFirst = new CheckBox { Content = "Folders before files", IsChecked = s.DirectoriesFirst };
         var confirmRecycle = new CheckBox { Content = $"Ask before moving items to {RecycleText.Destination}", IsChecked = s.ConfirmRecycle };
@@ -100,14 +101,14 @@ public static class SettingsDialog
         BindDependentOption(sizeOnSpace, sizeSlow, supported: true,
             "Turn on folder sizing with Space to use this option.");
         var anywhere = new CheckBox { Content = "Quick search matches anywhere in the name (instead of the beginning)", IsChecked = s.QuickSearchMatchAnywhere };
-        var filtersEditor = new SavedFiltersEditor(s.SavedFilters, readOnly: vm.Services.SettingsReadOnly);
+        var filtersEditor = new SavedFiltersEditor(s.SavedFilters, readOnly: vm.Services.SettingsReadOnly, jobs: vm.Services.Jobs);
         var single = new CheckBox { Content = "One FileCat window per profile (a new launch opens its paths in the running window)", IsChecked = s.SingleInstance };
         var awake = new CheckBox { Content = "Keep the computer awake while operations run", IsChecked = s.KeepAwakeDuringJobs };
         // Named as the copy dialog names them (stored as Native and ReadBack).
         var verify = new ComboBox { ItemsSource = new[] { "Size and metadata (fast)", "Read back and compare content" }, SelectedIndex = s.DefaultVerify == "ReadBack" ? 1 : 0, MinWidth = 220 };
         // D-57: how large a file beside a checksum or signature may be to be checked when shown.
         var verifyUpTo = new NumericUpDown { Minimum = 0, Maximum = 1 << 20, Increment = 64, FormatString = "0 MiB", Value = s.VerifyAutomaticallyUpToMiB, Width = 160, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left };
-        tabs.Items.Add(new TabItem { Header = "Behavior", Content = Form(("", hidden), ("", natural), ("", dirsFirst), ("", confirmRecycle), ("", sizeOnSpace), ("", sizeSlow), ("", anywhere), ("", single), ("", awake), ("Default copy verification", verify),
+        tabs.Items.Add(new TabItem { Header = "Behavior", Content = Form(("", hidden), ("", hiddenNote), ("", natural), ("", dirsFirst), ("", confirmRecycle), ("", sizeOnSpace), ("", sizeSlow), ("", anywhere), ("", single), ("", awake), ("Default copy verification", verify),
             ("Verify automatically up to", verifyUpTo),
             ("", Note("Files next to a checksum file or signature (SHA256SUMS, name.sha256, .minisig, .asc…) are checked when shown up to this size; larger ones, and files on the network, on request: File → Verify checksums and signatures. 0 checks only on request.")),
             ("", filtersEditor.View),
@@ -245,11 +246,13 @@ public static class SettingsDialog
             if (request == previewGeneration && ReferenceEquals(TopLevel.GetTopLevel(previewButton), owner))
                 previewResult.Text = result;
         };
-        // "auto": Windows Terminal when installed, else PowerShell 7, else Windows PowerShell.
+        // "auto": Open terminal opens Windows Terminal when installed, else PowerShell 7, else Windows PowerShell; the command
+        // line runs cmd.exe directly (H-19).
         var shell = new ComboBox { ItemsSource = OperatingSystem.IsWindows() ? new[] { "auto", "cmd", "powershell", "pwsh", "wt" } : new[] { "posix" }, SelectedItem = s.Terminal.Shell, MinWidth = 220 };
-        var userCommandsEditor = new UserCommandsEditor(s.UserCommands, previewFolder, readOnly: vm.Services.SettingsReadOnly);
+        var userCommandsEditor = new UserCommandsEditor(s.UserCommands, previewFolder, readOnly: vm.Services.SettingsReadOnly,
+            jobs: vm.Services.Jobs);
         var associationsEditor = new AssociationsEditor(s.Associations, filtersEditor.Snapshot, previewFolder,
-            readOnly: vm.Services.SettingsReadOnly);
+            readOnly: vm.Services.SettingsReadOnly, jobs: vm.Services.Jobs);
         tabs.Items.Add(new TabItem
         {
             Header = "Tools",
@@ -346,7 +349,7 @@ public static class SettingsDialog
         var diag = new CheckBox { Content = "Diagnostic mode: include file paths in the local log (off by default)", IsChecked = s.DiagnosticMode };
         var updates = new CheckBox { Content = "Automatically check for updates", IsChecked = s.CheckForUpdates };
         // The repeat rule is UpdateCheck.RunScheduledAsync's: only a finished check (an offline one included) is remembered.
-        var updateNote = Note("On by default for new profiles. At startup, FileCat checks for a newer release unless its last check finished less than a day ago, and offers its release page. A check cut short by closing FileCat runs again at the next start. You can skip one version or turn this off. It does not download or install update packages. Help → Check for updates and network locations still connect when you request them.");
+        var updateNote = Note("On by default for new profiles. At startup, FileCat checks www.filecat.eu for a newer release unless its last check finished less than a day ago, and offers its release page. The request carries no identifier other than FileCat's version in its User-Agent; the website logs it, with your IP address, as any web server does. A check cut short by closing FileCat runs again at the next start. You can skip one version or turn this off. It does not download or install update packages. Help → Check for updates and network locations still connect when you request them.");
         Avalonia.Automation.AutomationProperties.SetHelpText(updates, updateNote.Text);
         bool helper = vm.Services.ShellPictures is not null;
         var shellPictures = new CheckBox
@@ -473,16 +476,34 @@ public static class SettingsDialog
         }
         var closer = new DialogCloser();
         Func<bool>? hasDraftChanges = null;
+        var settingsActions = new WrapPanel();
         if (OperatingSystem.IsWindows())
         {
-            var transfer = new Button { Content = AppearanceTransferDialog.ActionLabel };
+            var transfer = new Button { Content = AppearanceTransferDialog.ActionLabel, Margin = new Thickness(0, 0, 6, 4) };
             transfer.Click += async (_, _) =>
             {
                 if (await AppearanceTransferDialog.ShowAsync(vm, hasDraftChanges?.Invoke() == true))
                     closer.Close("appearance transferred");
             };
-            body.Children.Insert(0, transfer);
+            settingsActions.Children.Add(transfer);
         }
+        if (!vm.ImportReadOnly)
+        {
+            var import = SettingsImportDialog.CreateButton(async (source, button) =>
+            {
+                button.IsEnabled = false;
+                try
+                {
+                    if (await SettingsImportDialog.ShowAsync(vm, source, button, () => hasDraftChanges?.Invoke() == true) is not { } result) return;
+                    if (result.Preferences > 0) closer.Close("settings imported");
+                    await SettingsImportDialog.ShowResultAsync(vm, result);
+                }
+                finally { button.IsEnabled = true; }
+            });
+            import.Margin = new Thickness(0, 0, 0, 4);
+            settingsActions.Children.Add(import);
+        }
+        if (settingsActions.Children.Count > 0) body.Children.Insert(0, settingsActions);
         if (vm.Services.SettingsReadOnly)
         {
             // Keep tabs, scrolling and text selection usable while preventing edits and preview side effects.

@@ -52,6 +52,7 @@ public static class DragStaging
         string folder = Path.Combine(tempRoot, Folder, DateTime.UtcNow.ToString("yyyyMMdd-HHmmss", System.Globalization.CultureInfo.InvariantCulture) + "-" + Guid.NewGuid().ToString("N")[..8]);
         Directory.CreateDirectory(folder);
         var staged = new List<string>();
+        var operation = new Content.ArchiveReadOperation(ct) { Lasting = true };
         long copied = 0;
         try
         {
@@ -60,9 +61,8 @@ public static class DragStaging
                 ct.ThrowIfCancellationRequested();
                 if (SafeNames.Validate(item.Name) is { } bad) return Fail(folder, $"\"{item.Name}\" cannot be dragged: {bad}");
                 var provider = providers.Get(item.Parent.Scheme);
-                var opened = OperatingSystem.IsWindows() && provider is IUnprotectedContentOutput derived
-                    ? derived.OpenUnprotectedOutput(item, ContentOutputKind.Drag)
-                    : provider.OpenContent(item);
+                var opened = Content.ArchiveReadOperation.OpenContent(provider, item, operation,
+                    OperatingSystem.IsWindows() ? ContentOutputKind.Drag : null, out _);
                 using var content = Content.ProgressiveContent.Sequential(opened);
                 if (content is null) return Fail(folder, $"\"{item.Name}\" has no readable content (for example an encrypted archive entry).");
                 string target = Unique(folder, item.Name);
@@ -109,6 +109,7 @@ public static class DragStaging
             Remove(folder);
             throw;
         }
+        finally { operation.End(); }
     }
 
     /// <summary>

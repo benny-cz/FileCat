@@ -18,11 +18,13 @@ public sealed partial class DiskSpaceWindow
         private readonly StackPanel _deferredSelectionHost = new() { Spacing = 4 };
         private DialogCloser? _deferredReviewCloser;
         private bool _reviewingDeferredSelection;
-        private bool? _reviewTipUsesRecordedResult;
         private void AddDeferredSelectionControls()
         {
+            // M-13: requesting the selection is a marking command in the Mark… menu, offered while the scan runs, so the
+            // footer below the chart changes only once something was requested.
+            _markMenu.Commands.Children.Add(_deferSelection);
             var bar = new WrapPanel { ItemSpacing = 8, LineSpacing = 8,
-                Children = { _deferSelection, _cancelDeferredSelection, _reviewDeferredSelection } };
+                Children = { _cancelDeferredSelection, _reviewDeferredSelection } };
             _deferredSelectionHost.Children.Add(bar); _deferredSelectionHost.Children.Add(_deferredSelectionSummary);
             _basketHost.Children.Add(_deferredSelectionHost);
             AutomationProperties.SetAutomationId(_deferredSelectionSummary, "Deferred selection summary");
@@ -34,26 +36,20 @@ public sealed partial class DiskSpaceWindow
         private void RefreshDeferredSelection()
         {
             _deferredSelectionHost.MaxWidth = Math.Max(120, Bounds.Width - 48);
-            _deferredSelectionHost.IsVisible = Model.Running || Model.HasDeferredSelection || Model.CanReviewDeferredSelection || Model.DeferredSelectionText is not null;
-            _deferSelection.IsEnabled = Model.CanRequestDeferredSelection;
+            _deferredSelectionHost.IsVisible = Model.HasDeferredSelection || Model.CanReviewDeferredSelection || Model.DeferredSelectionText is not null;
+            // M-13: offered in the Mark… menu while the scan runs. M-16: when it cannot be used, it says why.
+            _deferSelection.IsVisible = Model.Running && !Model.IsRescanning;
+            Offer(_deferSelection, Model.CanRequestDeferredSelection ? null : Model.DeferredSelectionUnavailableReason ?? "A selection is already requested for the end of this scan.",
+                "Request matching regular-file paths from this displayed query, location and scope after the scan finishes. Other small items uses the final observed ranking. Later edits do not change this request. At most 100,000 paths; review is required before marks change.");
             _cancelDeferredSelection.IsVisible = Model.HasDeferredSelection;
             _reviewDeferredSelection.IsVisible = Model.CanReviewDeferredSelection;
-            _reviewDeferredSelection.IsEnabled = Model.CanReviewDeferredSelection && !_reviewingDeferredSelection;
             bool recorded = Model.HasIndexedDeferredReview || Model.IsIndexedRuntimePreview;
-            if (_reviewTipUsesRecordedResult != recorded)
-            {
-                _reviewTipUsesRecordedResult = recorded;
-                string detail = recorded
+            Offer(_reviewDeferredSelection, !Model.CanReviewDeferredSelection ? "The requested matches are not ready for review yet." :
+                _reviewingDeferredSelection ? "A review of the requested matches is open." : null, recorded
                     ? "Inspect the exact captured matches, then explicitly open them as marks in a new recorded-result tab. This preview's marks and review basket stay unchanged. No files are changed."
-                    : "Inspect the exact bounded set captured after this scan completes. Applying adds only these reviewed paths to marks. The review basket and filesystem remain unchanged.";
-                ToolTip.SetTip(_reviewDeferredSelection, new RichTip("Review final captured matches", detail: detail));
-                AutomationProperties.SetHelpText(_reviewDeferredSelection, detail);
-            }
+                    : "Inspect the exact bounded set captured after this scan completes. Applying adds only these reviewed paths to marks. The review basket and filesystem remain unchanged.");
             string text = Model.DeferredSelectionText ?? Model.DeferredSelectionUnavailableReason ?? "Capture this displayed query and scope, then review its matches after the scan completes.";
             if (_deferredSelectionSummary.Text != text) _deferredSelectionSummary.Text = text;
-            AutomationProperties.SetHelpText(_deferSelection, Model.DeferredSelectionUnavailableReason ?? "Request captured matching files for explicit review after this live scan finishes.");
-            ToolTip.SetTip(_deferSelection, new RichTip("Select after scan completion", detail: Model.DeferredSelectionUnavailableReason ??
-                "Request matching regular-file paths from this displayed query, location and scope after the scan finishes. Other small items uses the final observed ranking. Later edits do not change this request. At most 100,000 paths; review is required before marks change."));
         }
         private async Task ReviewDeferredSelectionAsync()
         {

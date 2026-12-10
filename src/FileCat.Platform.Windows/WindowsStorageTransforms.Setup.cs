@@ -193,15 +193,15 @@ internal sealed unsafe partial class WindowsStorageTransforms
             SyncRootProblemAfterHeldWalk(file, volumeBinding, ct) is not null)
             throw Refuse("efs-setup-managed", "The setup namespace is cloud-managed or unavailable.");
         if (strict) { WindowsArchiveNative.RequirePrivateEditSecurity(file, owner, directory: true); return; }
-        var security = new RawSecurityDescriptor(WindowsArchiveNative.ReadOwnerDaclSecurity(file), 0);
-        if (security.Owner?.Value != owner || security.DiscretionaryAcl is not { Count: > 0 } acl)
-            throw new UnauthorizedAccessException("The setup application namespace is not owned by the invoking user.");
-        foreach (var entry in acl)
+        // The application folder is FileCat's ordinary state folder: an administrator FileCat that made it left
+        // Administrators as its owner, which the shared namespace rule accepts.
+        switch (WindowsUserNamespace.Check(new RawSecurityDescriptor(WindowsArchiveNative.ReadOwnerDaclSecurity(file), 0), owner))
         {
-            if (entry is not QualifiedAce ace) throw new UnauthorizedAccessException("The setup namespace permissions are unqualified.");
-            if (ace.AceQualifier == AceQualifier.AccessAllowed && (ace.AceFlags & AceFlags.InheritOnly) == 0 &&
-                ace.SecurityIdentifier.Value != owner && ace.SecurityIdentifier.Value is not ("S-1-5-18" or "S-1-5-32-544") &&
-                (unchecked((uint)ace.AccessMask) & 0x500D0156u) != 0)
+            case WindowsUserNamespace.Problem.NotUserNamespace:
+                throw new UnauthorizedAccessException("The setup application namespace is not owned by the invoking user.");
+            case WindowsUserNamespace.Problem.UnqualifiedEntry:
+                throw new UnauthorizedAccessException("The setup namespace permissions are unqualified.");
+            case WindowsUserNamespace.Problem.ForeignWriter:
                 throw new UnauthorizedAccessException("Another identity can change the setup application namespace.");
         }
     }

@@ -59,7 +59,6 @@ public partial class MainWindow : Window, IViewActions, IWorkspaceViewportProvid
     private Task? _interruptedStartup;
     private readonly CommandSearchBar _commandSearch;
     private readonly WindowPlacement? _savedPlacement;
-    private WindowPlacement? _normalPlacement;
     /// <summary>
     /// A window opened maximized has never stood in its saved normal bounds, so a window manager may unmaximize it to a
     /// place of its own (GNOME puts it in the work area's corner): the first time it leaves maximized it goes there.
@@ -69,6 +68,8 @@ public partial class MainWindow : Window, IViewActions, IWorkspaceViewportProvid
     private bool _placementTrackingReady;
     private bool _toolbarRefreshPending;
     private sealed record ToolbarPresentationState(CommandAvailability Availability, string Title, bool Checked);
+
+    internal WindowPlacement? LastNormalPlacement { get; private set; }
 
     public MainWindow() : this(null!, null) { }
 
@@ -197,7 +198,7 @@ public partial class MainWindow : Window, IViewActions, IWorkspaceViewportProvid
         };
         Opened += (_, _) =>
         {
-            if (_normalPlacement is null) ApplySavedPlacement(); // Some backends report screens only after opening.
+            if (LastNormalPlacement is null) ApplySavedPlacement(); // Some backends report screens only after opening.
             _placementTrackingReady = true;
             if (WindowState == WindowState.Normal) QueueNormalPlacement();
         };
@@ -343,8 +344,7 @@ public partial class MainWindow : Window, IViewActions, IWorkspaceViewportProvid
 
     /// <summary>FileCat's own drag is under way: its source deletes nothing on the drop's result.</summary>
     private bool _ownDrag;
-    private static readonly DataFormat<string> OwnDragFormat = DataFormat.CreateStringApplicationFormat("filecat-owned-drag-v1");
-    private sealed record OwnDragSource(string Token, TabViewModel Tab, Location Location, IReadOnlyList<ItemRef> Items);
+    private sealed record OwnDragSource(byte[] Token, TabViewModel Tab, Location Location, IReadOnlyList<ItemRef> Items);
     private OwnDragSource? _activeDrag;
     private bool _ownDragHandled;
 
@@ -355,7 +355,7 @@ public partial class MainWindow : Window, IViewActions, IWorkspaceViewportProvid
         string? reportedRefusal = null;
         view.AddHandler(DragDrop.DragOverEvent, (_, e) =>
         {
-            bool owned = _ownDrag && _activeDrag is not null && e.DataTransfer.Contains(OwnDragFormat);
+            bool owned = _ownDrag && _activeDrag is not null && e.DataTransfer.Contains(DragExport.OwnedDragFormat);
             bool files = e.DataTransfer.Contains(DataFormat.File) || owned;
             string? refusal;
             var (current, candidateRefusal) = DropTargetAdmission.Check(panel, files,
@@ -390,7 +390,7 @@ public partial class MainWindow : Window, IViewActions, IWorkspaceViewportProvid
             bool move = (e.KeyModifiers & KeyModifiers.Shift) != 0;
             e.Handled = true;
             e.DragEffects = DragDropEffects.None;
-            bool owned = _ownDrag && _activeDrag is not null && e.DataTransfer.Contains(OwnDragFormat);
+            bool owned = _ownDrag && _activeDrag is not null && e.DataTransfer.Contains(DragExport.OwnedDragFormat);
             var (current, refusal) = DropTargetAdmission.Check(panel,
                 e.DataTransfer.Contains(DataFormat.File) || owned, move, owned, owned,
                 owned ? _activeDrag!.Location : null, owned ? _activeDrag!.Items : null);
@@ -419,7 +419,7 @@ public partial class MainWindow : Window, IViewActions, IWorkspaceViewportProvid
             if (owned)
             {
                 var source = _activeDrag!;
-                if (e.DataTransfer.TryGetValue(OwnDragFormat) != source.Token)
+                if (!e.DataTransfer.TryGetValue(DragExport.OwnedDragFormat).AsSpan().SequenceEqual(source.Token))
                 {
                     _vm.Notify("The drag no longer matches its captured FileCat selection. Nothing was copied.", true);
                     return;
@@ -460,6 +460,8 @@ public partial class MainWindow : Window, IViewActions, IWorkspaceViewportProvid
             string? refusal = null;
             try
             {
+                if (sourceLocation.Scheme == Schemes.AnalysisFolder &&
+                    !await _vm.VerifyAnalysisPanelItemsAsync(tab, captured)) return;
                 // Servers and Registry items are process-local drag sources. Staging a server before
                 // starting the OS drag loses the held pointer; Registry data has no file representation.
                 if (!captured.All(i => i.Parent.Scheme is Schemes.Ftp or Schemes.Sftp or Schemes.Registry or Schemes.Computer))
@@ -468,7 +470,8 @@ public partial class MainWindow : Window, IViewActions, IWorkspaceViewportProvid
                         ? await StorageProvider.TryGetFolderFromPathAsync(path)
                         : await StorageProvider.TryGetFileFromPathAsync(path);
                     (prepared, refusal) = await DragExport.PrepareAsync(captured, _vm.Services.Providers,
-                        _vm.Services.Platform.FileOperations, _vm.Services.Paths.TempDirectory, Convert, CancellationToken.None);
+                        _vm.Services.Platform.FileOperations, _vm.Services.Paths.TempDirectory, Convert,
+                        CancellationToken.None, _vm.Services.Jobs);
                 }
             }
             catch (OperationCanceledException) { return; }
@@ -486,33 +489,37 @@ public partial class MainWindow : Window, IViewActions, IWorkspaceViewportProvid
                 _vm.Notify(refusal, true);
                 return;
             }
-            using (prepared)
+            try
             {
-                if (captured.Count == 0 || !ReferenceEquals(panel.ActiveTab, tab) || tab.Listing.IsDisposed || tab.Location != sourceLocation)
+                using (prepared)
                 {
-                    _vm.Notify("The source tab changed before dragging began. Select the complete scope again.");
-                    return;
+                    if (captured.Count == 0 || !ReferenceEquals(panel.ActiveTab, tab) || tab.Listing.IsDisposed || tab.Location != sourceLocation)
+                    {
+                        _vm.Notify("The source tab changed before dragging began. Select the complete scope again.");
+                        return;
+                    }
+                    try
+                    {
+                        var source = new OwnDragSource(Guid.NewGuid().ToByteArray(), tab, sourceLocation, captured);
+                        // The drag loop holds the pointer: what hovers FileCat's panels until it returns is this drag.
+                        _ownDrag = true;
+                        _activeDrag = source;
+                        _ownDragHandled = false;
+                        var effect = await DragExport.StartAsync(this, press, prepared?.Items ?? [], source.Token);
+                        if (effect != DragDropEffects.None && !_ownDragHandled) prepared?.Handoff();
+                    }
+                    catch (OperationCanceledException) { }
+                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or NotSupportedException)
+                    {
+                        _vm.Notify("Dragging could not start: " + Formatters.SafeName(ex.Message), true);
+                    }
+                    finally { _ownDrag = false; _activeDrag = null; _ownDragHandled = false; }
                 }
-                try
-                {
-                    var transfer = new DataTransfer();
-                    var source = new OwnDragSource(Guid.NewGuid().ToString("N"), tab, sourceLocation, captured);
-                    transfer.Add(DataTransferItem.Create(OwnDragFormat, source.Token));
-                    if (prepared is not null)
-                        foreach (var item in prepared.Items) transfer.Add(DataTransferItem.CreateFile(item));
-                    // The drag loop holds the pointer: what hovers FileCat's panels until it returns is this drag.
-                    _ownDrag = true;
-                    _activeDrag = source;
-                    _ownDragHandled = false;
-                    var effect = await DragDrop.DoDragDropAsync(press, transfer, DragDropEffects.Copy | DragDropEffects.Move | DragDropEffects.Link);
-                    if (effect != DragDropEffects.None && !_ownDragHandled) prepared?.Handoff();
-                }
-                catch (OperationCanceledException) { }
-                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or NotSupportedException)
-                {
-                    _vm.Notify("Dragging could not start: " + Formatters.SafeName(ex.Message), true);
-                }
-                finally { _ownDrag = false; _activeDrag = null; _ownDragHandled = false; }
+            }
+            finally
+            {
+                if (prepared?.CleanupDeferred == true)
+                    _vm.Notify("Private drag staging remains because another FileCat session owns cleanup. It will be retried by the next owned stale-temp sweep.", true);
             }
         };
     }
@@ -901,6 +908,15 @@ public partial class MainWindow : Window, IViewActions, IWorkspaceViewportProvid
         bool inText = focused is TextBox;
         var tab = _vm.ActiveTab;
 
+        // Use the produced character, not the physical key: ~ moves between keys on international layouts and
+        // may arrive through AltGr or as a dead-key composition. It takes priority over panel quick search.
+        if (!inText && e.KeySymbol == "~" && TryRunTildeShortcut())
+        {
+            _suppressTextInput = "~";
+            e.Handled = true;
+            return;
+        }
+
         if (!inText && tab is not null && tab.IsQuickSearchActive)
         {
             if (HandleQuickSearchKey(tab, chord, e)) return;
@@ -1027,7 +1043,7 @@ public partial class MainWindow : Window, IViewActions, IWorkspaceViewportProvid
         if (tab.CancelPendingNavigation()) return true;
         if (tab.Listing.State == ListingState.Loading || tab.Listing.IsRefreshing)
         {
-            tab.Listing.CancelLoading();
+            tab.CancelListingRead();
             return true;
         }
         if (tab.Listing.Filter is not null)
@@ -1058,10 +1074,23 @@ public partial class MainWindow : Window, IViewActions, IWorkspaceViewportProvid
         var text = e.Text;
         var tab = _vm.ActiveTab;
         if (tab is null || string.IsNullOrEmpty(text) || text.Any(char.IsControl)) return;
+        if (text == "~" && TryRunTildeShortcut())
+        {
+            e.Handled = true;
+            return;
+        }
         // Space alone never starts a quick search (it marks).
         if (!tab.IsQuickSearchActive && string.IsNullOrWhiteSpace(text)) return;
         tab.QuickSearchType(text);
         e.Handled = true;
+    }
+
+    private bool TryRunTildeShortcut()
+    {
+        if (_vm.ActiveTab is null || _vm.Services.Keymap.Resolve(new KeyChord("Tilde", KeyMods.None), CommandContext.Panel) is not { } id)
+            return false;
+        _vm.Execute(id);
+        return true;
     }
 
     private CommandLineCompletion.Cycle? _completionCycle;
@@ -1304,11 +1333,14 @@ public partial class MainWindow : Window, IViewActions, IWorkspaceViewportProvid
             var image = new Image { Source = icon, Width = 16, Height = 16 };
             Control content = image;
             if (!classic && PrimaryToolbarLabel(id) is { } label)
+            {
+                image.Classes.Add("toolbarCaptionIcon");
                 content = new StackPanel
                 {
                     Orientation = Orientation.Horizontal, Spacing = 4,
                     Children = { image, new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center } },
                 };
+            }
             var button = new Button { Classes = { "toolbar" }, Content = content, Tag = id };
             button.Click += (_, _) =>
             {
@@ -1392,7 +1424,7 @@ public partial class MainWindow : Window, IViewActions, IWorkspaceViewportProvid
     private void SavePlacement()
     {
         if (WindowState == WindowState.Normal) RememberNormalPlacement();
-        var normal = _normalPlacement ?? new WindowPlacement
+        var normal = LastNormalPlacement ?? new WindowPlacement
         {
             Width = Bounds.Width,
             Height = Bounds.Height,
@@ -1412,8 +1444,13 @@ public partial class MainWindow : Window, IViewActions, IWorkspaceViewportProvid
 
     private void ApplySavedPlacement()
     {
+        if (_savedPlacement is null)
+        {
+            FitFirstStart();
+            return;
+        }
         if (WindowPlacementPolicy.Restore(_savedPlacement, DisplayAreas()) is not { } restored) return;
-        _normalPlacement = new WindowPlacement
+        LastNormalPlacement = new WindowPlacement
         {
             X = restored.X, Y = restored.Y, Width = restored.Width, Height = restored.Height,
         };
@@ -1425,10 +1462,30 @@ public partial class MainWindow : Window, IViewActions, IWorkspaceViewportProvid
         Position = new PixelPoint((int)restored.X, (int)restored.Y);
         if (restored.Maximized)
         {
-            _unmaximizeTo = _normalPlacement;
+            _unmaximizeTo = LastNormalPlacement;
             WindowState = WindowState.Maximized;
         }
     }
+
+    /// <summary>
+    /// Without a saved placement the window opens at its default size, centred. Where that does not fit the primary work
+    /// area it is fitted and centred there instead. Only the untouched default is fitted: this also runs once the window
+    /// has opened (some backends report screens only then), after a caller may have sized it.
+    /// </summary>
+    private void FitFirstStart()
+    {
+        if (Width != DefaultWidth || Height != DefaultHeight) return;
+        if (WindowPlacementPolicy.FitDefault(Width, Height, DisplayAreas()) is not { } fitted) return;
+        MinWidth = Math.Min(MinWidth, fitted.Width);
+        MinHeight = Math.Min(MinHeight, fitted.Height);
+        Width = fitted.Width;
+        Height = fitted.Height;
+        WindowStartupLocation = WindowStartupLocation.Manual;
+        Position = new PixelPoint((int)fitted.X, (int)fitted.Y);
+    }
+
+    // MainWindow.axaml's Width and Height.
+    private const double DefaultWidth = 1280, DefaultHeight = 800;
 
     private IReadOnlyList<DisplayWorkArea> DisplayAreas()
     {
@@ -1451,7 +1508,7 @@ public partial class MainWindow : Window, IViewActions, IWorkspaceViewportProvid
         if (!_placementTrackingReady || WindowState != WindowState.Normal ||
             !double.IsFinite(Bounds.Width) || !double.IsFinite(Bounds.Height) ||
             Bounds.Width < 200 || Bounds.Height < 150) return;
-        _normalPlacement = new WindowPlacement
+        LastNormalPlacement = new WindowPlacement
         {
             X = Position.X, Y = Position.Y, Width = Bounds.Width, Height = Bounds.Height,
         };

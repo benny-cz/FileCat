@@ -319,7 +319,7 @@ public sealed partial class WorkspaceViewModel : ObservableObject
                 }
                 if (panel.Tabs.Count == 0) continue;
                 Panels.Add(panel);
-                panel.ActiveTab = panel.Tabs[Math.Clamp(ps.ActiveTab, 0, panel.Tabs.Count - 1)];
+                panel.SelectNewTab(panel.Tabs[Math.Clamp(ps.ActiveTab, 0, panel.Tabs.Count - 1)]);
             }
         }
         // A valid saved one-panel layout is deliberate. Only missing or wholly unusable state gets the two-panel default.

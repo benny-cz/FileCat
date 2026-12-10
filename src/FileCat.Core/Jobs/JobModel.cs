@@ -98,6 +98,9 @@ public enum StepOutcome
     Uncertain,
 }
 
+/// <summary>Outcome recorded for one source root. Both receipts can exist when part of a root committed and part failed.</summary>
+public enum JobRootOutcome { Pending, Completed, Failed, CompletedAndFailed }
+
 public enum ConflictPolicy
 {
     Ask,
@@ -146,6 +149,8 @@ public sealed class JobRequest
 {
     /// <summary>In-process native edit authority; never reconstructed from a source pathname or persisted request.</summary>
     internal Edit.IRetainedEditUpload? EditUpload { get; init; }
+    /// <summary>An explicit missing-server-file decision tied to the retained edit snapshot; an existing name is skipped.</summary>
+    internal bool EditRecreateApproved { get; init; }
     /// <summary>The immutable captured inverse; ordinary callers obtain it through a Job Undo reservation.</summary>
     public UndoPlan? UndoPlan { get; init; }
     public required JobKind Kind { get; init; }
@@ -176,6 +181,13 @@ public sealed class JobRequest
     /// </summary>
     public bool OnlyAsCompared { get; init; }
     /// <summary>
+    /// With <see cref="OnlyAsCompared"/>: for each item to remove, the names the same synchronization writes into its
+    /// folder that the folder may take for it (the same wide key, C-02). Before it goes, each is looked up there exactly;
+    /// one that resolves to it, or that cannot be looked up, keeps it: the copy into that name did not happen (its conflict
+    /// was answered Skip), or the folder resolves names now that it did not when compared.
+    /// </summary>
+    public IReadOnlyDictionary<ItemRef, IReadOnlyList<string>>? ResolvingNames { get; init; }
+    /// <summary>
     /// For copies that replace (Synchronize's replacements): the target file each source replaces, as the comparison saw
     /// it (size, modified UTC ticks), keyed by the source. A target that changed since is not replaced.
     /// </summary>
@@ -185,11 +197,29 @@ public sealed class JobRequest
     /// root mutation. This is a conservative path check, not a content or recursive snapshot or an atomic handle guard.
     /// </summary>
     public IReadOnlyDictionary<ItemRef, SourcePathReview>? ExpectedSources { get; init; }
+    /// <summary>The destination folder or nearest existing ancestor approved for a local transfer.</summary>
+    public DestinationPathReview? ExpectedDestinationPath { get; init; }
+    /// <summary>The device folder object ID approved for an MTP mutation. The device worker rechecks its named ancestry before writing.</summary>
+    public string? ExpectedProviderDestinationIdentity { get; init; }
+    /// <summary>Existing result or merge folders approved below a reviewed copy destination, keyed by complete path.</summary>
+    public IReadOnlyDictionary<string, DestinationPathReview>? ExpectedDestinationChildren { get; init; }
+    /// <summary>Linux folder-copy targets whose name was free at review; a new occupant requires another review.</summary>
+    public IReadOnlySet<string>? ExpectedAbsentDestinationDirectories { get; init; }
+    /// <summary>Linux source folders mapped to the reviewed destination tree, including nested merge paths.</summary>
+    public IReadOnlyDictionary<string, SourcePathReview>? ExpectedSourceDirectories { get; init; }
+    /// <summary>Reviewed ordinary files and links below Linux folder roots, bound again before copy.</summary>
+    public IReadOnlyDictionary<string, SourcePathReview>? ExpectedSourceEntries { get; init; }
+    /// <summary>The exact child names of each reviewed Linux source folder, including skipped links.</summary>
+    public IReadOnlyDictionary<string, IReadOnlySet<string>>? ExpectedSourceChildren { get; init; }
     /// <summary>
     /// A local result-set transfer must still match the size, kind and timestamp displayed when its selection was
     /// captured. This catches stale Find/working-set rows; it is not a native identity or content guarantee.
     /// </summary>
     public bool RequireResultSourceMetadata { get; init; }
+    /// <summary>Recheck provider-owned selected roots against fresh listings before a reviewed transfer writes.</summary>
+    public bool RequireSourceListingRevision { get; init; }
+    /// <summary>For a reviewed server target, refuse a missing folder or any linked path component before upload.</summary>
+    public bool RequireRemoteDestinationDirectory { get; init; }
     /// <summary>
     /// A bounded interrupted copy/move review of complete ordinary-file bytes and descendant membership.
     /// Each tree must match before destination creation and before its root is processed. Links retain only
@@ -222,6 +252,8 @@ public sealed class JobRequest
     public IReadOnlyList<Tools.ApplyInvocation>? Invocations { get; init; }
     /// <summary>For <see cref="JobKind.ArchiveUpdate"/>: the archive and its changes.</summary>
     public Archives.ArchivePlan? Archive { get; init; }
+    /// <summary>An already identified Test source. Null leaves format selection to the file names.</summary>
+    public string? ArchiveTestProviderScheme { get; init; }
     /// <summary>For <see cref="JobKind.Elevated"/>: the plan the administrator broker displays and runs.</summary>
     public ElevationPlan? Elevation { get; init; }
     /// <summary>A reviewed file operation in the Windows administrator window. Refuse linked paths and cross-volume moves.</summary>
@@ -249,6 +281,7 @@ public enum IssueSeverity
 
 public sealed record JobIssue(IssueSeverity Severity, string Path, string Message, StepOutcome Outcome)
 {
+    internal string? ArchiveMemberPath { get; init; }
     public DateTime TimeUtc { get; } = DateTime.UtcNow;
     /// <summary>A concise, complete label for an issue when it is selected with assistive technology.</summary>
     public string AccessibleSummary => string.IsNullOrWhiteSpace(Path)
@@ -375,6 +408,8 @@ public sealed class PendingDecision(Job job, DecisionRequest request)
     public Task<Decision> Task => _tcs.Task;
 
     public void Resolve(Decision decision) => _tcs.TrySetResult(decision);
+    public bool TryResolve(Decision decision) =>
+        ReferenceEquals(Job.Decision, this) && !Job.IsCancellationRequested && _tcs.TrySetResult(decision);
 }
 
 // ---- Undo --------------------------------------------------------------------------------------------------

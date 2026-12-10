@@ -4,9 +4,11 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
+using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using FileCat.App.Controls;
@@ -351,7 +353,9 @@ public sealed class ViewerWindow : Window
             return item;
         }
         AddAdvanced("Checksum…", ShowChecksum);
-        var sourceCopy = AddAdvanced("Copy visible source text", () => _ = CopyContentAsync(displayed: false, explicitVisible: true));
+        var sourceCopy = AddAdvanced("Copy visible source text", () => _ = IsImageMode
+            ? CopyPictureAsync() : CopyContentAsync(displayed: false, explicitVisible: true));
+        sourceCopy.InputGesture = new KeyGesture(Key.C, KeyModifiers.Control);
         var displayedCopy = AddAdvanced("Copy displayed text", () => _ = CopyContentAsync(displayed: true, explicitVisible: true));
         _copyNotice.StopRequested += () => _copyCts?.Cancel();
         if (source.LocalPath is not null && OperatingSystem.IsWindows())
@@ -362,8 +366,8 @@ public sealed class ViewerWindow : Window
         advanced.ContextMenu = advancedMenu;
         advanced.Click += (_, _) =>
         {
-            sourceCopy.Header = _copySource.Content;
-            sourceCopy.IsEnabled = !_isPicture && !_isPage;
+            sourceCopy.Header = IsImageMode ? "Copy image" : _copySource.Content;
+            sourceCopy.IsEnabled = IsImageMode ? _picture.Picture is not null : !_isPicture && !_isPage;
             displayedCopy.IsEnabled = !_isPicture && !_isPage && (!_isHex || _isInfo);
             advancedMenu.Open(advanced);
         };
@@ -664,7 +668,7 @@ public sealed class ViewerWindow : Window
         else if (_modePicture.IsVisible && forceHexIfBinary) ShowPicture();
         // Programs and libraries open on their structure, as Salamander's viewer opens them in its PE viewer; their bytes
         // are an F4 away.
-        else if (IsExecutable(prefix) && forceHexIfBinary) await ShowInfoAsync();
+        else if (forceHexIfBinary && (IsExecutable(prefix) || FileCat.Core.Archives.Cab.CabHeader.LooksLikeCabinet(prefix))) await ShowInfoAsync();
         else if (_guess.LooksBinary && forceHexIfBinary) SetMode(true);
         UpdateStatus();
     }
@@ -962,7 +966,7 @@ public sealed class ViewerWindow : Window
                 reader.WithSource(source =>
                 {
                     _closing.Token.ThrowIfCancellationRequested();
-                    var report = FileCat.Core.Inspect.Inspectors.Inspect(new InspectionSource(source, _closing.Token), _closing.Token);
+                    var report = InspectSource(source, _closing.Token);
                     _closing.Token.ThrowIfCancellationRequested();
                     result = report?.ToText() ?? $"No structure inspector for this kind of file.\n\nSize: {source.Length:N0} bytes\nContent: {(_guess.LooksBinary ? "binary" : "text, " + _guess.Encoding.WebName + " (" + _guess.Evidence + ")")}";
                 });
@@ -991,6 +995,9 @@ public sealed class ViewerWindow : Window
         "Preview renders pages without running document actions or opening links. " +
         "Title, author, attachments and form fields are not interpreted in this view. " +
         "Text and Hex show the original bytes (F4).";
+
+    private static FileCat.Core.Inspect.InspectionReport? InspectSource(IContentSource source, CancellationToken ct) =>
+        FileCat.Core.Inspect.Inspectors.Inspect(new InspectionSource(source, ct), ct, source as FileContentSource);
 
     // A borrowed inspector source observes close between calls, including an inspector's short-read loop.
     // The reader retains ownership until the inspection returns.
@@ -1367,7 +1374,7 @@ public sealed class ViewerWindow : Window
                     reader.WithSource(source =>
                     {
                         ct.ThrowIfCancellationRequested();
-                        var inspection = FileCat.Core.Inspect.Inspectors.Inspect(new InspectionSource(source, ct), ct);
+                        var inspection = InspectSource(source, ct);
                         result = inspection?.ToText() ?? $"No structure inspector for this kind of file.\n\nSize: {source.Length:N0} bytes\nContent: {(guess.LooksBinary ? "binary" : "text, " + guess.Encoding.WebName + " (" + guess.Evidence + ")")}";
                     });
                     return result;
@@ -1538,7 +1545,7 @@ public sealed class ViewerWindow : Window
         _pictureBrowseFeedback = null;
         var provider = _services.Providers.For(next.Parent);
         Task<IContentSource?> Reopen(CancellationToken ct) => ViewerLauncher.ReopenSourceAsync(
-            _services, _deviceKey, () => provider.OpenContent(next), ct);
+            _services, _deviceKey, () => ArchiveReadOperation.OpenContent(provider, next, new ArchiveReadOperation(ct), null, out _), ct);
         var name = next.FileSystemPath ?? _services.Providers.Display(next.Parent).TrimEnd('\\', '/') + "/" + next.Name;
         long previousGeneration = _sourceGeneration;
         await RefreshAsync(Reopen, name);
@@ -2283,7 +2290,56 @@ public sealed class ViewerWindow : Window
         }
     }
 
-    private Task CopyAsync() => CopyContentAsync(displayed: false, explicitVisible: false);
+    private bool IsImageMode => _isPicture && !_isPdf;
+
+    private Task CopyAsync() => IsImageMode ? CopyPictureAsync() : CopyContentAsync(displayed: false, explicitVisible: false);
+
+    private async Task CopyPictureAsync()
+    {
+        if (_closing.IsCancellationRequested || Clipboard is not { } clipboard) return;
+        if (_picture.Picture is not { } picture)
+        {
+            _status.Text = "Wait for the image to appear before copying.";
+            return;
+        }
+
+        bool Current() => !_closing.IsCancellationRequested && IsImageMode && ReferenceEquals(_picture.Picture, picture);
+        try
+        {
+            await _copyWrites.WaitAsync(_closing.Token);
+            try
+            {
+                if (!Current()) return;
+                // Native clipboard readers may fetch the bitmap after this window has released its picture.
+                await clipboard.SetDataAsync(new PictureClipboardTransfer(picture.Bitmap));
+            }
+            finally { _copyWrites.Release(); }
+            if (Current()) _status.Text = "Image copied to the clipboard.";
+        }
+        catch (OperationCanceledException) when (_closing.IsCancellationRequested) { }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or NotSupportedException or System.Runtime.InteropServices.ExternalException)
+        {
+            if (Current()) _status.Text = "Image could not be copied: " + ex.Message;
+        }
+    }
+
+    private sealed class PictureClipboardTransfer : IDataTransfer, IAsyncDataTransfer
+    {
+        private readonly Bitmap _snapshot;
+        private readonly DataTransferItem[] _items;
+
+        public PictureClipboardTransfer(WriteableBitmap bitmap)
+        {
+            using var pixels = bitmap.Lock();
+            _snapshot = new WriteableBitmap(pixels.Format, pixels.AlphaFormat, pixels.Address, pixels.Size, pixels.Dpi, pixels.RowBytes);
+            _items = [DataTransferItem.Create(DataFormat.Bitmap, _snapshot)];
+        }
+
+        public IReadOnlyList<DataFormat> Formats => _items[0].Formats;
+        IReadOnlyList<IDataTransferItem> IDataTransfer.Items => _items;
+        IReadOnlyList<IAsyncDataTransferItem> IAsyncDataTransfer.Items => _items;
+        public void Dispose() => _snapshot.Dispose();
+    }
 
     private void UpdateCopyActions()
     {
@@ -2619,7 +2675,7 @@ public static class ViewerLauncher
     /// </summary>
     private static Task<IContentSource?> ReopenProviderAsync(AppServices services, FileCat.Core.Resources.ResourceProvider provider,
         ItemRef item, string deviceKey, CancellationToken ct) =>
-        ReopenSourceAsync(services, deviceKey, () => provider.OpenContent(item), ct);
+        ReopenSourceAsync(services, deviceKey, () => ArchiveReadOperation.OpenContent(provider, item, new ArchiveReadOperation(ct), null, out _), ct);
 
     internal static async Task<IContentSource?> ReopenSourceAsync(AppServices services, string deviceKey,
         Func<IContentSource?> open, CancellationToken ct)

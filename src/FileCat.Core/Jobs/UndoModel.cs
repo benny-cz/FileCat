@@ -57,8 +57,18 @@ public sealed class UndoReport
     public bool NeedsRecovery { get; }
     public string? JournalPath { get; }
     public int Count(UndoOutcomeKind kind) => Outcomes.Count(o => o.Outcome == kind);
-    public string Summary => $"{Count(UndoOutcomeKind.Restored):N0} restored · {Count(UndoOutcomeKind.Removed):N0} removed · " +
-        $"{Count(UndoOutcomeKind.Kept):N0} kept · {Count(UndoOutcomeKind.Failed):N0} failed · {Count(UndoOutcomeKind.NotAttempted):N0} not attempted";
+    /// <summary>What the undo did, naming only the outcomes that happened ("1 restored · 1 kept"), so it fits a status line.</summary>
+    public string Summary
+    {
+        get
+        {
+            var parts = new List<string>();
+            foreach (var (kind, words) in new[] { (UndoOutcomeKind.Restored, "restored"), (UndoOutcomeKind.Removed, "removed"),
+                         (UndoOutcomeKind.Kept, "kept"), (UndoOutcomeKind.Failed, "failed"), (UndoOutcomeKind.NotAttempted, "not attempted") })
+                if (Count(kind) is var count and > 0) parts.Add($"{count:N0} {words}");
+            return parts.Count == 0 ? "nothing to undo" : string.Join(" · ", parts);
+        }
+    }
 
     public string ToText(Func<string, string>? display = null)
     {

@@ -1,0 +1,33 @@
+# Maintainer: Marek Střihavka <5889050+benny-cz at users dot noreply dot github dot com>
+
+pkgname=filecat-bin
+pkgver=1.0.0
+pkgrel=1
+pkgdesc='Keyboard-first two-panel file manager (upstream Linux preview)'
+arch=('x86_64')
+url='https://github.com/benny-cz/FileCat'
+license=('MIT')
+depends=('glibc' 'libgcc' 'libstdc++' 'libssl.so=3-64' 'icu' 'fontconfig'
+         'libx11' 'libice' 'libsm' 'hicolor-icon-theme')
+optdepends=('xdg-utils: open files and links with desktop applications'
+            'libsecret: store remote connection credentials'
+            'webkit2gtk-4.1: rendered HTML and Markdown previews'
+            'udisks2: locate and access supported Linux devices for recovery')
+provides=("filecat=$pkgver")
+conflicts=('filecat')
+options=('!strip' '!debug')
+source=("$url/releases/download/v$pkgver/FileCat-$pkgver-linux-x64.tar.gz")
+sha256sums=('6a44158aac0897d8d4badcce5786ac72763146db7b24a2a438558cf8d978ef18')
+
+package() {
+    cd "$srcdir/FileCat-$pkgver"
+
+    install -d "$pkgdir/usr/lib/filecat" "$pkgdir/usr/bin"
+    cp -a -- . "$pkgdir/usr/lib/filecat/"
+    rm -f -- "$pkgdir/usr/lib/filecat/install-desktop-entry.sh"
+    ln -s ../lib/filecat/FileCat "$pkgdir/usr/bin/filecat"
+
+    install -Dm644 filecat.desktop "$pkgdir/usr/share/applications/filecat.desktop"
+    install -Dm644 filecat.png "$pkgdir/usr/share/icons/hicolor/256x256/apps/filecat.png"
+    install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

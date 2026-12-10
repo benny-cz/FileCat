@@ -20,7 +20,7 @@ public sealed partial class DiskSpaceWindow
 
         private void AddRecordedResultControls(StackPanel toolbar)
         {
-            _recordedHelp.Child = _recordedResult;
+            _recordedHelp.Child = _recordedResult; FocusFrameWhileOff(_recordedHelp, _recordedResult);
             var bar = new WrapPanel { ItemSpacing = 8, Children = { _recordedHelp, _cancelRecorded } };
             toolbar.Children.Add(_previewNotice); toolbar.Children.Add(bar);
             AutomationProperties.SetName(_previewNotice, "Recorded scan preview notice");
@@ -55,7 +55,20 @@ public sealed partial class DiskSpaceWindow
 
         private async Task OpenRecordedResultAsync()
         {
-            if (_disposed || _openingRecorded || !Model.CanOpenRecordedResult || Model.HistoryServices is not { } services) return;
+            if (_disposed || _openingRecorded || Model.HistoryServices is null) return;
+            // The preview's view updates wait while the recorded result takes over its displayed revision.
+            _openingRecorded = true; IDisposable? held = null;
+            try { held = await Model.HoldViewUpdatesAsync(Model.HistoryLifetime); }
+            catch (OperationCanceledException) { }
+            finally { _openingRecorded = false; }
+            if (held is null) return;
+            using (held) await OpenHeldRecordedResultAsync();
+        }
+
+        private async Task OpenHeldRecordedResultAsync()
+        {
+            if (_disposed || _openingRecorded || Model.HistoryServices is not { } services) return;
+            if (Model.RecordedResultUnavailableReason is { } refusal) { Model.SetStatus("Recorded result unavailable: " + refusal); RefreshRecordedResultAvailability(); return; }
             using var actual = _actualWork.Enter(); using var cancel = CancellationTokenSource.CreateLinkedTokenSource(Model.HistoryLifetime);
             using var captured = Model.CaptureDisplayedRevision(); var before = captured.Snapshot;
             var saved = Model.PublishedReportView; string scope = Model.Selection.Scope; string? focus = Model.Selection.Focus;
@@ -66,7 +79,7 @@ public sealed partial class DiskSpaceWindow
                 RefreshRecordedResultAvailability();
                 Model.SetStatus("Opening every recorded entry. This preview and its review references remain available.");
                 await _window.AddPreparedIndexedSessionAsync(Model.AcquireRecordedDatasetAsync, saved.Metric, null, saved, cancel.Token, services,
-                    historyNotice: Model.HistoryNotice, prepareView: async (current, token) =>
+                    historyNotice: Model.HistoryNotice, tabRole: "recorded", prepareView: async (current, token) =>
                     {
                         if (before.Identity.SessionId != current.Descriptor.Identity.SessionId || before.Identity.Epoch != current.Descriptor.Identity.Epoch ||
                             before.Identity.HostProfile != current.Descriptor.Identity.HostProfile)

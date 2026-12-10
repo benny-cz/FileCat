@@ -104,6 +104,12 @@ internal sealed class ArchiveTargetReviewer(Func<string, CancellationToken, IArc
             result = await assessor.AssessAsync(new(profile, observed.Version.Length, observed.Version.Sha256),
                 () => lease.File.OpenReadView(observed, ct), ct, actual == ArchiveEncryptionMode.None ? null : password?.CreateGrant()).ConfigureAwait(false);
         }
+        catch (ArchiveWriteException error)
+        {
+            ArchiveWriteMessages.ExplainCabRefusal(error, profile,
+                () => lease.File.OpenReadView(observed, ct), ct);
+            throw;
+        }
         ct.ThrowIfCancellationRequested();
         lease.File.Review(observed, ct);
         ct.ThrowIfCancellationRequested();

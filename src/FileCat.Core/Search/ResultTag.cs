@@ -14,6 +14,10 @@ public sealed record ResultTag(Location Parent, string RelativeFolder, EntryKind
     /// <summary>Distinguishes duplicate names in one container (archives), so the entry maps back to its exact member.</summary>
     public int Ordinal { get; init; }
 
+    /// <summary>Metadata retained when a working-set reference was collected, for transfer revalidation.</summary>
+    public long? ReferenceSize { get; init; }
+    public long? ReferenceModified { get; init; }
+
     /// <summary>What the result set says about the item (its group among duplicates), shown in a details column.</summary>
     public string? Note { get; init; }
 

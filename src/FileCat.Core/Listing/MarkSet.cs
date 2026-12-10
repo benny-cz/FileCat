@@ -9,6 +9,9 @@ public sealed class MarkSet
 
     public int Count { get; private set; }
 
+    /// <summary>Frozen bits for a worker projection; later mark edits cannot change this selection.</summary>
+    public MarkSet Snapshot() => new() { _bits = (ulong[])_bits.Clone(), Count = Count };
+
     public bool Get(int index) =>
         index >= 0 && (index >> 6) < _bits.Length && (_bits[index >> 6] & (1UL << (index & 63))) != 0;
 

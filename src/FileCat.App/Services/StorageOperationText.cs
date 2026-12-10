@@ -36,14 +36,31 @@ internal static class StorageOperationText
         _ => "Additional items may not have been discovered; counts cover observed items only.",
     };
 
-    internal static string Details(StorageResultSnapshot snapshot)
+    /// <summary>
+    /// Coverage in words. While the job runs its folders are not finished yet, so the snapshot's completeness is no verdict:
+    /// it only says whether a folder could not be listed so far (2026-12-08: a running job read "not fully completed").
+    /// </summary>
+    internal static string Completeness(StorageCompleteness completeness, bool finished) => finished ? Completeness(completeness)
+        : completeness == StorageCompleteness.UnknownRemainder
+            ? "Some folder contents could not be listed; the rest of the scope is still being checked."
+            : "The rest of the scope is still being checked.";
+
+    /// <summary>
+    /// The typed outcome in words; <paramref name="finished"/> false for a job still at work. With its
+    /// <paramref name="job"/>, a refusal also names the reason the job recorded: it stopped before the first storage call,
+    /// so that reason exists only as a job issue, never as a typed storage reason.
+    /// </summary>
+    internal static string Details(StorageResultSnapshot snapshot, bool finished = true, Job? job = null)
     {
-        var parts = new List<string> { Counts(snapshot) + ".", Completeness(snapshot.Discovery) };
+        var parts = new List<string> { Counts(snapshot) + ".", Completeness(snapshot.Discovery, finished) };
         if (snapshot.PersistenceFault) parts.Add("Result not confirmed: storage evidence could not be saved or finalized reliably.");
         else if (snapshot.Counts.Uncertain > 0) parts.Add("Result not confirmed: the effect of a native call remains uncertain.");
         else if (snapshot.ReviewPending) parts.Add("Result not confirmed: storage evidence or ownership needs review.");
         if (snapshot.Canceled) parts.Add("Stopped; completed changes remain.");
-        if (snapshot.ExecutionRefused) parts.Add("Execution was refused; review the recorded reason.");
+        if (snapshot.ExecutionRefused)
+            parts.Add(job is not null && JobIssue.Summarize(job.Issues) is { } reason
+                ? "Execution was refused: " + reason
+                : "Execution was refused; review the recorded reason.");
         if (snapshot.ObservationCounts) parts.Add("Counts describe observations; some repeated identities could not be reconciled.");
         return string.Join(" ", parts);
     }

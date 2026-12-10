@@ -19,8 +19,9 @@ public sealed partial class DiskSpaceWindow
             RefreshBranchAvailability();
             string? refusal = _branchRefresh is not null ? "A branch refresh is already running." :
                 Model.RescanUnavailableReason ?? (!_window._admissionPool.HasCapacity ? _window._admissionPool.Refusal : null);
-            _rescan.IsEnabled = refusal is null;
-            string detail = refusal ?? "Revalidate and scan the same captured locations with the same component policy. Open the new epoch in another tab; keep this result, marks and review basket. Focus is retained only where entry identity can be verified.";
+            const string usual = "Revalidate and scan the same captured locations with the same component policy. Open the new epoch in another tab; keep this result, marks and review basket. Focus is retained only where entry identity can be verified.";
+            Offer(_rescan, refusal, usual);
+            string detail = refusal ?? usual;
             if (_rescanReason == detail) return;
             _rescanReason = detail;
             AutomationProperties.SetHelpText(_rescanHelp, detail);
@@ -38,7 +39,7 @@ public sealed partial class DiskSpaceWindow
                 refreshed = await Model.CreateRescannedAsync();
                 if (_disposed || _window._closed || refreshed is null) return;
                 var transferred = admission; admission = null;
-                _window.AddReservedSession(refreshed, [], transferred);
+                _window.AddReservedSession(refreshed, [], transferred, tabRole: "rescan");
                 refreshed = null;
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidOperationException)

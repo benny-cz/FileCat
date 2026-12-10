@@ -18,6 +18,7 @@ public sealed record MemberLimits(long Declared, long Compressed, long MaxLength
 
     /// <summary>Small members may compress extremely well; the ratio is judged once this much was produced.</summary>
     public const long RatioAfter = 64L * 1024 * 1024;
+    internal const string ExpansionRatioText = "The member exceeds the expansion-ratio limit (possible decompression bomb); extraction was stopped.";
 
     /// <param name="maxLength">The cap when the size is unknown (with a known size, the size plus <see cref="Slack"/>).</param>
     public static MemberLimits Of(long declared, long compressed, long maxLength, long maxRatio, uint? crc = null) =>
@@ -29,7 +30,7 @@ public sealed record MemberLimits(long Declared, long Compressed, long MaxLength
             throw new InvalidDataException(Declared >= 0 ? "The member expands beyond its declared size; extraction was stopped."
                 : "The member is larger than FileCat extracts in one piece.");
         if (produced > RatioAfter && produced / Compressed > MaxRatio)
-            throw new InvalidDataException("The member exceeds the expansion-ratio limit (possible decompression bomb); extraction was stopped.");
+            throw new InvalidDataException(ExpansionRatioText);
     }
 
     public void CheckEnd(long produced, uint? crc)
@@ -87,6 +88,7 @@ public sealed class ProgressiveContent : IContentSource
     private readonly object _gate;
     private Func<Stream>? _open;
     private Action? _closed;
+    private Action? _interrupt;
     private readonly MemberLimits _limits;
     private Action? _verifySource;
     private Action? _verifyDiskSpool;
@@ -114,7 +116,7 @@ public sealed class ProgressiveContent : IContentSource
         : this(displayName, gate, open, limits, maxKept, tempDirectory, closed, verifySource, null) { }
 
     internal ProgressiveContent(string displayName, object gate, Func<Stream> open, MemberLimits limits, long maxKept, string tempDirectory,
-        Action? closed, Action? verifySource, Action? verifyDiskSpool)
+        Action? closed, Action? verifySource, Action? verifyDiskSpool, Action? interrupt = null)
     {
         if (limits.Declared < 0) throw new ArgumentException("Progressive content needs a declared size.", nameof(limits));
         DisplayName = displayName;
@@ -124,6 +126,7 @@ public sealed class ProgressiveContent : IContentSource
         _maxKept = ProcessAuthority.IsElevatedOrRoot ? Math.Min(maxKept, 64L * 1024 * 1024) : maxKept;
         _tempDirectory = tempDirectory;
         _closed = closed;
+        _interrupt = interrupt;
         _verifySource = verifySource;
         _verifyDiskSpool = verifyDiskSpool;
     }
@@ -132,6 +135,7 @@ public sealed class ProgressiveContent : IContentSource
     public bool CanSeek => true;
     public string? LocalPath => null;
     public ContentRevision? GetRevision() => null;
+    internal bool IsDisposed => _disposed;
 
     /// <summary>The declared size until the end was reached, then what was produced.</summary>
     public long Length
@@ -368,6 +372,7 @@ public sealed class ProgressiveContent : IContentSource
     public void Dispose()
     {
         _disposed = true;
+        Interlocked.Exchange(ref _interrupt, null)?.Invoke();
         lock (_gate)
         {
             if (_closedOnce) return;

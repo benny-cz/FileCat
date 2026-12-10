@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>filecat-tui</AssemblyName>
+    <RootNamespace>FileCat.Terminal.PrivateHost</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../FileCat.Terminal/FileCat.Terminal.csproj" />
+  </ItemGroup>
+</Project>

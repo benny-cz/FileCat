@@ -217,6 +217,10 @@ public static partial class SystemPrompts
     /// <summary>Tests only: the statfs flags of <paramref name="folder"/>'s volume on macOS.</summary>
     internal static uint? MacVolumeFlagsForTests(string folder) => OperatingSystem.IsMacOS() ? MacVolumeFlags(folder) : null;
 
+    /// <summary>A recovery claim cannot rely on kernel file locks on a remote macOS home volume.</summary>
+    internal static bool IsLocalMacVolume(string folder) =>
+        OperatingSystem.IsMacOS() && MacVolumeFlags(folder) is { } flags && (flags & MountLocal) != 0;
+
     // Darwin's statfs (the 64-bit inode layout): f_flags at offset 64. x64 names it statfs$INODE64; arm64 has only that layout.
     private static unsafe uint? MacVolumeFlags(string folder)
     {

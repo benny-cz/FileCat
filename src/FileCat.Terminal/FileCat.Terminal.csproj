@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Library</OutputType>
+    <AssemblyName>FileCat.Terminal</AssemblyName>
+    <RootNamespace>FileCat.Terminal</RootNamespace>
+  </PropertyGroup>
+  <!-- A person's hands-on check build only (dotnet publish -p:FileCatHumanCheck=true); never a release. -->
+  <PropertyGroup Condition="'$(FileCatHumanCheck)' == 'true'">
+    <DefineConstants>$(DefineConstants);FILECAT_HUMAN_CHECK</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../FileCat.Application/FileCat.Application.csproj" />
+    <!-- Read-only archive browsing and extraction (plan Package 5a): ZIP is in Core, TAR/7z/RAR/ISO and compressed files here. -->
+    <ProjectReference Include="../FileCat.Archives/FileCat.Archives.csproj" />
+    <ProjectReference Include="../FileCat.Remote/FileCat.Remote.csproj" />
+    <ProjectReference Include="../FileCat.Platform.Windows/FileCat.Platform.Windows.csproj" />
+    <ProjectReference Include="../FileCat.Recovery/FileCat.Recovery.csproj" />
+    <PackageReference Include="Terminal.Gui" />
+    <InternalsVisibleTo Include="FileCat.Terminal.Tests" />
+  </ItemGroup>
+</Project>

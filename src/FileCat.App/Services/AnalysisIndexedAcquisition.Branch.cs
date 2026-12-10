@@ -1,6 +1,7 @@
 using System.Globalization;
 using FileCat.Core.Analysis;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Threading;
 using FileCat.Platform.Windows.Analysis;
 
 namespace FileCat.App.Services;
@@ -12,7 +13,7 @@ internal sealed partial class AnalysisIndexedAcquisition
         get
         {
             lock (_gate)
-                return _close is null && _session is { Completion.IsCompletedSuccessfully: true, SourceCloseFailures: 0 } &&
+                return _close is null && _session is { Completion.IsCompletedSuccessfully: true, SourceCloseFailures: 0, HasFinishedObservations: true } &&
                     _runtimeLocations.Length != 0;
         }
     }
@@ -34,7 +35,8 @@ internal sealed partial class AnalysisIndexedAcquisition
         IAnalysisBackend? branch = null;
         try
         {
-            branch = await OpenRuntimeBranchAsync(runtime, cancellation, preparationDeviceChanged).ConfigureAwait(false);
+            branch = await OpenRuntimeBranchAsync(_services.Io, runtime.Location, runtime.Selection, cancellation,
+                preparationDeviceChanged).ConfigureAwait(false);
             cancellation.ThrowIfCancellationRequested();
             lock (_gate) ObjectDisposedException.ThrowIf(_close is not null, this);
             next.Start([branch], progress, runtime.Components, runtime.Session.ExclusionsForBranch(runtime.RootIndex, runtime.Selection.Children));
@@ -55,7 +57,8 @@ internal sealed partial class AnalysisIndexedAcquisition
     private sealed record RuntimeBranch(AnalysisSession Session, AnalysisComponentPreset Components, BranchSelection Selection,
         int RootIndex, string Location);
 
-    private async Task<RuntimeBranch> CaptureRuntimeBranchAsync(SessionIdentity expected, ulong path, CancellationToken cancellation, bool includeFile = false)
+    private async Task<RuntimeBranch> CaptureRuntimeBranchAsync(SessionIdentity expected, ulong path, CancellationToken cancellation, bool includeFile = false,
+        bool selectFolder = false)
     {
         AnalysisSession session;
         string[] locations;
@@ -68,25 +71,29 @@ internal sealed partial class AnalysisIndexedAcquisition
             components = _runtimeComponents;
         }
 
-        var selection = await CaptureBranchAsync(session, expected, path, includeFile, cancellation).ConfigureAwait(false);
-        if (!int.TryParse(selection.Root.Id, NumberStyles.None, CultureInfo.InvariantCulture, out int ordinal) ||
-            ordinal < 1 || ordinal > locations.Length || ordinal.ToString(CultureInfo.InvariantCulture) != selection.Root.Id)
-            throw new InvalidOperationException("The recorded folder has no verified runtime root.");
-        return new(session, components, selection, ordinal - 1, locations[ordinal - 1]);
+        var selection = await CaptureBranchAsync(session, expected, path, includeFile, cancellation, selectFolder).ConfigureAwait(false);
+        int index = RuntimeRootIndex(selection.Root, locations.Length);
+        return new(session, components, selection, index, locations[index]);
     }
 
-    private async Task<IAnalysisBackend> OpenRuntimeBranchAsync(RuntimeBranch runtime, CancellationToken cancellation,
-        Action<string>? preparationDeviceChanged = null)
+    private static int RuntimeRootIndex(RootBinding root, int count)
     {
-        var selection = runtime.Selection;
-        var location = runtime.Location;
+        if (!int.TryParse(root.Id, NumberStyles.None, CultureInfo.InvariantCulture, out int ordinal) ||
+            ordinal < 1 || ordinal > count || ordinal.ToString(CultureInfo.InvariantCulture) != root.Id)
+            throw new NotSupportedException("The recorded folder has no verified runtime root.");
+        return ordinal - 1;
+    }
+
+    private static async Task<IAnalysisBackend> OpenRuntimeBranchAsync(DeviceIoScheduler io, string location,
+        BranchSelection selection, CancellationToken cancellation, Action<string>? preparationDeviceChanged = null)
+    {
         IAnalysisBackend? parent = null;
         IAnalysisBackend? branch = null;
         try
         {
             var device = PathUtil.GetDeviceKey(location);
             preparationDeviceChanged?.Invoke(device);
-            parent = await AnalysisIo.Run(_services.Io, device, _ => PrepareRoot(location), cancellation).ConfigureAwait(false);
+            parent = await AnalysisIo.Run(io, device, _ => PrepareRoot(location), cancellation).ConfigureAwait(false);
             cancellation.ThrowIfCancellationRequested();
             if (parent.Root.Assurance != IdentityAssurance.Verified || parent.Root.Scheme != selection.Root.Scheme ||
                 parent.Root.NameRules != selection.Root.NameRules || parent.Root.TraversalBoundary != selection.Root.TraversalBoundary ||
@@ -102,7 +109,7 @@ internal sealed partial class AnalysisIndexedAcquisition
             else
             {
                 var opened = parent;
-                branch = await AnalysisIo.Run(_services.Io, device, token => opened switch
+                branch = await AnalysisIo.Run(io, device, token => opened switch
                 {
                     WindowsAnalysisBackend windows => (IAnalysisBackend)windows.OpenBranch(selection.Children, token),
                     UnixAnalysisBackend unix => unix.OpenBranch(selection.Children, token),
@@ -110,11 +117,10 @@ internal sealed partial class AnalysisIndexedAcquisition
                 }, cancellation).ConfigureAwait(false);
                 var retainedParent = parent;
                 parent = null;
-                await AnalysisIo.ReleaseAsync(_services.Io, retainedParent).ConfigureAwait(false);
+                await AnalysisIo.ReleaseAsync(io, retainedParent).ConfigureAwait(false);
             }
 
             cancellation.ThrowIfCancellationRequested();
-            lock (_gate) ObjectDisposedException.ThrowIf(_close is not null, this);
             var openedBranch = branch;
             branch = null;
             return openedBranch;
@@ -122,8 +128,8 @@ internal sealed partial class AnalysisIndexedAcquisition
         catch (Exception failure)
         {
             var closing = new List<Task>();
-            if (parent is not null) closing.Add(AnalysisIo.ReleaseAsync(_services.Io, parent));
-            if (branch is not null) closing.Add(AnalysisIo.ReleaseAsync(_services.Io, branch));
+            if (parent is not null) closing.Add(AnalysisIo.ReleaseAsync(io, parent));
+            if (branch is not null) closing.Add(AnalysisIo.ReleaseAsync(io, branch));
             try { await Task.WhenAll(closing).ConfigureAwait(false); }
             catch (Exception close) when (AnalysisCloseUnconfirmedException.IsPresent(close))
             { throw new AnalysisCloseUnconfirmedException(new AggregateException(failure, close)); }
@@ -131,11 +137,11 @@ internal sealed partial class AnalysisIndexedAcquisition
         }
     }
 
-    private sealed record BranchSelection(RootBinding Root, AnalysisBranchComponent RootComponent, AnalysisBranchComponent[] Children,
+    internal sealed record BranchSelection(RootBinding Root, AnalysisBranchComponent RootComponent, AnalysisBranchComponent[] Children,
         AnalysisPathMetadata? SelectedFile);
 
     private static async Task<BranchSelection> CaptureBranchAsync(AnalysisSession session, SessionIdentity expected, ulong selected,
-        bool includeFile, CancellationToken cancellation)
+        bool includeFile, CancellationToken cancellation, bool selectFolder = false)
     {
         cancellation.ThrowIfCancellationRequested();
         if (selected == 0) throw new InvalidOperationException("Choose an observed entry in the analysis.");
@@ -173,53 +179,64 @@ internal sealed partial class AnalysisIndexedAcquisition
                 actual.Revision != expected.Revision)
                 throw new InvalidOperationException("Choose an entry in the finished observation revision.");
 
-            var path = await read(selected, cancellation).ConfigureAwait(false);
-            AnalysisPathMetadata? selectedFile = null;
-            if (includeFile && path.Kind == AnalysisKind.File)
+            return await ReadBranchSelectionAsync(roots, await read(selected, cancellation).ConfigureAwait(false), includeFile,
+                read, cancellation, selectFolder).ConfigureAwait(false);
+        }
+    }
+
+    private static async Task<BranchSelection> ReadBranchSelectionAsync(IReadOnlyList<RootBinding> roots,
+        AnalysisPathMetadata path, bool includeFile, Func<ulong, CancellationToken, Task<AnalysisPathMetadata>> read,
+        CancellationToken cancellation, bool selectFolder = false)
+    {
+        // The selected file, or with selectFolder a folder (M-05), is verified as a child of the branch's folder.
+        AnalysisPathMetadata? selectedFile = null;
+        if (includeFile && (path.Kind == AnalysisKind.File || selectFolder && path.Kind == AnalysisKind.Directory))
+        {
+            bool file = path.Kind == AnalysisKind.File;
+            if (path.ParentId == 0)
+                throw new NotSupportedException(file ? "Reveal this file from an analysis of its containing folder."
+                    : "This is a scanned folder itself. Analyze the folder that holds it to select it there.");
+            if (path.ParentId >= path.Id || !path.IncludedByPolicy || path.MetadataState != MeasurementState.Known ||
+                path.Cloud == true || path.ObservedIdentity is null ||
+                path.Times is not { CreatedUtc: not null, CreatedPrecisionTicks: not null })
+                throw new NotSupportedException(file ? "The file lacks verified identity and creation-time evidence."
+                    : "The folder lacks verified identity and creation-time evidence.");
+            selectedFile = path.RawName.IsDefaultOrEmpty
+                ? path with { RawName = [.. AnalysisRawNames.Encode(path.NameEncoding, path.Name)] }
+                : path;
+            path = await read(path.ParentId, cancellation).ConfigureAwait(false);
+            if (path.RootId != selectedFile.RootId) throw new AnalysisSourceChangedException();
+        }
+        var root = roots.SingleOrDefault(item => item.Id == path.RootId);
+        if (root is not { Scheme: "file", Kind: AnalysisKind.Directory, Assurance: IdentityAssurance.Verified,
+                Disposition: AnalysisRootDisposition.Active, ObservedObjectIdentity: not null, SourceIdentity: not null })
+            throw new NotSupportedException("This location has no qualified live folder binding.");
+
+        var chain = new List<AnalysisBranchComponent>();
+        while (true)
+        {
+            cancellation.ThrowIfCancellationRequested();
+            if (path.RootId != root.Id || path.Kind != AnalysisKind.Directory || !path.IncludedByPolicy ||
+                path.MetadataState != MeasurementState.Known || path.Cloud == true || path.ObservedIdentity is null ||
+                path.Times is not { CreatedUtc: { } created, CreatedPrecisionTicks: { } precision })
+                throw new NotSupportedException("This branch lacks verified identity and creation-time evidence.");
+
+            var component = new AnalysisBranchComponent(path.Name, path.ObservedIdentity, created, precision);
+            if (path.ParentId == 0)
             {
-                if (path.ParentId == 0)
-                    throw new NotSupportedException("Reveal this file from an analysis of its containing folder.");
-                if (path.ParentId >= path.Id || !path.IncludedByPolicy || path.MetadataState != MeasurementState.Known ||
-                    path.Cloud == true || path.ObservedIdentity is null ||
-                    path.Times is not { CreatedUtc: not null, CreatedPrecisionTicks: not null })
-                    throw new NotSupportedException("The file lacks verified identity and creation-time evidence.");
-                selectedFile = path.RawName.IsDefaultOrEmpty
-                    ? path with { RawName = [.. AnalysisRawNames.Encode(path.NameEncoding, path.Name)] }
-                    : path;
-                path = await read(path.ParentId, cancellation).ConfigureAwait(false);
-                if (path.RootId != selectedFile.RootId) throw new AnalysisSourceChangedException();
+                if (path.ObservedIdentity != root.ObservedObjectIdentity) throw new AnalysisSourceChangedException();
+                chain.Reverse();
+                if (chain.Count != 0) AnalysisBranchComponent.Validate(chain, OperatingSystem.IsWindows());
+                return new(root, component, chain.ToArray(), selectedFile);
             }
-            var root = roots.SingleOrDefault(item => item.Id == path.RootId);
-            if (root is not { Scheme: "file", Kind: AnalysisKind.Directory, Assurance: IdentityAssurance.Verified,
-                    Disposition: AnalysisRootDisposition.Active, ObservedObjectIdentity: not null, SourceIdentity: not null })
-                throw new NotSupportedException("This location has no qualified live folder binding.");
 
-            var chain = new List<AnalysisBranchComponent>();
-            while (true)
-            {
-                cancellation.ThrowIfCancellationRequested();
-                if (path.RootId != root.Id || path.Kind != AnalysisKind.Directory || !path.IncludedByPolicy ||
-                    path.MetadataState != MeasurementState.Known || path.Cloud == true || path.ObservedIdentity is null ||
-                    path.Times is not { CreatedUtc: { } created, CreatedPrecisionTicks: { } precision })
-                    throw new NotSupportedException("This branch lacks verified identity and creation-time evidence.");
-
-                var component = new AnalysisBranchComponent(path.Name, path.ObservedIdentity, created, precision);
-                if (path.ParentId == 0)
-                {
-                    if (path.ObservedIdentity != root.ObservedObjectIdentity) throw new AnalysisSourceChangedException();
-                    chain.Reverse();
-                    if (chain.Count != 0) AnalysisBranchComponent.Validate(chain, OperatingSystem.IsWindows());
-                    return new(root, component, chain.ToArray(), selectedFile);
-                }
-
-                if (chain.Count >= AnalysisBranchComponent.MaximumDepth || path.ParentId >= path.Id)
-                    throw new NotSupportedException("This branch exceeds the qualified ancestry limit.");
-                byte[] textBytes = AnalysisRawNames.Encode(path.NameEncoding, path.Name);
-                if (!path.RawName.IsDefaultOrEmpty && !path.RawName.AsSpan().SequenceEqual(textBytes))
-                    throw new NotSupportedException("The branch has a raw name that cannot be reopened losslessly.");
-                chain.Add(component);
-                path = await read(path.ParentId, cancellation).ConfigureAwait(false);
-            }
+            if (chain.Count >= AnalysisBranchComponent.MaximumDepth || path.ParentId >= path.Id)
+                throw new NotSupportedException("This branch exceeds the qualified ancestry limit.");
+            byte[] textBytes = AnalysisRawNames.Encode(path.NameEncoding, path.Name);
+            if (!path.RawName.IsDefaultOrEmpty && !path.RawName.AsSpan().SequenceEqual(textBytes))
+                throw new NotSupportedException("The branch has a raw name that cannot be reopened losslessly.");
+            chain.Add(component);
+            path = await read(path.ParentId, cancellation).ConfigureAwait(false);
         }
     }
 }

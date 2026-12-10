@@ -126,8 +126,10 @@ internal sealed class RarReader : IMemberReader, IVolumeStreams
         if ((uint)index >= (uint)_archive.Members.Count) throw new FileNotFoundException("The member is no longer in the archive.");
         var member = _archive.Members[index];
         if (member.Kind != MemberKind.File) return Stream.Null;
-        if (member.Encrypted && !CanDecrypt(member)) throw new InvalidDataException(_password is null
-            ? "This member is encrypted; FileCat does not ask for archive passwords." : member.EncryptionError ?? "Password reading for this older RAR encryption format is not implemented.");
+        // RAR5 parameters parsed and no password held: Reread asks for it. Older RAR encryption has no reader here.
+        if (member.Encrypted && !CanDecrypt(member)) throw new InvalidDataException(_password is null && member.Encryption is not null
+            ? Core.Archives.ArchiveReadPasswords.LockedMember
+            : member.EncryptionError ?? "Password reading for this older RAR encryption format is not implemented.");
         if (!member.Complete) throw new InvalidDataException("This member continues in a volume that is missing.");
         try
         {

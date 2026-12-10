@@ -160,7 +160,7 @@ public sealed partial class DiskSpaceWindow
             if (_result is null || _services is not { } services) return;
             var savedView = CaptureAppliedComparisonView();
             await using var captured = await _result.CaptureBundleAsync(savedView, _previousLabel, _previousRootIds, _currentRootIds, token);
-            var name = new TextBox { Text = "Comparison " + DateTime.Now.ToString("yyyy-MM-dd HHmmss", CultureInfo.InvariantCulture) + ".fcdsc", MaxLength = 120 };
+            var name = new TextBox { Text = "Comparison " + DiskSpaceViewModel.FileStamp(DateTime.Now) + ".fcdsc", MaxLength = 120 };
             AutomationProperties.SetName(name, "Comparison filename"); var error = Text("");
             name.TextChanged += (_, _) => error.Text = IndexedComparisonNameError(name.Text) ?? "";
             var body = new StackPanel { Spacing = 8, Children =

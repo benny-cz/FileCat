@@ -15,5 +15,6 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\FileCat.Platform.Windows\FileCat.Platform.Windows.csproj" />
+    <InternalsVisibleTo Include="FileCat.Platform.Windows.Tests" />
   </ItemGroup>
 </Project>

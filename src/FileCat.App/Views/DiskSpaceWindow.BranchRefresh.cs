@@ -30,7 +30,7 @@ public sealed partial class DiskSpaceWindow
         var progress = new Progress<AnalysisProgress>(update =>
         {
             if (!cancellation.IsCancellationRequested)
-                report($"Branch refresh: {update.Phase} · {update.ObservedPaths:N0} observed paths.");
+                report($"Branch refresh: {FileCat.App.ViewModels.DiskSpaceViewModel.PhaseLabel(update.Phase)} · {update.ObservedPaths:N0} observed paths.");
         });
         var opened = await AddOwnedAcquisitionAsync(services,
             token => owner.BeginBranchRefreshAsync(revision, path, progress, token), view, cancellation,
@@ -39,7 +39,7 @@ public sealed partial class DiskSpaceWindow
                 var root = await dataset.ReadPathAsync(1, token);
                 if (root.ParentId == 0 && root.Kind == AnalysisKind.Directory) focus = root.Id;
                 return view;
-            }, () => focus);
+            }, () => focus, tabRole: "refresh");
         if (opened.Memory?.Tree is { } tree && tree.Snapshot.Nodes.FirstOrDefault() is { ParentId: 0 } memoryRoot)
             opened.Memory.Focus(AnalysisTree.Key(memoryRoot.Id));
         report("The refreshed branch opened in a new tab with its own totals. The earlier observations and review were kept.");
@@ -47,7 +47,8 @@ public sealed partial class DiskSpaceWindow
 
     private static void SetBranchAvailability(Button button, Border help, string? refusal, ref string? previous)
     {
-        button.IsEnabled = refusal is null;
+        // M-16: the button itself gives the reason too, not only the focusable frame around it.
+        Offer(button, refusal, BranchHelp);
         string detail = refusal ?? BranchHelp;
         if (detail == previous) return;
         previous = detail;
@@ -65,7 +66,7 @@ public sealed partial class DiskSpaceWindow
 
         private void AddBranchRefreshControls(WrapPanel toolbar)
         {
-            _refreshBranchHelp.Child = _refreshBranch;
+            _refreshBranchHelp.Child = _refreshBranch; FocusFrameWhileOff(_refreshBranchHelp, _refreshBranch);
             toolbar.Children.Add(_refreshBranchHelp);
             toolbar.Children.Add(_stopBranchRefresh);
             AutomationProperties.SetName(_refreshBranchHelp, "Refresh captured folder");
@@ -131,7 +132,7 @@ public sealed partial class DiskSpaceWindow
 
         private void AddBranchRefreshControls(WrapPanel toolbar)
         {
-            _runtimeBranchHelp.Child = _runtimeBranch;
+            _runtimeBranchHelp.Child = _runtimeBranch; FocusFrameWhileOff(_runtimeBranchHelp, _runtimeBranch);
             toolbar.Children.Add(_runtimeBranchHelp);
             toolbar.Children.Add(_runtimeStopBranch);
             AutomationProperties.SetName(_runtimeBranchHelp, "Refresh captured folder");
@@ -163,10 +164,11 @@ public sealed partial class DiskSpaceWindow
             SetBranchAvailability(_runtimeBranch, _runtimeBranchHelp, refusal, ref _runtimeBranchHelpText);
         }
 
-        private async Task StartBranchRefreshAsync()
+        /// <summary>Refreshes the selected folder, or <paramref name="folder"/> (M-05: an unread item's folder).</summary>
+        private async Task StartBranchRefreshAsync(ulong? folder = null)
         {
             if (_disposed || _runtimeBranchCancel is not null || _runtimeRescanCancel is not null || _services is not { } services ||
-                _runtimeAcquisition is not { HasRuntimeBranchContext: true } owner || BranchFolder is not { } path ||
+                _runtimeAcquisition is not { HasRuntimeBranchContext: true } owner || BranchTarget(folder, BranchFolder) is not { } path ||
                 _actualWork.HasUnconfirmedClose || !_window._admissionPool.HasCapacity) return;
             using var actual = _actualWork.Enter();
             using var cancel = CancellationTokenSource.CreateLinkedTokenSource(_selectionLifetime.Token);

@@ -26,7 +26,7 @@ public sealed partial class ReportWindow
     }
 
     internal static ReportWindow CreateStorageCalls(string subject, StorageJournalPrefix prefix, bool activeAtCapture,
-        Func<long, CancellationToken, Task<StorageCallEvidencePage>> load)
+        Func<long, CancellationToken, Task<StorageCallEvidencePage>> load, JobManager? mutationJobs = null)
     {
         long after = 0; int generation = 0; StorageCallEvidencePage? current = null;
         var first = new Button { Content = "First recorded call page", IsEnabled = false };
@@ -53,7 +53,7 @@ public sealed partial class ReportWindow
                 current = page; first.IsEnabled = requestedAfter != 0; next.IsEnabled = page.More;
             });
             return StorageCallEvidenceText.Format(page, activeAtCapture);
-        });
+        }, mutationJobs);
         window._refresh.IsVisible = false;
         window._copyAll.Content = "Copy this call page";
         window._save.Content = "Save this call page…";

@@ -12,7 +12,7 @@ public sealed partial class DiskSpaceWindow
     private sealed partial class IndexedSessionView
     {
         private readonly Button _copyCapturedPath = new() { Content = "Copy path", IsEnabled = false };
-        private string? _clipboardPath;
+        private string? _clipboardPath, _clipboardRefusal;
 
         private void SetClipboardInspection(AnalysisExplorerInspection? detail)
         {
@@ -25,27 +25,33 @@ public sealed partial class DiskSpaceWindow
                     AnalysisClipboardPath.Format(root, ClipboardAncestry(detail)),
                 _ => (null, "No location was recorded for this entry.")
             };
-            _clipboardPath = path;
-            string help = path is null ? refusal : "Copy the literal path from the captured inventory.";
-            AutomationProperties.SetHelpText(_copyCapturedPath, help);
-            ToolTip.SetTip(_copyCapturedPath, new RichTip("Copy captured path", detail: help));
+            _clipboardPath = path; _clipboardRefusal = path is null ? refusal : null;
             RefreshClipboardButton();
         }
 
-        private void RefreshClipboardButton() => _copyCapturedPath.IsEnabled = !_disposed && _clipboardPath is not null &&
-            _shownInspection?.Row.Path.Id == _focus;
+        // M-16: it says why there is no path to copy.
+        private void RefreshClipboardButton() => Offer(_copyCapturedPath, _disposed ? "This analysis is closed." :
+            _focus == 0 ? "Select an entry in the chart or the list first." :
+            _shownInspection?.Row.Path.Id != _focus ? "The selected entry's details are being read." :
+            _clipboardPath is null ? _clipboardRefusal ?? "This entry has no recorded path to copy." : null, "Copy the literal path from the captured inventory.");
 
         private async Task CopyCapturedPathAsync()
         {
             if (!_copyCapturedPath.IsEnabled || _shownInspection?.Row.Path.Id != _focus || _clipboardPath is not { } path) return;
-            await CopyCapturedTextAsync(path);
+            await CopyCapturedTextAsync(path, "the path");
         }
 
-        private async Task CopyCapturedTextAsync(string? text)
+        /// <param name="what">What is copied, for the status line's confirmation (L-17).</param>
+        private async Task CopyCapturedTextAsync(string? text, string what)
         {
             if (_disposed || string.IsNullOrEmpty(text)) return;
             using var work = _actualWork.Enter();
-            if (_window.Clipboard is { } clipboard) await clipboard.SetTextAsync(text);
+            if (_window.Clipboard is { } clipboard)
+            {
+                await clipboard.SetTextAsync(text);
+                // L-17: the status line says that the clipboard changed, and with what.
+                if (!_disposed) _status.Text = CopiedMessage(what);
+            }
             else _inspectorStatus.Text = "The clipboard is unavailable.";
         }
 

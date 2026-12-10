@@ -39,7 +39,8 @@ public sealed partial class MainViewModel
             var (current, observedUtc) = await ObserveStorageObjectsAsync(status.Current.History, scope);
             scope.Check();
             string report = StorageHistoryReport.Format(status, current, observedUtc);
-            var window = new ReportWindow("Storage history snapshot", Formatters.SafeName(job.Title), _ => Task.FromResult(report));
+            var window = new ReportWindow("Storage history snapshot", Formatters.SafeName(job.Title),
+                _ => Task.FromResult(report), Services.Jobs);
             window.ConfigureStorageReview(report, () => SaveStorageCallDetailsAsync(job, status.Current), status.ReviewPending
                 ? async () => { if (await AcknowledgeStorageHistoryAsync(job, status, report)) window.Close(); } : null);
             ConfigureInactiveStorageCalls(window, job.Title, status.Current);
@@ -81,7 +82,8 @@ public sealed partial class MainViewModel
                 (snapshot.JournalPresent ? "The original journal still exists; this retained summary does not establish its current review status.\n" : "Detailed journal evidence is no longer present.\n") +
                 "\n" + snapshot.Report.ReviewText;
             Operations.AddReviewedRecovery(row with { JournalPath = ack.Reviewed.JournalLeaf, CapturedUtc = ack.AcknowledgedUtc, StorageAcknowledgment = ack });
-            var window = new ReportWindow("Retained storage review", Formatters.SafeName(row.Title), _ => Task.FromResult(text));
+            var window = new ReportWindow("Retained storage review", Formatters.SafeName(row.Title),
+                _ => Task.FromResult(text), Services.Jobs);
             if (snapshot.JournalPresent) ConfigureInactiveStorageCalls(window, row.Title, snapshot.Report.Reviewed);
             window.Show(); return window;
         }

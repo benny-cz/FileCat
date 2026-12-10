@@ -69,7 +69,8 @@
 
     <Border Grid.Row="3" Classes="status" IsVisible="{Binding ShowCommandLine}">
       <Grid ColumnDefinitions="Auto,*">
-        <TextBlock Text="{Binding Workspace.ActiveTab.ShownPath, StringFormat='{}{0}>'}" VerticalAlignment="Center" Classes="muted"
+        <TextBlock x:Name="CommandPrompt" Text="{Binding Workspace.ActiveTab.ShownPath, StringFormat='{}{0}>'}"
+                   VerticalAlignment="Center" Classes="commandPrompt"
                    MaxWidth="520" TextTrimming="{x:Static TextTrimming.LeadingCharacterEllipsis}" />
         <TextBox x:Name="CommandLine" Grid.Column="1" Classes="path" Text="{Binding CommandLineText}"
                  PlaceholderText="Command line (Ctrl+E) · Ctrl+Enter inserts the focused name"
@@ -85,15 +86,14 @@
       </ItemsControl.ItemsPanel>
       <ItemsControl.ItemTemplate>
         <DataTemplate x:DataType="vm:KeyBarItem">
-          <!-- The label's column takes what the number leaves, so a label too long for its key ends in an ellipsis;
-               the name and tip give the whole command and its key. -->
+          <!-- Dock the legend first so the label measures against the width left in the key. -->
           <Button Classes="fkey" IsEnabled="{Binding IsEnabled}" Tag="{Binding CommandId}" Click="OnKeyBarClick"
                   AutomationProperties.Name="{Binding Title}" AutomationProperties.HelpText="{Binding Tip}"
                   ToolTip.Tip="{Binding Tip}" ToolTip.ShowOnDisabled="True">
-            <Grid ColumnDefinitions="Auto,*">
-              <TextBlock Classes="fkeynum" Text="{Binding Number}" />
-              <TextBlock Grid.Column="1" Classes="fkeylabel" Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
-            </Grid>
+            <DockPanel>
+              <TextBlock DockPanel.Dock="Left" Classes="fkeynum"><Run Text="{DynamicResource FcFunctionKeyPrefix}" /><Run Text="{Binding Number}" /></TextBlock>
+              <TextBlock Classes="fkeylabel" Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
+            </DockPanel>
           </Button>
         </DataTemplate>
       </ItemsControl.ItemTemplate>

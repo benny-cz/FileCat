@@ -284,6 +284,27 @@ internal static unsafe partial class NtFile
     /// </summary>
     public static void Rename(SafeHandle handle, SafeHandle? directory, string name, bool replace)
     {
+        const int SharingViolation = unchecked((int)0xC0000043);
+        int status = TryRename(handle, directory, name, replace);
+        // Windows 10 (build 19045) refuses with STATUS_SHARING_VIOLATION a rename that names its target folder while any
+        // handle to that folder has DELETE access, as FileCat's handles to private folders it may remove do: it opens the
+        // folder for the rename without sharing delete (Windows 11 allows it). A rename within the object's own folder
+        // needs no target folder, so where the object's only name is in that folder, it is renamed there without one.
+        if (status == SharingViolation && directory is not null && IsOnlyNamedIn(handle, directory))
+            status = TryRename(handle, null, name, replace);
+        if (status >= 0) return;
+        int error = RtlNtStatusToDosError(status);
+        throw error switch
+        {
+            80 or 183 => new IOException("An item with this name already exists at the destination.") { HResult = unchecked((int)0x80070000) | error },
+            17 => new IOException("The destination is on another drive; moving between drives is not supported here.") { HResult = unchecked((int)0x80070000) | error },
+            5 => new UnauthorizedAccessException(new Win32Exception(error).Message),
+            _ => new Win32Exception(error),
+        };
+    }
+
+    private static int TryRename(SafeHandle handle, SafeHandle? directory, string name, bool replace)
+    {
         const int RenameInformation = 10, RenameInformationEx = 65;
         const uint ReplaceIfExists = 0x1, Posix = 0x2, IgnoreReadOnly = 0x40;
         const int InvalidParameter = unchecked((int)0xC000000D), InvalidInfoClass = unchecked((int)0xC0000003), NotSupported = unchecked((int)0xC00000BB);
@@ -308,20 +329,47 @@ internal static unsafe partial class NtFile
                     *(uint*)start = replace ? 1u : 0u;
                     status = NtSetInformationFile(handle, &io, start, (uint)size, RenameInformation);
                 }
-                if (status >= 0) return;
-                int error = RtlNtStatusToDosError(status);
-                throw error switch
-                {
-                    80 or 183 => new IOException("An item with this name already exists at the destination.") { HResult = unchecked((int)0x80070000) | error },
-                    17 => new IOException("The destination is on another drive; moving between drives is not supported here.") { HResult = unchecked((int)0x80070000) | error },
-                    5 => new UnauthorizedAccessException(new Win32Exception(error).Message),
-                    _ => new Win32Exception(error),
-                };
+                return status;
             }
         }
         finally
         {
             if (added) directory!.DangerousRelease();
+        }
+    }
+
+    /// <summary>
+    /// True when the object behind the handle has a single name and the folder holds that name for this same object (the
+    /// same volume and 128-bit file ID), so that a rename without a target folder stays in that folder.
+    /// </summary>
+    internal static bool IsOnlyNamedIn(SafeHandle handle, SafeHandle directory)
+    {
+        const int FileStandardInfo = 1, FileNameInfo = 2;
+        // FILE_STANDARD_INFO: allocation size (0), end of file (8), number of links (16), delete pending (20), directory (21).
+        byte* standard = stackalloc byte[24];
+        if (!GetFileInformationByHandleEx(handle, FileStandardInfo, standard, 24) || *(uint*)(standard + 16) != 1) return false;
+        // FILE_NAME_INFO: the name's length in bytes (0), then the name from the volume's root (4).
+        var nameInfo = new byte[4 + 2 * 32768];
+        string leaf;
+        fixed (byte* info = nameInfo)
+        {
+            if (!GetFileInformationByHandleEx(handle, FileNameInfo, info, (uint)nameInfo.Length)) return false;
+            var path = new string((char*)(info + 4), 0, (int)Math.Min(*(uint*)info / 2, 32768u));
+            leaf = path[(path.LastIndexOf('\\') + 1)..];
+        }
+        if (leaf.Length == 0) return false;
+        if (TryOpen(directory, leaf, ReadAttributes | Synchronize, ShareAll, Open, OpenReparsePoint, out var named) < 0)
+        {
+            named.Dispose();
+            return false;
+        }
+        using (named)
+        {
+            // FILE_ID_INFO: volume serial number (0, 8 bytes), file ID (8, 16 bytes).
+            const int FileIdInfo = 18;
+            byte* own = stackalloc byte[24], found = stackalloc byte[24];
+            return GetFileInformationByHandleEx(handle, FileIdInfo, own, 24) && GetFileInformationByHandleEx(named, FileIdInfo, found, 24) &&
+                new ReadOnlySpan<byte>(own, 24).SequenceEqual(new ReadOnlySpan<byte>(found, 24));
         }
     }
 

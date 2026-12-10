@@ -1,5 +1,7 @@
 using Avalonia;
+using Avalonia.Media;
 using FileCat.Platform.Windows;
+using SkiaSharp;
 
 namespace FileCat.App;
 
@@ -30,6 +32,16 @@ internal static class Program
             Console.WriteLine("FileCat " + version.Split('+')[0]);
             return 0;
         }
+        using var startupAdmission = DesktopAdmission.TryOpenInstalled(out string? startupRefusal);
+        if (startupRefusal is not null)
+        {
+            Core.Diagnostics.TraceCheckpoints.Record("startup refused: " + startupRefusal);
+            DesktopAdmission.ShowRefusal(startupRefusal);
+            return 1;
+        }
+        // Admitted (machine permit, legacy census, account owner on /run/user), before the first profile write.
+        Core.Diagnostics.TraceCheckpoints.Pass("startup-before-write");
+        startupAdmission?.VerifyStartupClaim();
         var options = StartupOptions.Parse(args);
         if (options.NewInstance && options.AdministratorLinkReview is { } review && Core.State.WindowsTokenAuthority.IsHighIntegrity)
         {
@@ -57,9 +69,11 @@ internal static class Program
             Core.Diagnostics.AppLog.Initialize(paths.LogDirectory);
             Core.Diagnostics.AppLog.Info($"MenuTrace entry pid={Environment.ProcessId} module={typeof(Program).Module.ModuleVersionId} compat={CompatibleRendering}");
         }
+        startupAdmission?.VerifyStartupClaim();
         if (SingleInstance.TryForward(options))
             return 0;
         App.StartupOptions = options;
+        App.StartupAdmission = startupAdmission;
         try
         {
             return BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
@@ -77,6 +91,7 @@ internal static class Program
         }
         finally
         {
+            App.StartupAdmission = null;
             SingleInstance.Release();
         }
     }
@@ -115,6 +130,10 @@ internal static class Program
         var builder = AppBuilder.Configure<App>()
             .UsePlatformDetect()
             .LogToTrace();
+        // Skia can return an empty default family on Linux. Avalonia then uses the first installed family,
+        // which may be decorative. Set the default here so windows, custom controls and popups share it.
+        if (OperatingSystem.IsLinux() && SelectLinuxUiFont(SKFontManager.Default.GetFontFamilies()) is { } font)
+            builder = builder.With(new FontManagerOptions { DefaultFamilyName = font });
         // TV-01: a low-latency swap chain keeps held-key scrolling at the display rate (continuous paging p95 frame
         // interval 16.8 ms versus 19-21 ms with the default composition); the other modes remain fallbacks.
         if (!CompatibleRendering)
@@ -129,5 +148,11 @@ internal static class Program
             });
         }
         return builder;
+    }
+
+    internal static string? SelectLinuxUiFont(string[] installedFamilies)
+    {
+        string[] preferredFamilies = ["Ubuntu Sans", "Ubuntu", "Noto Sans", "DejaVu Sans", "Liberation Sans"];
+        return preferredFamilies.FirstOrDefault(family => installedFamilies.Contains(family, StringComparer.OrdinalIgnoreCase));
     }
 }

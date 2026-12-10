@@ -9,6 +9,25 @@ public static partial class AnalysisInventoryFormat
     internal sealed record ContainerInspection(Guid Id, long Bytes, DateTimeOffset Started, DateTimeOffset Observed,
         NamespaceCoverage Coverage, AnalysisTaint Taint, string Sha256, ulong Records);
 
+    /// <summary>
+    /// The manifest alone: the first record, decoded and schema-checked, or null when the first record is not a manifest.
+    /// Nothing after it is read or verified, so the result is display text only.
+    /// </summary>
+    internal static Manifest? ReadManifestOnly(Stream source, int recordLimit, CancellationToken cancellation)
+    {
+        var frame = new RecordFramer(source, AnalysisLimits.InventoryBytes, recordLimit);
+        using var decoder = new RecordDecoder();
+        while (true)
+        {
+            // A record longer than the limit throws after a bounded number of reads.
+            var step = frame.Step(cancellation);
+            if (step.Status == FrameStatus.End) return null;
+            if (step.Status != FrameStatus.Record) continue;
+            var record = decoder.Read(frame.Line, cancellation);
+            return record.Kind == RecordKind.Manifest ? record.Manifest : null;
+        }
+    }
+
     // Container inspection validates schema/framing/checksum, not cross-record graph semantics.
     // No decoded path is retained or reconstructed as filesystem authority.
     internal static Task<ContainerInspection> InspectContainerAsync(AnalysisPrivateInventoryStore.DatasetRead input,

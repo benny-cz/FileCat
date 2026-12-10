@@ -378,6 +378,7 @@ public sealed partial class MainViewModel
                        : "Windows keeps it mounted and may still write its own pending changes to it while FileCat reads; for the best chance, scan it while nothing else uses it, or image it. ") +
                       safety.HeldOff +
                       "The scan opens in a new tab. Recover files to another disk, and write nothing to this one meanwhile.";
+        if (!await EnterDeviceScanAsync(device, name)) return;
         HoldOff(safety);
         if (!await Dialogs.ConfirmReviewAsync("Recover deleted files", text,
             [$"Source: {Formatters.SafeName(name)}", "FileCat only reads the drive; Windows may still write to a mounted drive",
@@ -388,7 +389,8 @@ public sealed partial class MainViewModel
         }
         if (!await RecheckDeviceSafetyAsync(device, name, otherProcesses)) return;
         _deviceScanned = true;
-        var root = Services.Recovery.ForDevice(device, name, 1, identity: selectedIdentity);
+        // Off the UI thread: the provider's lock waits while a scan in another tab runs.
+        var root = await Task.Run(() => Services.Recovery.ForDevice(device, name, 1, identity: selectedIdentity));
         var scan = panel.OpenTab(root);
         if (folder is not null && folder.Length > drive.RootPath.Length)
             GoToFolderWhenScanned(scan, root, folder[drive.RootPath.Length..].Replace('\\', '/').Trim('/'));
@@ -430,6 +432,7 @@ public sealed partial class MainViewModel
                        : disk.Drives.Count > 0 ? $"Windows keeps its drives mounted ({string.Join(", ", disk.Drives)}) and may still write its own pending changes to them while FileCat reads; for the best chance, take them offline in Disk Management first (the disk stays in this list). " : "") +
                       safety.HeldOff +
                       "The scan opens in a new tab. Recover files to another disk, and write nothing to this one meanwhile.";
+        if (!await EnterDeviceScanAsync(interfacePath, name)) return;
         HoldOff(safety);
         if (!await Dialogs.ConfirmReviewAsync("Recover deleted files", text,
             [$"Source: {Formatters.SafeName(name)}", "FileCat only reads the disk; mounted Windows drives may still be written to",
@@ -440,8 +443,10 @@ public sealed partial class MainViewModel
         }
         if (!await RecheckDeviceSafetyAsync(interfacePath, name, otherProcesses)) return;
         _deviceScanned = true;
-        // Open the selected PnP link, not its reusable PhysicalDrive number; then compare the held handle's identity.
-        panel.OpenTab(Services.Recovery.ForDevice(interfacePath, name, length: disk.Length, identity: selectedIdentity));
+        // Open the selected PnP link, not its reusable PhysicalDrive number; then compare the held handle's identity. Off the
+        // UI thread: the provider's lock waits while a scan in another tab runs.
+        var diskRoot = await Task.Run(() => Services.Recovery.ForDevice(interfacePath, name, length: disk.Length, identity: selectedIdentity));
+        panel.OpenTab(diskRoot);
         Notify("The disk's partitions are in a new tab, lost ones marked as such: open one, mark what to recover, and copy it (F5) to a folder on another disk.");
     }
 
@@ -499,8 +504,7 @@ public sealed partial class MainViewModel
         }
         IEnumerable<(string What, string Folder)> OwnWriteFolders()
         {
-            foreach (var folder in Services.Paths.WriteFolders) yield return folder;
-            if (!OperatingSystem.IsWindows()) yield return ("runtime temporary files", Path.GetTempPath());
+            foreach (var folder in AppStartupWritePlan.ForSelected(Services.Paths).WriteFolders) yield return folder;
             if (SingleInstance.ExtraWriteFolder is { } ipc) yield return ("the instance connection", ipc);
         }
         var (own, unsure) = Check(OwnWriteFolders());
@@ -577,6 +581,70 @@ public sealed partial class MainViewModel
     private bool _deviceScanned;
 
     /// <summary>
+    /// This window's hold on the machine-wide exclusive scan (<see cref="AppServices.EnterDeviceScan"/>). Taken before a
+    /// device's question is shown and kept, like what is held off, until FileCat closes once a device was scanned: device
+    /// readers and their helpers outlive the tab, and recovered files are written while the scan is open.
+    /// </summary>
+    private IDisposable? _deviceScanHold;
+
+    /// <summary>
+    /// Enter the exclusive machine scan before a device's question is shown: no other FileCat window or terminal session
+    /// runs then, and none can start while the question is open or the scan is in use. From then on this FileCat's own file
+    /// changes must stay off the device's disk (<see cref="AdmitWritesDuringScan"/>). False, after saying why, when the
+    /// scan cannot be had now.
+    /// </summary>
+    private async Task<bool> EnterDeviceScanAsync(string device, string name)
+    {
+        // Linux reads a live device only under the machine guard's exclusive scan (terminal gate 1).
+        if (OperatingSystem.IsLinux() && Services.EnterDeviceScan is null)
+        {
+            await Dialogs.AlertAsync("Recover deleted files", $"FileCat does not scan {name}: this FileCat was started without " +
+                "the machine launch guard, and on Linux a disk is read for deleted files only under its exclusive scan. " +
+                "Start the installed FileCat, or open a disk image instead.");
+            return false;
+        }
+        // Without a machine guard (tests) only this FileCat's own writes are kept off the disk.
+        if (Services.EnterDeviceScan is { } enter && Volatile.Read(ref _deviceScanHold) is null)
+        {
+            string? refusal = null;
+            var hold = await Task.Run(() => enter(out refusal));
+            if (hold is null)
+            {
+                await Dialogs.AlertAsync("Recover deleted files", $"FileCat does not scan {name} yet. {refusal}");
+                return false;
+            }
+            if (Interlocked.CompareExchange(ref _deviceScanHold, hold, null) is not null) hold.Dispose();
+        }
+        lock (_scanDevices) _scanDevices.Add(device);
+        Services.Jobs.WriteAdmission = AdmitWritesDuringScan;
+        return true;
+    }
+
+    /// <summary>
+    /// The devices this FileCat holds the exclusive scan for (asked about or scanned): while any is held, its own file
+    /// changes may write only to other physical disks, as its own folders and recovery destinations already do.
+    /// </summary>
+    private readonly List<string> _scanDevices = [];
+
+    /// <summary>
+    /// The job manager's check while a scan is held: every write scope must be a local path (or the local file an archive
+    /// is in) known to be on another disk than every held device, or a remote location. A change that does not say
+    /// where it writes, or a place whose disk cannot be told, is refused before anything is written.
+    /// </summary>
+    internal string? AdmitWritesDuringScan(IReadOnlyList<string>? writes)
+    {
+        string[] devices;
+        lock (_scanDevices) devices = [.. _scanDevices];
+        return Core.Jobs.DeviceScanWrites.Admit(writes, devices, Services.Recovery.SharesDisk, Formatters.SafeName);
+    }
+
+    /// <summary>
+    /// The local path a job's write scope lands on: the path itself, or the local file an archive member lives in; null
+    /// for a remote location (<paramref name="remote"/>) or anything else, such as "all locations".
+    /// </summary>
+    internal static string? WriteDiskPath(string write, out bool remote) => Core.Jobs.DeviceScanWrites.DiskPath(write, out remote);
+
+    /// <summary>
     /// From the moment a device is chosen, before its question is shown: what writes into folders on its disk (the
     /// Shell's picture caches, GnuPG's folder) is held off, for good once the scan is confirmed.
     /// </summary>
@@ -592,6 +660,9 @@ public sealed partial class MainViewModel
         if (_deviceScanned) return;
         if (Services.ShellPictures is { } shell) shell.Paused = false;
         if (Core.Verification.VerificationService.Current is { } verification) verification.SignatureToolsPaused = false;
+        lock (_scanDevices) _scanDevices.Clear();
+        Services.Jobs.WriteAdmission = null;
+        Interlocked.Exchange(ref _deviceScanHold, null)?.Dispose();
     }
 
     /// <summary>The command that starts this FileCat with everything it writes in <paramref name="folder"/>.</summary>
@@ -652,6 +723,30 @@ public sealed partial class MainViewModel
         }
         bool disk = IsWholeSourceChoice(device);
         string name = disk ? $"{(device.IsLayeredVolume ? "mapped source" : "disk")} {device.Name}" + (device.Model is null ? "" : $" ({device.Model})") : $"{device.MountPoints.FirstOrDefault() ?? device.Name} ({device.Name})";
+        // Linux (terminal gate 1): the scan holds the device exclusively, which the system refuses while a file system on it
+        // (or on one of its partitions) is mounted or something else uses it. Say so, and what to do, before anything else.
+        bool exclusive = OperatingSystem.IsLinux();
+        if (exclusive)
+        {
+            IReadOnlyList<string> use;
+            try { use = await Task.Run(() => UnixDisks.LinuxUse(device, UnixDisks.List())); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { use = []; }
+            if (use.Count > 0)
+            {
+                await Dialogs.AlertAsync("Recover deleted files", LinuxInUseRefusal(device, name, use));
+                return;
+            }
+        }
+        var mounts = disk ? (await Task.Run(UnixDisks.List)).Where(v => v.Disk == device.Device).SelectMany(v => v.MountPoints).ToList() : device.MountPoints.ToList();
+        bool system = mounts.Contains("/") || mounts.Contains("/System/Volumes/Data");
+        // The checks (the census among them) before the device is opened even to see whether reading it needs approval:
+        // another FileCat found refuses the scan before anything opens the device (terminal gate 1).
+        var safety = await Task.Run(() => CheckDiskSafety(device.Device, name, otherProcesses: otherProcesses));
+        if (safety.Refusal is not null)
+        {
+            await RefuseScanAsync(safety);
+            return;
+        }
         bool authorize;
         try { authorize = await Task.Run(() => NeedsDiskReadApproval(device.Device)); }
         catch (IOException ex)
@@ -662,37 +757,91 @@ public sealed partial class MainViewModel
         string approval = OperatingSystem.IsMacOS()
             ? "macOS may ask you to approve read-only access to this device."
             : "Linux may ask you to approve read-only access to this device.";
-        var mounts = disk ? (await Task.Run(UnixDisks.List)).Where(v => v.Disk == device.Device).SelectMany(v => v.MountPoints).ToList() : device.MountPoints.ToList();
-        bool system = mounts.Contains("/") || mounts.Contains("/System/Volumes/Data");
-        var safety = await Task.Run(() => CheckDiskSafety(device.Device, name, otherProcesses: otherProcesses));
-        if (safety.Refusal is not null)
-        {
-            await RefuseScanAsync(safety);
-            return;
-        }
         string text = $"Scan {name} for deleted files? " + (disk ? "The scan lists this source's partitions, and looks where partitions usually start for ones that were deleted or whose table was lost. " : "") +
                       (authorize ? approval + " " : "") +
-                      (system ? "The system runs from this disk and keeps writing to it, so deleted files can be overwritten at any moment; for the best chance, image the disk from another computer. "
+                      (exclusive ? "While FileCat reads it, it holds the device exclusively: no file system on it can be mounted, so no FileCat, of this version or an older one, and no other program writes files to it. "
+                       : system ? "The system runs from this disk and keeps writing to it, so deleted files can be overwritten at any moment; for the best chance, image the disk from another computer. "
                        : mounts.Count > 0 ? $"It is mounted ({string.Join(", ", mounts)}), so programs can write to it while FileCat reads: unmounting it first keeps it unchanged (its disk stays in this list). " : "") +
                       safety.HeldOff +
                       "The scan opens in a new tab. Recover files to another disk, and write nothing to this one meanwhile.";
+        if (!await EnterDeviceScanAsync(device.Device, name)) return;
         HoldOff(safety);
         if (!await Dialogs.ConfirmReviewAsync("Recover deleted files", text,
             [$"Source: {Formatters.SafeName(name)}", authorize ? approval : "FileCat only reads this source.",
-             "Recover files to another disk. Mounted programs may still write to this one."],
+             exclusive ? "Recover files to another disk. FileCat holds this one so that nothing can mount it."
+                 : "Recover files to another disk. Mounted programs may still write to this one."],
             authorize ? "Authorize and scan" : "Scan"))
         {
             ReleaseHoldOff();
             return;
         }
-        if (!await RecheckDeviceSafetyAsync(device.Device, name, otherProcesses)) return;
+#if FILECAT_TEST_HOOKS
+        await Task.Run(() => Core.Diagnostics.TraceCheckpoints.Pass("after-consent"));
+#endif
+        // Linux (terminal gate 1): the device opens now, held exclusively but not read, so that the checks below, the
+        // census among them, run while nothing can mount it: a FileCat found then is refused before any byte is read, and
+        // one that starts later cannot write to the device. Nothing is read before the checks pass.
+        IBlockSource? held = null;
+        if (exclusive)
+        {
+            held = await OpenHeldDeviceAsync(device.Device, name);
+            if (held is null) return;
+        }
+        bool rechecked;
+        try { rechecked = await RecheckDeviceSafetyAsync(device.Device, name, otherProcesses); }
+        catch { held?.Dispose(); throw; }
+        if (!rechecked)
+        {
+            held?.Dispose();
+            return;
+        }
         _deviceScanned = true;
-        // Bind the original list entry to the descriptor received after any authorization wait.
-        var root = Services.Recovery.ForDevice(device.Device, name, disk ? null : 1, device.Length, device.Identity);
+        // Bind the original list entry to the descriptor received after any authorization wait. Off the UI thread: the
+        // provider's lock waits while a scan in another tab runs.
+        var root = await Task.Run(() => Services.Recovery.ForDevice(device.Device, name, disk ? null : 1, device.Length, device.Identity, held));
         var scan = panel.OpenTab(root);
         if (!disk && folder is not null && device.MountPoints.FirstOrDefault(m => Holds(m, folder)) is { } mount && folder.Length > mount.TrimEnd('/').Length)
             GoToFolderWhenScanned(scan, root, folder[mount.TrimEnd('/').Length..].Trim('/'));
     }
+
+    /// <summary>
+    /// Linux (terminal gate 1): the chosen device opened through the reader that holds it exclusively (asking the system
+    /// for read access when this user lacks it), before anything is read. Null, after saying why and ending what the
+    /// question held, when it cannot be opened so: in use, not approved, or gone.
+    /// </summary>
+    private async Task<IBlockSource?> OpenHeldDeviceAsync(string device, string name)
+    {
+        try
+        {
+            if (Services.Recovery.OpenDevice is not { } open) throw new NotSupportedException("Reading drives directly is not available here.");
+            return await Task.Run(() =>
+            {
+                // An earlier scan of this device holds it exclusively: this choice replaces it, so it closes first. Off the UI
+                // thread: the provider's lock waits while a scan in another tab runs.
+                Services.Recovery.ReleaseDevice(device);
+                return open(device, name, CancellationToken.None);
+            });
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException or OperationCanceledException)
+        {
+            ReleaseHoldOff();
+            await Dialogs.AlertAsync("Recover deleted files", ex is OperationCanceledException
+                ? $"FileCat did not scan {name}: reading it was not approved."
+                : ex is DeviceInUseException ? ex.Message : $"FileCat did not scan {name}: {ex.Message}");
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Linux (terminal gate 1): why a device that is in use is not scanned, and what to do: unmount it (and every other
+    /// partition of its disk), then choose the whole disk.
+    /// </summary>
+    internal static string LinuxInUseRefusal(UnixBlockDevice device, string name, IReadOnlyList<string> use) =>
+        $"FileCat does not scan {name} while it is in use: {string.Join("; ", use)}. " +
+        "FileCat reads a disk for deleted files only while it can hold the disk exclusively: then nothing can mount it, and " +
+        "no FileCat, of this version or an older one, and no other program writes files to it during the scan. " +
+        "Unmount it first (Unmount or Eject in Files, or udisksctl unmount -b with the partition), stop what else uses it, " +
+        (device.Disk is { } whole ? $"then choose the disk {Path.GetFileName(whole)} in Recover deleted files." : "then choose it again.");
 
     /// <summary>Match the device reader, which asks for authorization only when ordinary access is denied.</summary>
     private static bool NeedsDiskReadApproval(string device)

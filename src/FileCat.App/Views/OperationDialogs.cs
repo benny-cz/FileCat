@@ -6,11 +6,13 @@ using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
+using FileCat.Transfers;
 using FileCat.App.Controls;
 using FileCat.App.Services;
 using FileCat.App.ViewModels;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Listing;
 using FileCat.Core.Resources;
 using FileCat.Core.Selection;
 using FileCat.Core.Operations;
@@ -26,6 +28,7 @@ public sealed record TransferDialogInput(JobKind Kind, IReadOnlyList<ItemRef> It
     public string? RecoveryReviewNotice { get; init; }
     public Location? BaseLocation { get; init; }
     public Location? InitialLocation { get; init; }
+    internal LocalCopyDraft? LocalDraft { get; init; }
 }
 
 /// <summary>A panel's folder as a destination: its number, a short name, and the text that goes in the destination box.</summary>
@@ -35,6 +38,7 @@ public sealed record TransferDialogResult(string Destination, TransferOptions Op
 {
     public Location? ResolvedDestination { get; init; }
     public string? NewName { get; init; }
+    internal LocalCopyReview? LocalReview { get; init; }
 }
 
 /// <param name="Unrecyclable">Examples (bounded); <paramref name="UnrecyclableCount"/> is the full count.</param>
@@ -68,6 +72,7 @@ public static class OperationDialogs
     {
         cancellationToken.ThrowIfCancellationRequested();
         string verb = input.Kind == JobKind.Move ? "Move" : "Copy";
+        var local = input.LocalDraft;
         var body = new StackPanel { Spacing = 6 };
         if (input.RecoveryReviewNotice is { } recoveryNotice) body.Children.Add(Text(recoveryNotice));
         // The title is the verb; the body says what (one item by name, several counted and then named).
@@ -75,8 +80,9 @@ public static class OperationDialogs
         string what = single is null || single.Name.Length == 0 ? input.Summary
             : (single.IsContainer ? "the folder " : string.Empty) + $"\"{Formatters.SafeName(single.Name)}\"" +
               (single is { IsContainer: false, Size: >= 0 } ? $" ({Formatters.SizeWithUnit(single.Size)})" : string.Empty);
-        body.Children.Add(Text($"{verb} {what}", bold: true));
-        if (single is null) body.Children.Add(Muted(NameList(input.Items)));
+        var summary = Text($"{verb} {what}", bold: true);
+        body.Children.Add(summary);
+        if (single is null && local is null) body.Children.Add(Muted(NameList(input.Items)));
         var toLabel = new TextBlock { Text = input.TargetLabel is null ? "To:" : $"To ({input.TargetLabel}):", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0) };
         // With no target panel (one panel, or none chosen) nothing fills the box in: say why, not only that it is empty.
         string emptyDestination = input.TargetLabel is null
@@ -129,6 +135,38 @@ public static class OperationDialogs
         };
         var interpretation = Muted(string.Empty);
         body.Children.Add(interpretation);
+        var mappingMode = new ComboBox
+        {
+            ItemsSource = new[] { "Choose when ambiguous", "Into folder", "Use exact name" },
+            SelectedIndex = 0,
+        };
+        var pathSyntax = new ComboBox
+        {
+            ItemsSource = new[] { "Literal local path", "Expand ~ and variables", "Provider path" },
+            SelectedIndex = 0,
+        };
+        var mappings = Text("");
+        var previousMappings = new Button { Content = "Previous paths" };
+        var nextMappings = new Button { Content = "Next paths" };
+        var mappingPages = new StackPanel
+        {
+            IsVisible = false, Orientation = Orientation.Horizontal, Spacing = 6,
+            Children = { previousMappings, nextMappings },
+        };
+        if (local is not null)
+        {
+            body.Children.Add(new DialogForm(("Destination interpretation", mappingMode), ("Path syntax", pathSyntax)));
+            body.Children.Add(mappings);
+            body.Children.Add(mappingPages);
+        }
+        var signedCabinetWarning = new TextBlock
+        {
+            Text = "This cabinet is digitally signed. The change removes its signature; the job asks you to confirm that before it rebuilds the cabinet.",
+            TextWrapping = TextWrapping.Wrap, Classes = { "warning" }, IsVisible = false,
+        };
+        AutomationProperties.SetAutomationId(signedCabinetWarning, "Signed CAB change warning");
+        AutomationProperties.SetLiveSetting(signedCabinetWarning, AutomationLiveSetting.Assertive);
+        body.Children.Add(signedCabinetWarning);
         var baseLocation = input.BaseLocation ?? vm.ActiveTab?.Location;
         var destinationError = new TextBlock { Classes = { "error" }, TextWrapping = TextWrapping.Wrap, IsVisible = false };
         AutomationProperties.SetAutomationId(destinationError, "Destination validation error");
@@ -144,7 +182,15 @@ public static class OperationDialogs
         var verify = new ComboBox { ItemsSource = new[] { "Size and metadata (fast)", "Read back and compare content" }, SelectedIndex = vm.Services.Settings.DefaultVerify == "ReadBack" ? 1 : 0, MinWidth = 260 };
         var filter = new TextBox { PlaceholderText = "all files (mask, e.g. *.cs;*.axaml|*Test*)", MinWidth = 260 };
         var limit = new TextBox { PlaceholderText = "unlimited", MinWidth = 120 };
-        var flatten = new CheckBox { Content = "Flatten: put all items directly into the destination (instead of keeping their folders)", IsVisible = input.FromResultSet };
+        bool reviewedResultMove = local is not null && input.FromResultSet && input.Kind == JobKind.Move;
+        var flatten = new CheckBox
+        {
+            Content = reviewedResultMove ? "Flat target names (required for this reviewed result move)" :
+                "Flatten: put all items directly into the destination (instead of keeping their folders)",
+            IsVisible = input.FromResultSet,
+            IsChecked = reviewedResultMove,
+            IsEnabled = !reviewedResultMove,
+        };
         var grid = new DialogForm(("If an item already exists:", conflicts), ("Verification:", verify),
             ("Only files matching:", filter), ("Speed limit (MB/s):", limit)) { Margin = new Thickness(0, 4, 0, 0) };
         var remoteReplacementWarning = new TextBlock
@@ -178,12 +224,12 @@ public static class OperationDialogs
             AutomationProperties.SetHelpText(filter, string.Empty);
             AutomationProperties.SetHelpText(limit, string.Empty);
         }
-        void ShowOptionError(TextBox field, string message)
+        void ShowOptionError(TextBox field, string message, bool focusField = true)
         {
             error.Text = message;
             error.IsVisible = true;
             AutomationProperties.SetHelpText(field, message);
-            field.Focus();
+            if (focusField) field.Focus();
         }
         filter.TextChanged += (_, _) => ClearOptionError();
         limit.TextChanged += (_, _) => ClearOptionError();
@@ -193,6 +239,12 @@ public static class OperationDialogs
         bool destinationOpen = true;
         string? validatedText = null;
         TransferDestinationResolution? resolved = null;
+        LocalCopyReview? localReview = null;
+        (string Text, int Mapping, int Syntax, bool Hidden, int Conflict, int Verify, string? Mask, string? Rate,
+            bool Flatten)? localInput = null;
+        bool usingSuggestion = input.InitialLocation is { IsFileSystem: true };
+        int mappingOffset = 0;
+        const int mappingPageSize = 4;
         CancellationTokenSource? destinationCancellation = null;
         int announcedRemoteChoice = -1;
         var macRemoteWarningTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(350) };
@@ -227,27 +279,104 @@ public static class OperationDialogs
         }
         conflicts.SelectionChanged += (_, _) => UpdateRemoteReplacementWarning();
         var destinationDebounce = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(150) };
-        bool CanSubmit() => resolved is { Valid: true } && validatedText == (dest.Text ?? string.Empty).Trim();
+        bool IsLocalPath() => local is not null && pathSyntax.SelectedIndex != 2;
+        (string Text, int Mapping, int Syntax, bool Hidden, int Conflict, int Verify, string? Mask, string? Rate,
+            bool Flatten) LocalInput() =>
+            (dest.Text ?? "", mappingMode.SelectedIndex, pathSyntax.SelectedIndex, includeHidden?.IsChecked != false,
+                conflicts.SelectedIndex, verify.SelectedIndex, filter.Text, limit.Text, flatten.IsChecked == true);
+        bool CanSubmit() => IsLocalPath()
+            ? localReview is { IsPrepared: true } reviewed && local!.IsCurrent(reviewed) && localInput == LocalInput()
+            : resolved is { Valid: true } && validatedText == (dest.Text ?? string.Empty).Trim() &&
+                (local is null || local.IsSelectionCurrent && localInput == LocalInput());
+        void ShowLocalPreparation()
+        {
+            if (!destinationOpen || local is null || !IsLocalPath() || localReview is { IsPrepared: true }) return;
+            int total = local.EffectiveCount(includeHidden?.IsChecked != false);
+            interpretation.Text = $"Preparing source identities… {local.PreparedRootCount:N0}/{total:N0}";
+            AutomationProperties.SetHelpText(dest, interpretation.Text);
+        }
+        if (local is not null) local.PreparationChanged += ShowLocalPreparation;
+        void ShowMappings()
+        {
+            mappings.Text = "";
+            mappingPages.IsVisible = false;
+            if (localReview is not { IsPrepared: true } reviewed || local?.IsCurrent(reviewed) != true) return;
+            int count = Math.Min(mappingPageSize, reviewed.RootCount - mappingOffset);
+            mappings.Text = string.Join(Environment.NewLine, Enumerable.Range(mappingOffset, count).Select(i =>
+            {
+                var mapping = local.MappingAt(reviewed, i);
+                return $"{Formatters.SafeName(mapping.Source)} → {Formatters.SafeName(mapping.Destination)}" +
+                    (mapping.MergesDirectory ? " (merge reviewed folder)" : mapping.DestinationExists ? " (exists)" : "");
+            }));
+            mappingPages.IsVisible = reviewed.RootCount > mappingPageSize;
+            previousMappings.IsEnabled = mappingOffset > 0;
+            nextMappings.IsEnabled = mappingOffset + count < reviewed.RootCount;
+        }
+        previousMappings.Click += (_, _) => { mappingOffset -= mappingPageSize; ShowMappings(); };
+        nextMappings.Click += (_, _) => { mappingOffset += mappingPageSize; ShowMappings(); };
         async Task ValidateDestinationAsync(int mine, string text)
         {
             using var cancellation = new CancellationTokenSource();
             destinationCancellation = cancellation;
             TransferDestinationResolution result;
+            LocalCopyReview? prepared = null;
+            var attempt = LocalInput();
+            SelectionSnapshot? borrowed = null;
             try
             {
-                result = await vm.ResolveTransferDestinationAsync(text, input.Items,
-                    baseLocation, input.InitialLocation, input.Destination, cancellation.Token);
+                if (IsLocalPath())
+                {
+                    if (!TryReadOptions(out var options, focusField: false))
+                    {
+                        interpretation.Text = $"Review the {verb.ToLowerInvariant()} options.";
+                        return;
+                    }
+                    prepared = await local!.PrepareAsync(new(text, (LocalCopyDestinationMode)attempt.Mapping, attempt.Hidden,
+                        new(options.Conflicts, options.Verify, options.Filter, options.RateLimit, options.Flatten),
+                        usingSuggestion && text == input.Destination && attempt.Syntax == 0, attempt.Syntax == 1,
+                        Kind: input.Kind));
+                    string description = prepared.Destination is not { } target ? "" :
+                        prepared.NewName is { } name ? $"Use exact name “{Formatters.SafeName(name)}” in {Formatters.SafeName(target.Path)}"
+                        : prepared.CreatesFolder ? $"Create folder {Formatters.SafeName(target.Path)} under {Formatters.SafeName(prepared.ExistingAncestor!)}"
+                        : $"Into folder {Formatters.SafeName(target.Path)}";
+                    if (prepared.IsPrepared)
+                    {
+                        if (prepared.ExistingRelativeFolderCount > 0)
+                            description += $" · Use {prepared.ExistingRelativeFolderCount:N0} reviewed existing " +
+                                (prepared.ExistingRelativeFolderCount == 1 ? "folder" : "folders");
+                        if (prepared.NewRelativeFolderCount > 0)
+                            description += $" · Create {prepared.NewRelativeFolderCount:N0} new destination " +
+                                (prepared.NewRelativeFolderCount == 1 ? "folder" : "folders");
+                    }
+                    result = new(prepared.Destination, prepared.NewName, prepared.Problem, description);
+                }
+                else
+                {
+                    borrowed = local?.RetainRoots(attempt.Hidden);
+                    result = borrowed is { Count: 0 } ? new(null, null, "No marked items are visible.", "") :
+                        await vm.ResolveTransferDestinationAsync(text, borrowed ?? input.Items,
+                            baseLocation, input.InitialLocation, input.Destination, cancellation.Token);
+                }
             }
             catch (OperationCanceledException) { return; }
             catch (Exception ex) when (ex is not OutOfMemoryException)
             {
                 result = new(null, null, "Cannot check the destination: " + Formatters.SafeName(ex.Message), string.Empty);
             }
-            finally { if (ReferenceEquals(destinationCancellation, cancellation)) destinationCancellation = null; }
+            finally
+            {
+                borrowed?.Release();
+                if (ReferenceEquals(destinationCancellation, cancellation)) destinationCancellation = null;
+            }
             if (!destinationOpen || mine != destinationRevision) return;
+            localInput = attempt;
+            localReview = prepared;
             resolved = result;
             validatedText = text.Trim();
+            ShowMappings();
             UpdateRemoteReplacementWarning();
+            signedCabinetWarning.IsVisible = result.Valid && result.Destination is { Scheme: Schemes.Archive } cabinet &&
+                vm.Services.Archives.CarriesSignature(cabinet);
             interpretation.Text = result.Description;
             destinationError.Text = result.Error is null ? null
                 : string.IsNullOrWhiteSpace(text) ? emptyDestination : "Destination: " + result.Error;
@@ -266,16 +395,43 @@ public static class OperationDialogs
             if (!destinationOpen) return;
             destinationRevision++;
             destinationCancellation?.Cancel();
+            local?.Invalidate();
             destinationDebounce.Stop();
             resolved = null;
+            localReview = null;
+            localInput = null;
+            mappingOffset = 0;
+            ShowMappings();
+            if (local is not null)
+            {
+                int count = local.EffectiveCount(includeHidden?.IsChecked != false);
+                summary.Text = $"{verb} {Formatters.Plural(count, "item", "items")}";
+                mappingMode.IsEnabled = pathSyntax.SelectedIndex != 2;
+            }
             validatedText = null;
             UpdateRemoteReplacementWarning();
+            signedCabinetWarning.IsVisible = false;
             destinationError.IsVisible = false;
             interpretation.Text = string.IsNullOrWhiteSpace(dest.Text) ? emptyDestination : "Checking destination…";
             AutomationProperties.SetHelpText(dest, interpretation.Text);
             destinationDebounce.Start();
         }
-        dest.TextChanged += (_, _) => DestinationChanged();
+        dest.TextChanged += (_, _) =>
+        {
+            if (dest.Text != input.Destination) usingSuggestion = false;
+            DestinationChanged();
+        };
+        if (local is not null)
+        {
+            mappingMode.SelectionChanged += (_, _) => DestinationChanged();
+            pathSyntax.SelectionChanged += (_, _) => DestinationChanged();
+            conflicts.SelectionChanged += (_, _) => DestinationChanged();
+            verify.SelectionChanged += (_, _) => DestinationChanged();
+            filter.TextChanged += (_, _) => DestinationChanged();
+            limit.TextChanged += (_, _) => DestinationChanged();
+            flatten.IsCheckedChanged += (_, _) => DestinationChanged();
+            if (includeHidden is not null) includeHidden.IsCheckedChanged += (_, _) => DestinationChanged();
+        }
         int historyIndex = -1;
         dest.KeyDown += (_, e) =>
         {
@@ -292,20 +448,15 @@ public static class OperationDialogs
         Dispatcher.UIThread.Post(() => dest.SelectAll(), DispatcherPriority.Input);
 
         TransferDialogResult? accepted = null;
-        bool TryAccept(bool queue)
+        bool TryReadOptions(out TransferOptions options, bool focusField)
         {
-            accepted = null;
-            if (!CanSubmit() || resolved is not { Valid: true } destinationResult)
-            {
-                dest.Focus();
-                return false;
-            }
+            options = new();
             Mask? mask = null;
             if (!string.IsNullOrWhiteSpace(filter.Text))
             {
                 if (!Mask.TryParse(filter.Text, out var m, out var maskError))
                 {
-                    ShowOptionError(filter, "Filter: " + maskError);
+                    ShowOptionError(filter, "Filter: " + maskError, focusField);
                     return false;
                 }
                 mask = m;
@@ -315,11 +466,11 @@ public static class OperationDialogs
             {
                 if (!RateLimitInput.TryParse(limit.Text, out rate, out var speedError))
                 {
-                    ShowOptionError(limit, speedError!);
+                    ShowOptionError(limit, speedError!, focusField);
                     return false;
                 }
             }
-            var options = new TransferOptions
+            options = new TransferOptions
             {
                 Conflicts = conflicts.SelectedIndex switch
                 {
@@ -335,11 +486,23 @@ public static class OperationDialogs
                 RateLimit = rate,
                 Flatten = flatten.IsChecked == true,
             };
+            return true;
+        }
+        bool TryAccept(bool queue)
+        {
+            accepted = null;
+            if (!TryReadOptions(out var options, focusField: true)) return false;
+            if (!CanSubmit() || resolved is not { Valid: true } destinationResult)
+            {
+                dest.Focus();
+                return false;
+            }
             ClearOptionError();
-            accepted = new TransferDialogResult(dest.Text!.Trim(), options, queue, includeHidden?.IsChecked != false)
+            accepted = new TransferDialogResult(IsLocalPath() ? dest.Text! : dest.Text!.Trim(), options, queue, includeHidden?.IsChecked != false)
             {
                 ResolvedDestination = destinationResult.Destination,
                 NewName = destinationResult.NewName,
+                LocalReview = localReview,
             };
             return true;
         }
@@ -351,6 +514,7 @@ public static class OperationDialogs
              new DialogButton(verb, "start", IsDefault: true) { IsAvailable = CanSubmit, Validate = () => TryAccept(queue: false) }],
             dest, closer: closer);
         destinationOpen = false;
+        if (local is not null) local.PreparationChanged -= ShowLocalPreparation;
         destinationRevision++;
         destinationCancellation?.Cancel();
         destinationDebounce.Stop();
@@ -978,7 +1142,7 @@ public static class OperationDialogs
 
     /// <summary>
     /// Writes a manifest that other tools read too (GNU "hash  name", SFV for CRC-32), next to the files or in their
-    /// common folder with relative names. An existing file is replaced only after asking.
+    /// common folder with relative names. Linux requires a free name; other hosts ask before replacement.
     /// </summary>
     private static async Task SaveManifestAsync(MainViewModel vm, ChecksumKind kind, IReadOnlyList<(string Path, string Hash)> results)
     {
@@ -1001,22 +1165,42 @@ public static class OperationDialogs
         string content = string.Join("\n", lines) + "\n";
         try
         {
-            if (File.Exists(target))
-            {
-                if (!await vm.Dialogs.ConfirmAsync("Replace manifest", $"\"{Path.GetFileName(target)}\" already exists. Replace it?", "Replace", danger: true)) return;
-                await File.WriteAllTextAsync(target, content, new System.Text.UTF8Encoding(false));
-            }
-            else
-            {
-                await using var stream = new FileStream(target, FileMode.CreateNew, FileAccess.Write, FileShare.None);
-                await using var writer = new StreamWriter(stream, new System.Text.UTF8Encoding(false));
-                await writer.WriteAsync(content);
-            }
+            bool replace = File.Exists(target);
+            if (replace && !OperatingSystem.IsLinux() && !await vm.Dialogs.ConfirmAsync("Replace manifest",
+                $"\"{Path.GetFileName(target)}\" already exists. Replace it?", "Replace", danger: true)) return;
+            await SaveManifestContentAsync(target, content, vm.Services.Jobs, replace);
             vm.Notify($"Saved {Formatters.Plural(results.Count, "checksum", "checksums")} to {Path.GetFileName(target)}.");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             vm.Notify("The manifest was not saved: " + ErrorText.Describe(ex), true);
         }
+    }
+
+    internal static async Task SaveManifestContentAsync(string target, string content, JobManager jobs, bool replaceApproved,
+        CancellationToken cancellation = default)
+    {
+        ArgumentNullException.ThrowIfNull(jobs);
+        using var owner = jobs.BeginDirectMutation();
+        owner?.Verify();
+        if (OperatingSystem.IsLinux())
+        {
+            byte[] bytes = System.Text.Encoding.UTF8.GetBytes(content);
+            await Task.Run(() => LinuxReviewedTextOutput.SaveNewBytes(Path.GetFullPath(target), bytes,
+                () => owner?.Verify(), () => { }, cancellation), cancellation);
+        }
+        else if (OperatingSystem.IsWindows())
+            await Task.Run(() => FileCat.Platform.Windows.WindowsMetadataReportOutput.Save(target, content,
+                () => owner?.Verify(), cancellation, beforeCommit: () => owner?.Verify(),
+                includeBom: false, atomicOutput: true, allowReplace: replaceApproved), cancellation);
+        else if (replaceApproved)
+            await File.WriteAllTextAsync(target, content, new System.Text.UTF8Encoding(false), cancellation);
+        else
+        {
+            await using var stream = new FileStream(target, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+            await using var writer = new StreamWriter(stream, new System.Text.UTF8Encoding(false));
+            await writer.WriteAsync(content.AsMemory(), cancellation);
+        }
+        owner?.Verify();
     }
 }

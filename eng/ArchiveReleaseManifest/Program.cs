@@ -5,14 +5,26 @@
 //
 //   FileCat.ArchiveReleaseManifest --repo <checkout> --out <manifest.json>
 //       [--payload <rid>=<published folder>]... [--package <rid>:<kind>=<file>]... [--evidence <id>=<file>]...
-//       [--remote-package <rid>:<kind>=<file name>:<sha256>:<bytes>:<evidence id>]... [--allow-dirty]
+//       [--remote-package <rid>:<kind>=<file name>:<sha256>:<bytes>:<evidence id>]... [--allow-dirty] [--cab-prelist]
+//
+//   FileCat.ArchiveReleaseManifest --check-cab-listing --decision <ROUTE_DECISION.md> --committed <ISO 8601 date>
+//       [--routes <route list.json>]
 //
 // A remote package was built and hashed on its own machine; its entry names the evidence (a package log) that records it.
 //
 // A dirty checkout is refused unless --allow-dirty is given, and then the manifest says so. The tool lists and enables
 // nothing: it records the build's own route lists, and refuses a listed route whose evidence it does not carry. For an
 // edit-storage route it also reads that evidence: the route's own "<id>/check" must carry the committed check's report
-// accepting, by digest and on that route's own system, the archive carried under "<id>".
+// accepting, by digest and on that route's own system, the archive carried under "<id>". For a build that lists CAB
+// routes it reads the route bundles of the CAB plan's §9 (CabPrelist.cs): the three runtimes' requalification and the
+// listed CAB routes' qualification, against the owner's dated decision and each runtime's payload (--payload), whose
+// application assembly and worker the composition probe and the package lanes must have run; --cab-prelist checks the
+// qualification bundles of a build that lists none. Both CAB modes describe a clean candidate: they refuse a dirty
+// checkout whether or not --allow-dirty is given, and a tool whose own build was not clean.
+//
+// --check-cab-listing writes no manifest: it runs the CAB listing checks alone (the route list's shape, the owner's
+// decision as a record of that text dated no later than the given commit date, and their agreement) on the given decision
+// text and on the given route list (JSON rows of format, rid, fileSystem and evidence), or this build's own list.
 using System.Diagnostics;
 using System.Reflection;
 using System.Security.Cryptography;
@@ -21,7 +33,7 @@ using System.Text.Json.Nodes;
 using FileCat.Core.Archives;
 using FileCat.Core.Edit;
 
-static class Program
+static partial class Program
 {
     private const string Schema = "filecat-archive-release-manifest/1";
     // The tail of an accepting verdict line from eng/validation/archive-writing/check_edit_storage_evidence.py, in
@@ -39,7 +51,8 @@ static class Program
 
     private static int Run(string[] args)
     {
-        string? repo = null, output = null; bool allowDirty = false;
+        if (args.Length > 0 && args[0] == "--check-cab-listing") return CheckCabListing(args[1..]);
+        string? repo = null, output = null; bool allowDirty = false, cabPrelist = false;
         var payloads = new List<(string Rid, string Folder)>(); var packages = new List<(string Rid, string Kind, string File)>();
         var evidence = new List<(string Id, string File)>(); var remote = new List<JsonObject>();
         for (int i = 0; i < args.Length; i++)
@@ -50,6 +63,7 @@ static class Program
                 case "--repo": repo = Path.GetFullPath(Next()); break;
                 case "--out": output = Path.GetFullPath(Next()); break;
                 case "--allow-dirty": allowDirty = true; break;
+                case "--cab-prelist": cabPrelist = true; break;
                 case "--payload": { var (key, value) = Pair(Next()); payloads.Add((Rid(key), Path.GetFullPath(value))); break; }
                 case "--package":
                     {
@@ -81,11 +95,32 @@ static class Program
         string status = Git(repo, "status --porcelain=v1 --untracked-files=all");
         bool clean = status.Length == 0;
         if (!clean && !allowDirty) throw new InvalidOperationException("The checkout has uncommitted changes; a release manifest names a clean commit.");
-        // The routes, protocol, profiles and schemas below are read from the FileCat.Core this tool was built with. They
-        // speak for the release only when that build, and every payload, comes from the commit named here.
-        string? toolSource = SourceCommit(typeof(ArchiveWriteProfile).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion);
+        // The routes, protocol, profiles and schemas below are read from the FileCat.Core this tool was built with, and the
+        // rules that read the evidence are this tool's own code. They speak for the release only when both builds, and
+        // every payload, come from the commit named here.
+        string? coreSource = SourceCommit(Informational(typeof(ArchiveWriteProfile).Assembly));
+        if (!string.Equals(coreSource, commit, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException($"This tool's FileCat.Core was built from {coreSource ?? "an unnamed source"}, not {commit}. Build the tool from the checkout it describes.");
+        string? toolSource = SourceCommit(Informational(typeof(Program).Assembly));
         if (!string.Equals(toolSource, commit, StringComparison.OrdinalIgnoreCase))
-            throw new InvalidOperationException($"This tool's FileCat.Core was built from {toolSource ?? "an unnamed source"}, not {commit}. Build the tool from the checkout it describes.");
+            throw new InvalidOperationException($"This tool was built from {toolSource ?? "an unnamed source"}, not {commit}. Build the tool from the checkout it describes.");
+        // The pre-list mode qualifies proposed CAB routes on a build that lists none (WP-X1); a build that lists one is checked
+        // by normal generation against its final receipts, never as a pre-list.
+        bool listsCab = ArchiveWriteRoutes.Qualified.Any(route => route.Format == ArchiveWriteFormat.Cab);
+        if (cabPrelist && listsCab)
+            throw new ArgumentException("--cab-prelist requires a build with no listed CAB route.");
+        // Both CAB modes name their candidate commit as what was qualified. A dirty tree would put the working tree's route
+        // list, decision reader and bundle rules under that name, so --allow-dirty does not reach them; nor does a tool built
+        // while the tree was dirty, whose version still names the bare commit (the state its build recorded says so).
+        if (cabPrelist || listsCab)
+        {
+            if (!clean)
+                throw new InvalidOperationException("The checkout has uncommitted changes, and a CAB route manifest names a clean " +
+                    "candidate: --allow-dirty does not apply to a build that lists CAB routes or to --cab-prelist.");
+            if (ToolBuildState() != "clean")
+                throw new InvalidOperationException($"This tool's build recorded the checkout as {ToolBuildState()}, not clean: a " +
+                    "CAB route manifest is written by a tool built from the clean candidate. Build it again there.");
+        }
         foreach (var payload in payloads)
         {
             string core = Path.Combine(payload.Folder, "FileCat.Core.dll");
@@ -102,7 +137,9 @@ static class Program
                 ["commit"] = commit,
                 ["committed"] = Git(repo, "show -s --format=%cI HEAD").Trim(),
                 ["cleanCheckout"] = clean,
-                ["coreAssembly"] = typeof(ArchiveWriteProfile).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion,
+                ["coreAssembly"] = Informational(typeof(ArchiveWriteProfile).Assembly),
+                ["toolAssembly"] = Informational(typeof(Program).Assembly),
+                ["toolBuildState"] = ToolBuildState(),
             },
             ["workerProtocol"] = new JsonObject
             {
@@ -133,7 +170,7 @@ static class Program
             if (!evidence.Any(item => item.Id == (string?)package["evidence"]))
                 throw new ArgumentException("A remote package names evidence this manifest does not carry: " + package["evidence"]);
         // A listed route stands on its evidence: the manifest carries it under the route's ID, or under IDs below it
-        // ("AWQ-win-x64-NTFS/full" for "AWQ-win-x64-NTFS"). An entry counts for the longest listed ID it is under, so a
+        // ("AWQ-win-x64-NTFS/r2/notes" for "AWQ-win-x64-NTFS/r2"). An entry counts for the longest listed ID it is under, so a
         // capability listed below a route ("AWQ-win-x64-NTFS/edit") never satisfies the route itself, nor the route's
         // evidence that capability: each listed thing stands on evidence of its own.
         string[] listedIds = ArchiveWriteRoutes.Qualified.Select(route => route.EvidenceId)
@@ -180,6 +217,10 @@ static class Program
                     $"of it has to begin \"{head}\" and end \"{tail}\". Run eng/validation/archive-writing/" +
                     "check_edit_storage_evidence.py on that archive, on the machine's own sealed run, and carry its report.");
         }
+        if (cabPrelist)
+            CheckCabPrelist(repo, commit, clean, evidence, manifest);
+        else if (listsCab)
+            CheckCabRoutes(repo, commit, clean, evidence, payloads, manifest);
         File.WriteAllText(output, manifest.ToJsonString(new JsonSerializerOptions { WriteIndented = true }) + "\n");
         Console.WriteLine($"Wrote {output}: commit {commit}, {payloads.Count} payloads, {packages.Count} packages, {evidence.Count} evidence files, " +
             $"{ArchiveWriteRoutes.Qualified.Count} archive routes and {NativeEditStorage.Qualified.Count} edit-storage routes listed.");
@@ -192,12 +233,16 @@ static class Program
         var result = new JsonArray();
         foreach (var format in Enum.GetValues<ArchiveWriteFormat>())
         {
-            ArchiveWriteProfile profile = format switch
+            ArchiveWriteProfile? profile = format switch
             {
                 ArchiveWriteFormat.SevenZip => ArchiveWriteProfile.ForSevenZip(),
                 ArchiveWriteFormat.Rar5 => ArchiveWriteProfile.ForRar5(),
-                _ => new(format),
+                ArchiveWriteFormat.Cab => ArchiveWriteProfile.ForCab(ArchiveCabMethod.Lzx, 21, 2),
+                ArchiveWriteFormat.Zip or ArchiveWriteFormat.Tar or ArchiveWriteFormat.TarGzip or ArchiveWriteFormat.TarBzip2 or
+                    ArchiveWriteFormat.TarZstd or ArchiveWriteFormat.Gzip or ArchiveWriteFormat.Bzip2 or ArchiveWriteFormat.Zstd => new(format),
+                _ => throw new ArgumentOutOfRangeException(nameof(format)),
             };
+            if (profile is null) continue;
             result.Add(new JsonObject
             {
                 ["format"] = format.ToString(), ["profileVersion"] = profile.Version,
@@ -283,9 +328,23 @@ static class Program
         return commit is { Length: 40 } && commit.All(Uri.IsHexDigit) ? commit.ToLowerInvariant() : null;
     }
 
+    private static string? Informational(Assembly assembly) =>
+        assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
+
+    // What this tool's build recorded of its checkout (ArchiveReleaseManifest.csproj): "clean", "dirty", "unknown" when
+    // git did not answer, or "unrecorded" for a build that skipped the record.
+    private static string ToolBuildState() =>
+        typeof(Program).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
+            .Where(attribute => attribute.Key == "FileCatSourceState").Select(attribute => attribute.Value)
+            .SingleOrDefault() ?? "unrecorded";
+
     private static string Git(string repo, string arguments)
     {
-        var start = new ProcessStartInfo("git") { WorkingDirectory = repo, RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false };
+        var start = new ProcessStartInfo("git")
+        {
+            WorkingDirectory = repo, RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false,
+            StandardOutputEncoding = System.Text.Encoding.UTF8,
+        };
         foreach (string argument in arguments.Split(' ')) start.ArgumentList.Add(argument);
         using var process = Process.Start(start) ?? throw new InvalidOperationException("git did not start.");
         // Both streams drain at once: git blocked on a full error pipe would otherwise never finish its output.

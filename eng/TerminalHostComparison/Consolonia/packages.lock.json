@@ -1,0 +1,166 @@
+{
+  "version": 2,
+  "dependencies": {
+    "net10.0": {
+      "Avalonia": {
+        "type": "Direct",
+        "requested": "[12.1.4, )",
+        "resolved": "12.1.4",
+        "contentHash": "Vlz+ebY0PBVsTFXAPIpM+7ySgezMtyJ3GMMGmccHwxXXjgLF2x5+NMwO4AqrdM/lrUPZremnYNO6MSg1r1vuxw==",
+        "dependencies": {
+          "Avalonia.BuildServices": "11.3.2",
+          "Avalonia.Remote.Protocol": "12.1.4",
+          "MicroCom.Runtime": "0.11.6"
+        }
+      },
+      "Avalonia.Themes.Fluent": {
+        "type": "Direct",
+        "requested": "[12.1.4, )",
+        "resolved": "12.1.4",
+        "contentHash": "vx7P4as07WLQqA2mhMy4iBsqhkWEGwZI7g9Rd2DlJgz3uKS2tSvY6nZqHq3sWMFDBYBT65jkTsetPrgV8oprsQ==",
+        "dependencies": {
+          "Avalonia": "12.1.4"
+        }
+      },
+      "Consolonia": {
+        "type": "Direct",
+        "requested": "[12.1.4.18, 12.1.4.18]",
+        "resolved": "12.1.4.18",
+        "contentHash": "gclVGHY6x423pIZhinImMSP9A17sXlJe1EPjB+Prb0OV2kqZoL0wFxv+VbFGs/yy8rZcwjiWpbyjfLl8fIpM0w==",
+        "dependencies": {
+          "Consolonia.Controls": "12.1.4.18",
+          "Consolonia.Core": "12.1.4.18",
+          "Consolonia.PlatformSupport": "12.1.4.18",
+          "Consolonia.Themes": "12.1.4.18"
+        }
+      },
+      "Wcwidth": {
+        "type": "Direct",
+        "requested": "[5.0.2, 5.0.2]",
+        "resolved": "5.0.2",
+        "contentHash": "QdEuJpQoHlhHWaYjwlAaFerFcd4cmejvL41EV2ogQB7vIQxLrIKK9m37qN+24HlgyHw2ou+r/Y9rHoWxAsVBRQ=="
+      },
+      "Avalonia.BuildServices": {
+        "type": "Transitive",
+        "resolved": "11.3.2",
+        "contentHash": "qHDToxto1e3hci5YqbG9n0Ty8mlp3zBUN5wT66wKqaDVzXyQ0do3EnRILd4Ke9jpvsktaPpgE0YjEk7hornryQ=="
+      },
+      "Avalonia.Remote.Protocol": {
+        "type": "Transitive",
+        "resolved": "12.1.4",
+        "contentHash": "9ajC+Ff+U9S21JJKGbJgnwp9fY+zwJG+bSEC//o/vJU2M6IEMRGp+D1+AUoqTR79FAA/iDYgf4f4EF4PZKhZsg=="
+      },
+      "Consolonia.Controls": {
+        "type": "Transitive",
+        "resolved": "12.1.4.18",
+        "contentHash": "KeTYtBMo2Wiik66FkfdEn3lYPNewyMUkc9P3ehfx/OCOqG8TWKlLP8lakyW+EDDQHT32hnR2x39ZZQ9Yo1fWlQ==",
+        "dependencies": {
+          "Avalonia": "12.1.4",
+          "CommunityToolkit.Mvvm": "8.4.0",
+          "Unicode.net": "2.0.0",
+          "Wcwidth": "3.0.0"
+        }
+      },
+      "Consolonia.Core": {
+        "type": "Transitive",
+        "resolved": "12.1.4.18",
+        "contentHash": "bNlH9TSo9EZkPLzmRzQ9U8eMUn3BAwERQOHAvh26i9eO8LdmY1x2XxdF+UpkB72mz+mWWW4p6V8jBLCdGjIicA==",
+        "dependencies": {
+          "Avalonia": "12.1.4",
+          "Consolonia.Controls": "12.1.4.18",
+          "System.IO.Hashing": "8.0.0"
+        }
+      },
+      "Consolonia.PlatformSupport": {
+        "type": "Transitive",
+        "resolved": "12.1.4.18",
+        "contentHash": "ozrEjBNyMLVSSYHaIW2OUcX1LLCHbwnYtdNGMehDVX7z/+I5BgThZ4RpoatuKscQ9zM9q6bcdpPwNrPiRPLWtQ==",
+        "dependencies": {
+          "Consolonia.Core": "12.1.4.18",
+          "Vanara.PInvoke.Kernel32": "4.0.4",
+          "jinek.X11Clipboard.Fork": "1.0.0.1"
+        }
+      },
+      "Consolonia.Themes": {
+        "type": "Transitive",
+        "resolved": "12.1.4.18",
+        "contentHash": "BuqqePOQ4JVNGQ2Ao7lDSAxTBN0xPrgFibAUgviJzu5Ib555nTMrttjBj5d2Itb15Cg2TqLu3ORR8ytZwPRGBg==",
+        "dependencies": {
+          "Avalonia": "12.1.4",
+          "Consolonia.Core": "12.1.4.18"
+        }
+      },
+      "jinek.X11Clipboard.Fork": {
+        "type": "Transitive",
+        "resolved": "1.0.0.1",
+        "contentHash": "vXqTzxzGae3I+33cc+O3x03S+FjnbAcyshhyKFvKCwryQdyRZf545UG1+zfju5RJv8eQuXmvrW903ZC3V4nrKg=="
+      },
+      "MicroCom.Runtime": {
+        "type": "Transitive",
+        "resolved": "0.11.6",
+        "contentHash": "NdNWGDiZ6eS/Mf/9+QHR91cj1K7Hy+PX9yrHI/zM7xFYuj9IWT2uxtB6sCHjrnxAeLV9fut1R6zHDUGKX6f9lQ=="
+      },
+      "System.IO.Hashing": {
+        "type": "Transitive",
+        "resolved": "8.0.0",
+        "contentHash": "ne1843evDugl0md7Fjzy6QjJrzsjh46ZKbhf8GwBXb5f/gw97J4bxMs0NQKifDuThh/f0bZ0e62NPl1jzTuRqA=="
+      },
+      "Unicode.net": {
+        "type": "Transitive",
+        "resolved": "2.0.0",
+        "contentHash": "fGf8GapJphDqeqGLp6uwSM/KQ2Sm2Y+KtMcFV0zh/C8eUWaBtIRFPH+FYAokBtgxGLpaCVCLsjQCymPMl4Z1EA=="
+      },
+      "Vanara.Core": {
+        "type": "Transitive",
+        "resolved": "4.0.4",
+        "contentHash": "nw80UaQg9vaDc4DUu2RSLtJvcQMzz3Ys5okYNYKt2QIzaZMn2oBdKxrx0s3RA6RwqZ4wEW6/1Wyp6pJAI2G5JQ=="
+      },
+      "Vanara.PInvoke.Kernel32": {
+        "type": "Transitive",
+        "resolved": "4.0.4",
+        "contentHash": "VdyvgUaPuTL5GQEhnfzC3rOskbXVBipdMsBmTpiEa9tEj2Gk7QkNs8Kfki+9/x/BUwnIn4c0/XT+HTJ1x5yAnw==",
+        "dependencies": {
+          "Vanara.Core": "4.0.4",
+          "Vanara.PInvoke.Shared": "4.0.4"
+        }
+      },
+      "Vanara.PInvoke.Shared": {
+        "type": "Transitive",
+        "resolved": "4.0.4",
+        "contentHash": "b14beVrX7644+NwbXlHMwZnbeHfpmfE1RvJgC9Bqcmx7WfeFpEAg1u4Bv5aQTvIIqTFYa0x5zwy7kSEwM1ol5Q==",
+        "dependencies": {
+          "Vanara.Core": "4.0.4"
+        }
+      },
+      "filecat.application": {
+        "type": "Project",
+        "dependencies": {
+          "FileCat.Core": "[0.1.0-preview, )"
+        }
+      },
+      "filecat.core": {
+        "type": "Project",
+        "dependencies": {
+          "BouncyCastle.Cryptography": "[2.7.0, )"
+        }
+      },
+      "BouncyCastle.Cryptography": {
+        "type": "CentralTransitive",
+        "requested": "[2.7.0, )",
+        "resolved": "2.7.0",
+        "contentHash": "U+12df8UEWHgBi04YVf/Lgi2dy3SItlIYvHjjEVa/BngCQIzDCDRBk50DDByCfDvSbe5pRNFr3b7UrVK2kMcLw=="
+      },
+      "CommunityToolkit.Mvvm": {
+        "type": "CentralTransitive",
+        "requested": "[8.4.0, )",
+        "resolved": "8.4.0",
+        "contentHash": "tqVU8yc/ADO9oiTRyTnwhFN68hCwvkliMierptWOudIAvWY1mWCh5VFh+guwHJmpMwfg0J0rY+yyd5Oy7ty9Uw=="
+      }
+    },
+    "net10.0/linux-arm64": {},
+    "net10.0/linux-x64": {},
+    "net10.0/osx-arm64": {},
+    "net10.0/win-arm64": {},
+    "net10.0/win-x64": {}
+  }
+}

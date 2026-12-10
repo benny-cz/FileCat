@@ -329,6 +329,7 @@ public sealed class ColumnProfileSet
         new("modified", "Modified", false, 128),
         new("created", "Created", false, 128),
         new("attr", "Attr", false, 44),
+        new("details", "Details", false, 180),
         .. Core.Metadata.BuiltInFields.All.Select(f => new ColumnChoice("meta:" + f.Id, f.Title, f.RightAlign,
             OperatingSystem.IsWindows() && f.Id == "owner" ? 160 : 110,
             f.Id == Core.Metadata.BuiltInFields.LinkTarget.Id ? ColumnProfiles.LinkTargetFillShare : ColumnProfiles.DefaultFillShare,
@@ -456,6 +457,7 @@ public sealed class ColumnProfileSet
         ColumnField.Modified => "modified",
         ColumnField.Created => "created",
         ColumnField.Attributes => "attr",
+        ColumnField.Details => "details",
         ColumnField.Metadata => "meta:" + c.MetadataId,
         _ => c.Field.ToString().ToLowerInvariant(),
     };
@@ -475,6 +477,7 @@ public sealed class ColumnProfileSet
             "modified" => ColumnField.Modified,
             "created" => ColumnField.Created,
             "attr" => ColumnField.Attributes,
+            "details" => ColumnField.Details,
             _ => ColumnField.Metadata,
         };
         var spec = new ColumnSpec(field, choice.Title, w, choice.RightAlign, star);

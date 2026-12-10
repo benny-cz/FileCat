@@ -489,11 +489,12 @@ internal sealed class FatScanner
             remaining -= length;
         }
         item.Extents = extents;
+        item.RunGuessed = needed > 1;
         if (needed > 1) item.Evidence.Add("FAT keeps no list of a deleted file's pieces: FileCat reads it as one continuous run from its first cluster.");
         if (!Valid((uint)Math.Min(uint.MaxValue, start + needed - 1)))
             item.Evidence.Add("As one run it would go past the end of the volume, so it was stored in pieces, and FAT no longer says where the rest is.");
         if (extents.Any(e => e.State == ExtentState.InUse) && needed > 1 && extents[0].State == ExtentState.Free)
-            item.Evidence.Add("Either the file was stored in pieces, or other data has taken part of its space since.");
+            item.Evidence.Add("Either the file was stored in pieces, and the rest may still be intact elsewhere in free space, or other data has taken part of its space since.");
         item.StartGuessed = guessed;
         item.Classify(_clusterSize);
     }
@@ -523,6 +524,8 @@ internal sealed class FatScanner
             Skipped(_clusterSize);
             return;
         }
+        // Where its list of contents starts, as evidence a host can show (the list may go on in later clusters).
+        item.Extents = [new Extent(ClusterOffset(found), _clusterSize, _fat[found] == 0 ? ExtentState.Free : ExtentState.InUse)];
         if (!_directories.Add(found) || TooDeep(depth + 1)) return;
         ParseDeletedListing(item, found, cluster, depth + 1, ct);
     }

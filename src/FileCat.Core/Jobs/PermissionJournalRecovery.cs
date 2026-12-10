@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using System.Text.Json.Nodes;
 using FileCat.Core.Analysis;
 using FileCat.Core.Permissions;
@@ -15,10 +16,122 @@ public sealed record InterruptedPermissionReview(IReadOnlyList<InterruptedPermis
     internal string? TreeTemplate { get; init; }
 }
 
-internal static class PermissionJournalRecovery
+/// <summary>A fresh read of a retained permission path; the path may now name a different object.</summary>
+public sealed record PermissionCurrentObservation(string Path, ushort? Mode, PermissionIdentity? Identity,
+    bool? SameReviewedObject, string? Problem)
 {
+    public PermissionReadStatus? AccessStatus { get; init; }
+    public ImmutableArray<PosixAclEntry> AccessEntries { get; init; } = [];
+    public ImmutableArray<DarwinAce> DarwinAccessEntries { get; init; } = [];
+    public PermissionReadStatus? DefaultStatus { get; init; }
+    public ImmutableArray<PosixAclEntry> DefaultEntries { get; init; } = [];
+    public WindowsDaclForm? WindowsAclForm { get; init; }
+    public ImmutableArray<WindowsAce> WindowsAccessEntries { get; init; } = [];
+    public string? OwnerId { get; init; }
+    public string? SecurityRevisionRelation { get; init; }
+}
+
+public static class PermissionJournalRecovery
+{
+    /// <summary>Read the Unix account's private permission journals for interrupted or uncertain changes.</summary>
+    public static IReadOnlyList<InterruptedJob> ScanUnix(string journalDirectory, CancellationToken cancellation = default)
+    {
+        if (!OperatingSystem.IsLinux() && !OperatingSystem.IsMacOS())
+            throw new PlatformNotSupportedException("Unix permission history requires a Unix host.");
+        string path = Path.Combine(journalDirectory, PermissionJournalNames.Directory);
+        if (!Directory.Exists(path)) return [];
+        using var directory = UnixAnalysisPrivateDirectory.OpenPermissionJournalDirectory(journalDirectory);
+        return Scan(directory, path, cancellation);
+    }
+
+    /// <summary>Bind the path afresh and compare its native identity with an interrupted local permission intent.</summary>
+    public static PermissionCurrentObservation InspectCurrentUnix(InterruptedJob job, int sourceIndex,
+        CancellationToken cancellation = default)
+    {
+        if (!OperatingSystem.IsLinux() && !OperatingSystem.IsMacOS())
+            throw new PlatformNotSupportedException("Bound current-state inspection requires Linux or macOS.");
+        if (!job.IsPermissions || job.PermissionReview is not { ServerPath: false } review ||
+            sourceIndex < 0 || sourceIndex >= job.Sources.Count)
+            throw new ArgumentException("Select a retained local permissions source.", nameof(job));
+        if (OperatingSystem.IsMacOS()) return InspectCurrentDarwin(job, sourceIndex, review, cancellation);
+        string path = job.Sources[sourceIndex];
+        var subject = new PermissionSubject(FileCat.Core.Resources.Location.FileSystem(path), path, path,
+            new PermissionAuthority(PermissionAuthorityKind.Local, "local", 0), PermissionObjectKind.Unknown,
+            PermissionLinkPolicy.NoFollow);
+        using var inspection = new LinuxPermissionService().Inspect(subject,
+            PermissionSections.Ordinary, cancellation);
+        var snapshot = inspection.Snapshot;
+        var access = snapshot.Access;
+        var rows = access.Value?.Acl is PosixAcl acl ? acl.Entries : ImmutableArray<PosixAclEntry>.Empty;
+        var defaults = snapshot.Defaults.Value?.Acl is PosixAcl defaultAcl ? defaultAcl.Entries : ImmutableArray<PosixAclEntry>.Empty;
+        if (snapshot.Binding is not { } binding)
+            return new(path, snapshot.Mode.Value, null, null,
+                snapshot.BindingProblem ?? snapshot.Mode.Reason ?? "The current path could not be bound.")
+            { AccessStatus = access.Status, AccessEntries = rows,
+                DefaultStatus = snapshot.Defaults.Status, DefaultEntries = defaults };
+        var calls = review.Calls.Where(call => call.Target == sourceIndex).OrderBy(call => call.Step).ToArray();
+        string[] retained = calls
+            .Select(call => call.IdentityDigest).Distinct(StringComparer.Ordinal).ToArray();
+        bool? same = retained.Length == 1 ? retained[0] == PermissionJournalNames.IdentityDigest(binding.Identity) : null;
+        string? revisionRelation = null;
+        if (same == true && calls.LastOrDefault(call => call.Section is PermissionSections.Mode or PermissionSections.Access) is { } security)
+        {
+            PermissionSections sections = PermissionSections.Owner | PermissionSections.Group | PermissionSections.Mode;
+            if (!binding.PosixAclDisabled) sections |= PermissionSections.Access;
+            if (!binding.PosixAclDisabled && binding.Identity.Kind == PermissionObjectKind.Directory)
+                sections |= PermissionSections.Defaults;
+            string? digest = PermissionRevision.Read(snapshot, sections)?.Digest;
+            revisionRelation = digest is null ? "Current security revision is unavailable" :
+                digest == security.Expected ? "Matches the last retained expected security revision" :
+                digest == security.Observed ? "Matches the last retained observed security revision" :
+                digest == security.Before ? "Matches the last retained before security revision" :
+                "Differs from the last retained before and expected security revisions";
+        }
+        return new(path, snapshot.Mode.Value, binding.Identity, same,
+            retained.Length > 1 ? "The retained calls disagree on the original identity." : null)
+        { AccessStatus = access.Status, AccessEntries = rows,
+            DefaultStatus = snapshot.Defaults.Status, DefaultEntries = defaults,
+            SecurityRevisionRelation = revisionRelation };
+    }
+
+    private static PermissionCurrentObservation InspectCurrentDarwin(InterruptedJob job, int sourceIndex,
+        InterruptedPermissionReview review, CancellationToken cancellation)
+    {
+        string path = job.Sources[sourceIndex];
+        var subject = new PermissionSubject(FileCat.Core.Resources.Location.FileSystem(path), path, path,
+            new PermissionAuthority(PermissionAuthorityKind.Local, "local", 0), PermissionObjectKind.Unknown,
+            PermissionLinkPolicy.NoFollow);
+        const PermissionSections sections = PermissionSections.Owner | PermissionSections.Group |
+            PermissionSections.Mode | PermissionSections.Access | PermissionSections.Flags;
+        using var inspection = new DarwinPermissionService().Inspect(subject, sections, cancellation);
+        var snapshot = inspection.Snapshot;
+        var access = snapshot.Access;
+        var rows = access.Value?.Acl is DarwinAcl acl ? acl.Entries : ImmutableArray<DarwinAce>.Empty;
+        if (snapshot.Binding is not { } binding)
+            return new(path, snapshot.Mode.Value, null, null,
+                snapshot.BindingProblem ?? snapshot.Mode.Reason ?? "The current path could not be bound.")
+            { AccessStatus = access.Status, DarwinAccessEntries = rows, OwnerId = snapshot.Owner.Value?.Id };
+        var calls = review.Calls.Where(call => call.Target == sourceIndex).OrderBy(call => call.Step).ToArray();
+        string[] retained = calls.Select(call => call.IdentityDigest).Distinct(StringComparer.Ordinal).ToArray();
+        bool? same = retained.Length == 1 ? retained[0] == PermissionJournalNames.IdentityDigest(binding.Identity) : null;
+        string? revisionRelation = null;
+        if (same == true && calls.LastOrDefault(call => call.Section is PermissionSections.Mode or PermissionSections.Access) is { } security)
+        {
+            string? digest = PermissionRevision.Read(snapshot, sections)?.Digest;
+            revisionRelation = digest is null ? "Current security revision is unavailable" :
+                digest == security.Expected ? "Matches the last retained expected security revision" :
+                digest == security.Observed ? "Matches the last retained observed security revision" :
+                digest == security.Before ? "Matches the last retained before security revision" :
+                "Differs from the last retained before and expected security revisions";
+        }
+        return new(path, snapshot.Mode.Value, binding.Identity, same,
+            retained.Length > 1 ? "The retained calls disagree on the original identity." : null)
+        { AccessStatus = access.Status, DarwinAccessEntries = rows,
+            OwnerId = snapshot.Owner.Value?.Id, SecurityRevisionRelation = revisionRelation };
+    }
+
     internal static IReadOnlyList<InterruptedJob> Scan(AnalysisPrivateDirectory directory, string path, CancellationToken cancellation,
-        int keepFinished = 200, TimeSpan? maximumAge = null)
+        int keepFinished = 200, TimeSpan? maximumAge = null, bool pruneFinished = true)
     {
         var pending = new List<InterruptedJob>();
         DateTime cutoff = DateTime.UtcNow - (maximumAge ?? TimeSpan.FromDays(30));
@@ -42,7 +155,8 @@ internal static class PermissionJournalRecovery
                     directory.Verify();
                 }
                 if (receipt is not null) pending.Add(receipt);
-                else if (++finished > keepFinished || PermissionJournalNames.TryParse(name, out DateTime created, out _) && created < cutoff)
+                else if (pruneFinished && (++finished > keepFinished ||
+                    PermissionJournalNames.TryParse(name, out DateTime created, out _) && created < cutoff))
                 {
                     // Reopen with exclusive native maintenance ownership. Only a still-complete journal can be pruned.
                     using var file = directory.OpenPermissionJournalMaintenance(name);

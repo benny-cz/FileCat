@@ -6,20 +6,22 @@
   built by Build in a separate job (another machine) with no credentials, and Prepare checks it byte for byte
   against the manifest that Build reported. Phases share state through WorkDirectory/run.json.
 
-    Build          publish.ps1 -PayloadOnly for each runtime; writes payload-manifest.json and reports its SHA-256 (a
+    Build          publish.ps1 -PayloadOnly and package-terminal-windows.ps1 -PayloadOnly for each runtime (the
+                   desktop's two payloads and the terminal's); writes payload-manifest.json and reports its SHA-256 (a
                    job output)
     Prepare        checks the payload against that SHA-256 and manifest, restores packages for the SBOMs, acquires
                    Jsign and Inno Setup, and, for TestCertificate, makes the throwaway test signer
-    SignPayload    Sign-WindowsPayload.ps1 on each runtime's two payload folders; when a signer is pinned, one
+    SignPayload    Sign-WindowsPayload.ps1 on each runtime's three payload folders; when a signer is pinned, one
                    canary file is signed first, so a credential that resolves to another certificate costs a single
                    signature
-    Package        publish.ps1 -FromPayload for each runtime: SBOMs and archives of the signed payloads
+    Package        publish.ps1 -FromPayload and package-terminal-windows.ps1 -FromPayload for each runtime: SBOMs and
+                   archives of the signed payloads
     SignInstaller  Compile-WindowsInstaller.ps1 -Sign for each runtime: Setup and its uninstaller
     Draft          (ESigner) a private draft release with the signed outputs, manifests and report, never published
 
   Runtimes: win-x64 (the default) and win-arm64. Authenticode does not depend on the processor, so one x64 machine
   signs both; each runtime keeps its own manifests under artifacts/signing/<runtime>. A release candidate (a
-  v1.0.0-rc.N tag) passes -ProductVersion 1.0.0 and -CandidateRef to Build, and later phases reuse them from run.json.
+  vX.Y.Z-rc.N tag) passes -ProductVersion X.Y.Z and -CandidateRef to Build, and later phases reuse them from run.json.
 
   Modes:
     TestCertificate  no secrets
@@ -53,9 +55,12 @@ $stateFile = Join-Path $WorkDirectory 'run.json'
 function Read-State { Get-Content -LiteralPath $stateFile -Raw | ConvertFrom-Json }
 function Save-State($State) { [IO.File]::WriteAllText($stateFile, ($State | ConvertTo-Json -Depth 6)) }
 function Get-Sha256([string]$File) { (Get-FileHash -LiteralPath $File -Algorithm SHA256).Hash }
-# Each runtime's self-contained and framework-dependent payload folders, as publish.ps1 -PayloadOnly writes them.
+# Each runtime's self-contained and framework-dependent desktop payload folders, as publish.ps1 -PayloadOnly writes them,
+# and its terminal payload folder, as package-terminal-windows.ps1 -PayloadOnly writes it.
 function Get-PayloadFolders([string[]]$RuntimeList) {
-    foreach ($runtime in $RuntimeList) { (Join-Path $artifacts "publish/$runtime"); (Join-Path $artifacts "publish/$runtime-fdd") }
+    foreach ($runtime in $RuntimeList) {
+        (Join-Path $artifacts "publish/$runtime"); (Join-Path $artifacts "publish/$runtime-fdd"); (Join-Path $artifacts "publish/$runtime-terminal")
+    }
 }
 # publish.ps1's version arguments for this run: a candidate's product version and tag ref travel with every call.
 function Get-VersionArguments($Source) {
@@ -101,6 +106,7 @@ switch ($Phase) {
         $versionArguments = Get-VersionArguments $source
         foreach ($runtime in $runtimeList) {
             & (Join-Path $repo 'eng/publish.ps1') @versionArguments -Runtime $runtime -ArtifactDirectory $artifacts -PayloadOnly
+            & (Join-Path $repo 'eng/package-terminal-windows.ps1') @versionArguments -Rid $runtime -ArtifactDirectory $artifacts -PayloadOnly
         }
         $manifest = [ordered]@{
             Schema = 'filecat-payload-manifest/2'
@@ -136,7 +142,7 @@ switch ($Phase) {
         # The SBOMs check every package the payload takes against the restored archives; restoring runs no package code.
         # RuntimeIdentifier, as dotnet publish -r sets it: restore's own -r would replace the projects' locked runtime list.
         foreach ($runtime in $runtimeList) {
-            foreach ($project in 'src/FileCat.App/FileCat.App.csproj', 'src/FileCat.PrivilegedHost/FileCat.PrivilegedHost.csproj', 'src/FileCat.ShellHost/FileCat.ShellHost.csproj') {
+            foreach ($project in 'src/FileCat.App/FileCat.App.csproj', 'src/FileCat.PrivilegedHost/FileCat.PrivilegedHost.csproj', 'src/FileCat.ShellHost/FileCat.ShellHost.csproj', 'src/FileCat.Terminal.WindowsHost/FileCat.Terminal.WindowsHost.csproj') {
                 dotnet restore (Join-Path $repo $project) -p:RuntimeIdentifier=$runtime -p:SelfContained=true -p:PublishReadyToRun=true
                 if ($LASTEXITCODE -ne 0) { throw "Locked restore failed: $project ($runtime)" }
             }
@@ -210,6 +216,7 @@ switch ($Phase) {
         $versionArguments = Get-VersionArguments $state
         foreach ($runtime in @($state.Runtimes)) {
             & (Join-Path $repo 'eng/publish.ps1') @versionArguments -Runtime $runtime -ArtifactDirectory $artifacts -FromPayload
+            & (Join-Path $repo 'eng/package-terminal-windows.ps1') @versionArguments -Rid $runtime -ArtifactDirectory $artifacts -FromPayload
         }
         # No build server outlives this step into the next one, which holds the signing credentials.
         dotnet build-server shutdown | Out-Null
@@ -236,7 +243,7 @@ switch ($Phase) {
         $state = Read-State
         if ($state.Mode -ne 'ESigner') { throw 'Only ESigner runs go to a draft release; dry runs keep their outputs on the runner.' }
         if (-not $env:GH_TOKEN -or -not $env:GITHUB_RUN_ID) { throw 'Draft runs in GitHub Actions with GH_TOKEN.' }
-        # A release candidate's signed files go into the candidate's own draft, whose 24 files are the release contract;
+        # A release candidate's signed files go into the candidate's own draft, whose files are the release contract;
         # its signing records (they name the signer) go into a second private draft here. A pilot keeps both together.
         $candidateTag = if ($state.CandidateRef) { $state.CandidateRef.Substring('refs/tags/'.Length) } else { $null }
         # Whatever the run produced goes in, so a run that stopped part-way can still be examined privately.
@@ -275,6 +282,18 @@ switch ($Phase) {
                 'It holds FileCat-signed files for the owner''s own verification (signatures, Smart App Control, installed bytes). ' +
                 'Do not publish it; delete it when the verification is recorded.'
         }
+        if ($env:FILECAT_CI_PROVIDER -eq 'gitlab') {
+            # GitLab CI (eng/ci/gitlab): the private draft is a version of a generic package in the private project; its
+            # title and notes travel as DRAFT-NOTES.txt. Each upload is checked against GitLab's own SHA-256.
+            Import-Module (Join-Path $PSScriptRoot '../ci/gitlab/GitLabDrafts.psm1') -Force
+            $package = if ($candidateTag) { 'filecat-signing-records' } else { 'filecat-signing-pilot' }
+            $notesFile = Join-Path $staged 'DRAFT-NOTES.txt'
+            [IO.File]::WriteAllText($notesFile, "$title`n`n$notes`n", [Text.UTF8Encoding]::new($false))
+            $assets.Add($notesFile)
+            $sent = @(foreach ($file in $assets) { Send-FileCatGitLabDraftFile -Package $package -Version $tag -Path $file })
+            if ($sent.Count -ne $assets.Count) { throw 'The GitLab draft is not what was uploaded.' }
+            Write-Host "Private GitLab draft $package/$tag holds $($sent.Count) files."
+        } else {
         # No --target: a workflow token may not create a release at a commit whose workflow files differ from the default
         # branch, and main moves on while a run signs. A draft creates no tag, and its notes and run.json name the source.
         gh release create $tag --repo $env:GITHUB_REPOSITORY --draft --title $title --notes $notes @assets | Out-Null
@@ -282,5 +301,6 @@ switch ($Phase) {
         $draft = gh release view $tag --repo $env:GITHUB_REPOSITORY --json isDraft,assets --jq '"\(.isDraft) \(.assets | length)"'
         if ($draft -cne "true $($assets.Count)") { throw "The draft release is not what was uploaded: $draft" }
         Write-Host "Private draft release $tag holds $($assets.Count) files."
+        }
     }
 }

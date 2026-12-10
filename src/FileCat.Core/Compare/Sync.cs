@@ -14,7 +14,7 @@ public enum SyncMode
 
 public enum SyncAction
 {
-    /// <summary>Nothing can be done for this item (undecided, file against folder, or a letter-case collision).</summary>
+    /// <summary>Nothing can be done for this item (undecided, file against folder, or a name the target may take for another).</summary>
     None,
     /// <summary>Copy an item the target lacks.</summary>
     Copy,
@@ -54,59 +54,83 @@ public sealed class SyncItem(TreeDiffEntry entry, SyncAction action, bool includ
 
 /// <summary>
 /// Turns a recursive comparison into a one-way plan (Total Commander's Synchronize directories, plan §16.2): a proposal
-/// per difference that the user can override, deletions only as explicit items of Mirror, names that differ only in
-/// letter case excluded, and execution only through ordinary jobs.
+/// per difference that the user can override, deletions only as explicit items of Mirror, names the target folder
+/// may take for one another held back (C-02), and execution only through ordinary jobs.
 /// </summary>
 public static class SyncPlanner
 {
     /// <summary>
     /// Why two folders cannot be synchronized, or null: one is the other or lies inside it, also through a link or a
-    /// junction on the way (their final paths decide, as for a copy into itself). Synchronizing them would copy a folder
-    /// into itself, or remove the source as an item only in the target (release issue I94).
+    /// junction on the way (their final paths decide, as for a copy into itself), or under another path that only the
+    /// folders' identities show, such as a bind mount (<paramref name="identity"/>, where given: a folder on one path's way
+    /// up that is the other folder). Synchronizing them would copy a folder into itself, or remove the source as an item
+    /// only in the target (release issue I94).
     /// </summary>
-    public static string? Overlap(string left, string right, Func<string, string?> finalPath)
+    public static string? Overlap(string left, string right, Func<string, string?> finalPath, Func<string, string?>? identity = null)
     {
         static bool Nested(string a, string b) => FileSystem.PathUtil.IsSameOrUnder(a, b) || FileSystem.PathUtil.IsSameOrUnder(b, a);
         const string Why = "Synchronizing them could copy a folder into itself, or remove the source as an item only in the target.";
         if (Nested(left, right)) return "The two folders overlap: one is inside the other. " + Why;
         if (finalPath(left) is { } l && finalPath(right) is { } r && Nested(l, r))
             return "The two folders overlap: one leads inside the other through a link or a junction. " + Why;
+        if (identity is not null && (Holds(left, right) || Holds(right, left)))
+            return "The two folders overlap: one lies inside the other under another path, such as a bind mount. " + Why;
         return null;
+
+        // Whether item, or a folder on its way up, is the folder container itself, reached under another path.
+        bool Holds(string container, string item)
+        {
+            if (identity(container) is not { } id) return false;
+            for (string? at = item; !string.IsNullOrEmpty(at); at = Path.GetDirectoryName(at))
+                if (string.Equals(identity(at), id, StringComparison.Ordinal)) return true;
+            return false;
+        }
     }
 
     /// <param name="targetReplaces">Whether files in the target can be replaced, bound to what was compared (a local
     /// Windows drive). Where they cannot (Linux, macOS, network shares: the owner's policy of 2b62355f), a file that
     /// differs is kept, and the plan says so before anything runs.</param>
-    public static List<SyncItem> Propose(TreeCompareResult comparison, bool sourceIsLeft, SyncMode mode, bool targetIgnoresCase,
-        bool targetReplaces = true)
+    /// <remarks>
+    /// Which names the target folder may take for one another was decided per folder when the trees were compared
+    /// (<see cref="NameEquivalence"/>, C-02): an entry that direction holds back (the target already resolves its name, a
+    /// pair the target did not confirm, names that may collide there) is listed, and nothing in it is copied, replaced or
+    /// removed. Two files that only the other direction's target confirmed as one file are planned here each on its own
+    /// (<see cref="TreeDiffEntry.LeftApart"/>, <see cref="TreeDiffEntry.RightApart"/>), as this target's exact names say.
+    /// </remarks>
+    public static List<SyncItem> Propose(TreeCompareResult comparison, bool sourceIsLeft, SyncMode mode, bool targetReplaces = true)
     {
-        var differences = comparison.Entries.Where(e => e.IsDifference).ToList();
-        var collisions = targetIgnoresCase ? CaseCollisions(comparison.Entries) : [];
+        // A pair confirmed only the other way is planned apart here, also where the two files are the same.
+        TreeDiffEntry[]? Apart(TreeDiffEntry e) => (sourceIsLeft ? e.IntoRight : e.IntoLeft) is { Kind: NameVerdictKind.OneWay } &&
+            e.LeftApart is { } left && e.RightApart is { } right ? [left, right] : null;
+        // A pair held back this way by its own names is listed where nothing else would say why it does not move: a folder
+        // pair whose contents are all the same, a same file (C2 review). What only inherits a folder's verdict is not.
+        bool HeldHere(TreeDiffEntry e) => !e.IsDifference && Apart(e) is null &&
+            (sourceIsLeft ? e.IntoRight : e.IntoLeft) is { Kind: not NameVerdictKind.Inherited };
+        var differences = comparison.Entries.Where(e => e.IsDifference || Apart(e) is not null || HeldHere(e)).ToList();
         var items = new List<SyncItem>(differences.Count);
-        foreach (var e in differences)
+        foreach (var entry in differences)
         {
-            if (UnsafeSegment(e.RelativePath) is { } bad)
-            {
-                items.Add(new SyncItem(e, SyncAction.None, false, "Not synchronized: " + bad));
-                continue;
-            }
-            if (collisions.Contains(e))
-            {
-                items.Add(new SyncItem(e, SyncAction.None, false, "Names that differ only in letter case would collide in the target; not synchronized"));
-                continue;
-            }
+            if (Apart(entry) is { } apart) items.AddRange(apart.Select(Plan));
+            else items.Add(Plan(entry));
+        }
+        return items;
+
+        SyncItem Plan(TreeDiffEntry e)
+        {
+            if (UnsafeSegment(e.RelativePath) is { } bad) return new SyncItem(e, SyncAction.None, false, "Not synchronized: " + bad);
+            if ((sourceIsLeft ? e.IntoRight : e.IntoLeft) is { } names) return new SyncItem(e, SyncAction.None, false, names.Reason);
             var (sourceOnly, targetOnly) = sourceIsLeft ? (TreeDiffKind.LeftOnly, TreeDiffKind.RightOnly) : (TreeDiffKind.RightOnly, TreeDiffKind.LeftOnly);
             var (sourceNewer, targetNewer) = sourceIsLeft ? (TreeDiffKind.LeftNewer, TreeDiffKind.RightNewer) : (TreeDiffKind.RightNewer, TreeDiffKind.LeftNewer);
             // A folder only in the target goes only with all it held when compared, so that must be known (a disk's or share's).
             bool unread = e.Contents is null && (e.Left ?? e.Right) is { Kind: EntryKind.Directory } folder && !folder.Has(EntryFlags.Link);
             bool unreviewed = e.RemovalReview is null;
             string holds = e.Contents is { } contents ? $" ({contents.Describe()})" : "";
-            const string NotReplaced = "files here are not replaced (FileCat replaces files only on a local Windows drive): kept";
-            SyncItem item = e.Kind switch
+            const string NotReplaced = "kept: not replaced because Synchronize only replaces files on a local Windows drive";
+            return e.Kind switch
             {
                 var k when k == sourceOnly => new(e, SyncAction.Copy, true, e.IsFolder ? "Only in the source: the folder is copied with its contents" + holds : "Only in the source"),
                 var k when !targetReplaces && (k == sourceNewer || k == targetNewer || k == TreeDiffKind.Different) =>
-                    new(e, SyncAction.None, false, (k == sourceNewer ? "Newer in the source" : k == targetNewer ? "Newer in the target" : "Different") + ", but " + NotReplaced),
+                    new(e, SyncAction.None, false, (k == sourceNewer ? "Newer in the source" : k == targetNewer ? "Newer in the target" : "Different") + ": " + NotReplaced),
                 var k when k == sourceNewer => new(e, SyncAction.ReplaceOlder, true, "Newer in the source"),
                 var k when k == targetOnly && mode == SyncMode.Mirror && unread =>
                     new(e, SyncAction.None, false, "Only in the target, but the comparison did not read all it holds: Mirror leaves it"),
@@ -122,17 +146,8 @@ public static class SyncPlanner
                 TreeDiffKind.TypeMismatch => new(e, SyncAction.None, false, (e.Detail ?? "A file on one side, a folder on the other") + ": resolve it by hand"),
                 _ => new(e, SyncAction.None, false, e.Detail ?? "Could not be compared"),
             };
-            items.Add(item);
         }
-        return items;
     }
-
-    /// <summary>
-    /// Entries whose paths would collide in a target that ignores letter case: "a.txt" against "A.txt", whether both
-    /// come from a case-sensitive source or one of them is already in the target.
-    /// </summary>
-    private static HashSet<TreeDiffEntry> CaseCollisions(IReadOnlyList<TreeDiffEntry> entries) =>
-        entries.GroupBy(e => e.RelativePath, StringComparer.OrdinalIgnoreCase).Where(g => g.Count() > 1).SelectMany(g => g).ToHashSet();
 
     /// <summary>Why a path segment cannot be written below the target (a server may list a name like "..\x"), or null.</summary>
     private static string? UnsafeSegment(string relativePath)
@@ -158,6 +173,10 @@ public static class SyncPlanner
         // What each folder to remove held when compared: one changed since stays.
         var held = new Dictionary<ItemRef, FileSystem.FolderContents>();
         var removalReviews = new Dictionary<ItemRef, ReviewedSourceTree>();
+        // The names written into each folder below the target root, by their wide key, and each removal's folder and key:
+        // a removal that a written name may resolve to is checked again when it runs (C-02).
+        var written = new Dictionary<(string Folder, string Key), List<string>>();
+        var removals = new List<(ItemRef Item, string Folder, string Name)>();
         foreach (var item in items.Where(i => i.Include && i.CanInclude))
         {
             var e = item.Entry;
@@ -169,12 +188,16 @@ public static class SyncPlanner
                 if (folder is null || data is not { } d) continue;
                 var gone = providers.For(folder).GetItemRef(folder, d);
                 remove.Add(gone);
+                removals.Add((gone, relative, d.Name));
                 if (e.Contents is { } contents) held[gone] = contents;
                 if (e.RemovalReview is { } review) removalReviews[gone] = review;
                 continue;
             }
             var (sourceFolder, sourceData) = sourceIsLeft ? (e.LeftFolder, e.Left) : (e.RightFolder, e.Right);
             if (sourceFolder is null || sourceData is not { } s) continue;
+            var nameKey = (relative, NameKeys.Wide(s.Name));
+            if (!written.TryGetValue(nameKey, out var beside)) written[nameKey] = beside = [];
+            beside.Add(s.Name);
             var reference = providers.For(sourceFolder).GetItemRef(sourceFolder, s);
             var withFolder = new ItemRef(reference.Parent, reference.Name, reference.Kind, reference.Size, reference.Modified)
             {
@@ -206,6 +229,10 @@ public static class SyncPlanner
         Transfer(replace, ConflictPolicy.Replace, "Synchronize: replace files");
         if (remove.Count > 0)
         {
+            var resolving = new Dictionary<ItemRef, IReadOnlyList<string>>();
+            foreach (var (item, folder, name) in removals)
+                if (written.TryGetValue((folder, NameKeys.Wide(name)), out var names) && names.Where(n => n != name).ToArray() is { Length: > 0 } others)
+                    resolving[item] = others;
             requests.Add(new JobRequest
             {
                 Kind = deletePermanently ? JobKind.Delete : JobKind.Recycle,
@@ -215,6 +242,7 @@ public static class SyncPlanner
                 OnlyAsCompared = true,
                 ExpectedContents = held,
                 ExpectedSourceTrees = removalReviews,
+                ResolvingNames = resolving.Count == 0 ? null : resolving,
             });
         }
         return requests;

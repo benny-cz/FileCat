@@ -104,7 +104,7 @@ public sealed unsafe partial class WindowsAnalysisBackend : IAnalysisBackend, IA
             cancellation.ThrowIfCancellationRequested();
             var (status, count) = Query(lease.Handle, buffer, restart); restart = false;
             if (status == unchecked((int)0x80000006)) break; // STATUS_NO_MORE_FILES
-            if (status < 0 || count <= 0 || count > buffer.Length) throw new IOException($"Directory enumeration did not finish (status {status:X8}).");
+            if (status < 0 || count <= 0 || count > buffer.Length) throw new IOException($"Directory enumeration did not finish (status {status:X8}).") { HResult = NtStatusHResult(status) };
             int offset = 0;
             while (offset < count)
             {
@@ -252,7 +252,7 @@ public sealed unsafe partial class WindowsAnalysisBackend : IAnalysisBackend, IA
                 handle?.Dispose();
                 bool changed = (uint)status is 0xC0000034 or 0xC000003A or 0xC0000056 or 0xC0000123;
                 throw new AnalysisEntryUnavailableException(changed ? MeasurementState.Changed : MeasurementState.Failed,
-                    changed ? "entry-changed-before-observation" : "entry-metadata-unavailable");
+                    changed ? "entry-changed-before-observation" : "entry-metadata-unavailable") { HResult = NtStatusHResult(status) };
             }
             return new(handle, reservation, RecordCloseFailure, _nativeClose);
         }
@@ -380,4 +380,7 @@ public sealed unsafe partial class WindowsAnalysisBackend : IAnalysisBackend, IA
     private static partial bool GetVolumeInformationByHandle(SafeHandle handle, char* volume, uint volumeLength, uint* serial, uint* componentLength, uint* flags, char* fileSystem, uint fileSystemLength);
     [LibraryImport("ntdll.dll")] private static partial int NtCreateFile(out SafeFileHandle h, uint access, ObjectAttributes* attributes, out IoStatus io, nint allocation, uint flags, uint share, uint disposition, uint options, nint ea, uint eaLength);
     [LibraryImport("ntdll.dll")] private static partial int NtQueryDirectoryFile(SafeHandle h, nint evt, nint apc, nint ctx, out IoStatus io, byte* buffer, uint length, int kind, [MarshalAs(UnmanagedType.U1)] bool single, nint pattern, [MarshalAs(UnmanagedType.U1)] bool restart);
+    /// <summary>I-01: an NTSTATUS as the HRESULT of its Win32 error, so a failed read keeps the class of its cause.</summary>
+    private static int NtStatusHResult(int status) => RtlNtStatusToDosError(status) is var error and not 0 and not 317 ? unchecked((int)0x80070000) | (int)(error & 0xFFFF) : unchecked((int)0x80131620);
+    [LibraryImport("ntdll.dll")] private static partial uint RtlNtStatusToDosError(int status);
 }

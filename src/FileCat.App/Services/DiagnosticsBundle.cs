@@ -2,6 +2,7 @@ using System.IO.Compression;
 using System.Text;
 using System.Text.Json;
 using FileCat.Core.Diagnostics;
+using FileCat.Core.FileSystem;
 using FileCat.Core.State;
 
 namespace FileCat.App.Services;
@@ -39,8 +40,26 @@ public static class DiagnosticsBundle
     {
         var desktop = destinationDirectory ?? Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
         if (string.IsNullOrEmpty(desktop) || !Directory.Exists(desktop)) desktop = s.Paths.LocalDirectory;
-        var path = Path.Combine(desktop, $"FileCat-diagnostics-{DateTime.Now:yyyyMMdd-HHmmss}.zip");
-        using var zip = ZipFile.Open(path, ZipArchiveMode.Create);
+        var path = Path.Combine(desktop, $"FileCat-diagnostics-{DateTime.Now:yyyyMMdd-HHmmss}-{Guid.NewGuid():N}.zip");
+        using var owner = s.Jobs.BeginDirectMutation();
+        owner?.Verify();
+        if (OperatingSystem.IsLinux())
+            LinuxReviewedTextOutput.SaveNewStream(Path.GetFullPath(path), stream =>
+            {
+                using var zip = new ZipArchive(stream, ZipArchiveMode.Create, leaveOpen: true);
+                Populate(zip, s);
+            }, () => owner?.Verify(), () => { }, CancellationToken.None);
+        else
+        {
+            using var zip = ZipFile.Open(path, ZipArchiveMode.Create);
+            Populate(zip, s);
+        }
+        owner?.Verify();
+        return path;
+    }
+
+    private static void Populate(ZipArchive zip, AppServices s)
+    {
         var env = new StringBuilder();
         env.AppendLine($"FileCat {typeof(DiagnosticsBundle).Assembly.GetName().Version}");
         env.AppendLine($"OS: {Environment.OSVersion} ({System.Runtime.InteropServices.RuntimeInformation.OSArchitecture})");
@@ -64,7 +83,6 @@ public static class DiagnosticsBundle
                 CopyLog(src, dst, AppLog.DiagnosticMode);
             }
         }
-        return path;
     }
 
     /// <summary>

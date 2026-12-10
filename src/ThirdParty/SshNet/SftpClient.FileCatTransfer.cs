@@ -171,6 +171,23 @@ public partial class SftpClient
         return SftpFileStream.OpenedForReading(session, fullPath, handle, length, (int)_bufferSize, closeWithoutWaiting: false);
     }
 
+    /// <summary>
+    /// Attributes of exactly <paramref name="path"/>, links not followed (lstat), with no REALPATH first, which could rewrite
+    /// the name (FileCat's name equivalence, C-02); null when nothing is there. Requests may be in flight together.
+    /// </summary>
+    internal async System.Threading.Tasks.Task<SftpFileAttributes?> LStatExactAsync(string path, System.Threading.CancellationToken cancellationToken)
+    {
+        var session = TransferSession();
+        try
+        {
+            return await session.RequestLStatAsync(session.GetFullRemotePath(path), cancellationToken).ConfigureAwait(false);
+        }
+        catch (SftpPathNotFoundException)
+        {
+            return null;
+        }
+    }
+
     /// <summary>Attributes of exactly <paramref name="path"/> with links followed (stat); null when nothing is there.</summary>
     internal SftpFileAttributes? StatExact(string path)
     {

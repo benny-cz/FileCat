@@ -228,6 +228,33 @@ internal static unsafe partial class UnixNative
 
     public static uint UserId() => GetUid();
 
+    /// <summary>Linux open(2) flags, the same on x64 and ARM64 (asm-generic): O_EXCL, O_NOCTTY, O_CLOEXEC.</summary>
+    internal const int LinuxExclusive = 0x80, LinuxNoControllingTerminal = 0x100, LinuxCloseOnExec = 0x80000;
+
+    /// <summary>
+    /// Linux: opens a block device read-only with O_EXCL, which on a block device is the kernel's exclusive claim
+    /// (bd_prepare_to_claim). The open fails with EBUSY while a file system on the device (or, for a whole disk, on any of
+    /// its partitions) is mounted, or device-mapper, md, swap or another program holds it exclusively; while this
+    /// descriptor stays open, none of them can claim it, so no file system on it can be mounted. Plain opens still read.
+    /// On a regular file (tests, images) Linux ignores O_EXCL without O_CREAT.
+    /// </summary>
+    public static SafeFileHandle OpenLinuxExclusive(string path)
+    {
+        int fd = OpenNative(path, LinuxExclusive | LinuxNoControllingTerminal | LinuxCloseOnExec);
+        if (fd >= 0) return new SafeFileHandle(fd, ownsHandle: true);
+        throw ExclusiveOpenError(Marshal.GetLastPInvokeError(), path);
+    }
+
+    /// <summary>What a failed exclusive open means: refused access (ask the system instead), in use, or gone.</summary>
+    internal static Exception ExclusiveOpenError(int errno, string path) => errno switch
+    {
+        1 or 13 => new UnauthorizedAccessException($"This user may not read {path} directly (errno {errno})."),
+        16 => new DeviceInUseException(path),
+        2 or 6 or 19 => new IOException($"{path} is not present: it was removed, or has no medium (errno {errno})."),
+        123 => new IOException($"{path} has no medium in it (errno 123)."),
+        _ => new IOException($"{path} could not be opened for reading (errno {errno}).", unchecked((int)0x80070000) | errno),
+    };
+
     /// <summary>A device's size: BLKGETSIZE64 on Linux; block count times block size on macOS. -1 when it does not say.</summary>
     public static long DeviceLength(SafeFileHandle device, out int sectorSize)
     {
@@ -301,6 +328,9 @@ internal static unsafe partial class UnixNative
 
     [LibraryImport("libc", EntryPoint = "close")]
     private static partial int CloseNative(int fd);
+
+    [LibraryImport("libc", EntryPoint = "open", StringMarshalling = StringMarshalling.Utf8, SetLastError = true)]
+    private static partial int OpenNative(string path, int flags);
 
     [LibraryImport("libc", EntryPoint = "getuid")]
     private static partial uint GetUid();

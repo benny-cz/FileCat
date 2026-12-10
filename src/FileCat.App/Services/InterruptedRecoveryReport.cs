@@ -124,6 +124,13 @@ internal static class InterruptedRecoveryReport
         Line("Action: " + action);
         Line("Captured (UTC): " + DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture));
         Line("Journal: " + JsonSerializer.Serialize(job.JournalPath));
+        if (job.ContinuationParentId is { } parentId)
+            Line("Continuation predecessor ID: " + JsonSerializer.Serialize(parentId));
+        if (job.ContinuationReserved)
+            Line("Continuation child ID: " + JsonSerializer.Serialize(job.ContinuationChildId ?? "uncertain") +
+                "; this predecessor cannot authorize another transfer or cleanup until lineage is explicitly reviewed.");
+        if (job.JournalDamaged)
+            Line("Journal evidence is damaged or uncertain. No transfer or cleanup is authorized from this report.");
         Line("Destination: " + (job.Destination is null ? "not recorded" : JsonSerializer.Serialize(job.Destination)));
         Line($"Completed journal steps: {Count(job.CompletedSteps)}; open intents: {Count(job.OpenIntents.Count)}");
         if (job.IsReviewedAnalysisCopy)
@@ -141,6 +148,46 @@ internal static class InterruptedRecoveryReport
                 };
                 Detail(outcome, receipt.Source, receipt.Destination);
             }
+        }
+        if (job.IsReviewedLocalCopy)
+        {
+            Line("Review the recorded copy identities and any named artifacts. Start a fresh copy from the panels to review the current items.");
+            foreach (var receipt in job.CopyArtifacts)
+            {
+                Detail("Created copy artifact " + receipt.Identity, receipt.Artifact, receipt.Destination);
+                if (receipt.ExpectedLength is { } expectedLength)
+                    Line($"Recorded source length: {expectedLength} bytes; Linux birth stamp: {receipt.BirthStamp}.");
+                else Line("Legacy direct-copy receipt: automatic ownership cleanup is unavailable.");
+                Line("Current path: " + (CopyArtifactObservation.Observe(receipt) switch
+                {
+                    CopyArtifactPresence.Matching => "the recorded object was observed; this is not cleanup authority.",
+                    CopyArtifactPresence.Different => "a different object occupies the recorded path; retain it.",
+                    _ => "the path or identity could not be verified; retain any object there.",
+                }));
+                Detail("Reviewed source", receipt.Source);
+            }
+            if (job.CopyArtifactsCut) Line("Additional named copy artifacts are recorded in the journal; this report is incomplete.");
+            foreach (var receipt in job.AnonymousCopies)
+            {
+                Detail("Unnamed copy closed with its job " + receipt.Identity, receipt.Destination);
+                Detail("Reviewed source", receipt.Source);
+            }
+            if (job.AnonymousCopiesCut) Line("Additional unnamed copies are recorded in the journal; this report is incomplete.");
+            foreach (var directory in job.CopyDirectories)
+            {
+                Detail("Created destination folder " + directory.Identity, directory.Path);
+                Line("Current folder: " + (CopyDirectoryObservation.Observe(directory) switch
+                {
+                    CopyDirectoryPresence.Matching => "the recorded folder was observed; this is not removal authority.",
+                    CopyDirectoryPresence.Different => "a different folder occupies the recorded path; retain it.",
+                    _ => "the path or identity could not be verified; retain any folder there.",
+                }));
+            }
+            if (job.CopyDirectoriesCut) Line("Additional created destination folders are recorded in the journal.");
+            foreach (var pending in job.CopyCleanupPending)
+                Detail("Interrupted cleanup quarantine " + pending.Identity, pending.Quarantine, pending.Artifact);
+            if (job.CopyCleanupPendingCut) Line("Additional cleanup quarantine paths are recorded in the journal.");
+            if (job.CopyReceiptsInvalid) Line("A journal record is damaged or has an unsupported copy receipt. No artifact cleanup is authorized from this report.");
         }
         Line($"Recorded source roots: {Count(sources.Count)} retained in this report of " +
              (job.SourceCount >= 0 ? Count(job.SourceCount) + " declared" : "an unknown declared total") + "; " +

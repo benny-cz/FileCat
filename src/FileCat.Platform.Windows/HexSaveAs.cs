@@ -30,17 +30,18 @@ public static partial class HexSaveAs
     /// only if that name is still free. A sparse source keeps its holes where the destination volume supports them.
     /// </summary>
     public static HexSaveAsResult CreateNew(ProtectedHexFile source, HexPatchOverlay overlay, string destination,
-        CancellationToken ct = default, IProgress<(long Done, long Total)>? progress = null)
+        CancellationToken ct = default, IProgress<(long Done, long Total)>? progress = null,
+        DestinationPathReview? reviewedDestination = null)
     {
         using var review = Prepare(source, overlay, destination);
-        return CreateNew(review, ct, progress);
+        return CreateNew(review, ct, progress, reviewedDestination);
     }
 
     internal static HexOutputReview Prepare(ProtectedHexFile source, HexPatchOverlay overlay, string destination) =>
         HexOutputReview.Prepare(source, overlay, destination, HexOutputKind.SaveAs);
 
     internal static HexSaveAsResult CreateNew(HexOutputReview review, CancellationToken ct = default,
-        IProgress<(long Done, long Total)>? progress = null)
+        IProgress<(long Done, long Total)>? progress = null, DestinationPathReview? reviewedDestination = null)
     {
         review.Begin(HexOutputKind.SaveAs, ct);
         var source = review.Source;
@@ -118,6 +119,20 @@ public static partial class HexSaveAs
                     { ExpandedSparseHoles = hasOmittedHoles && !sparse };
             }, ct);
 
+        if (OperatingSystem.IsLinux())
+        {
+            (long Written, bool Sparse) result = default;
+            HexOriginMark mark = HexOriginMark.None;
+            LinuxReviewedTextOutput.SaveNewStage(review.Destination, output =>
+            {
+                result = Write(output);
+                mark = CopyLinuxOriginMark(source, output);
+            }, () => ct.ThrowIfCancellationRequested(), () => { }, ct,
+                reviewedDestination ?? review.ReviewedDestination, Revalidate);
+            return new HexSaveAsResult(result.Written, result.Sparse, mark)
+                { ExpandedSparseHoles = hasOmittedHoles && !result.Sparse };
+        }
+
         bool created = false;
         try
         {
@@ -162,6 +177,15 @@ public static partial class HexSaveAs
         {
             throw new IOException("The download mark could not be copied, so Save As did not publish a copy.", ex);
         }
+    }
+
+    private static HexOriginMark CopyLinuxOriginMark(ProtectedHexFile source, SafeFileHandle target)
+    {
+        string? origin = UnixFileOperations.ReadLinuxOriginMark(source.Handle);
+        if (origin is null) return HexOriginMark.None;
+        if (!UnixFileOperations.WriteLinuxOriginMark(target, origin))
+            throw new IOException("The source download origin mark could not be kept, so Save As did not publish a copy.");
+        return HexOriginMark.Copied;
     }
 
     private static byte[]? ReadWindowsOriginMark(ProtectedHexFile source)

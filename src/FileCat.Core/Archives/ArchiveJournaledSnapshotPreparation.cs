@@ -17,12 +17,22 @@ internal static class ArchiveJournaledSnapshotPreparation
         ArchiveJobPassword.Require(profile, password);
         if (password is not null && (!assessor.UsesSecretProtocol || !verifier.UsesSecretProtocol))
             throw new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature, "Password-bearing restoration requires fixed protocol-2 worker factories.");
-        if (profile.Format is not (ArchiveWriteFormat.Tar or ArchiveWriteFormat.TarGzip or ArchiveWriteFormat.TarBzip2 or ArchiveWriteFormat.TarZstd or ArchiveWriteFormat.Rar5 or ArchiveWriteFormat.SevenZip or ArchiveWriteFormat.Gzip or ArchiveWriteFormat.Bzip2 or ArchiveWriteFormat.Zstd or ArchiveWriteFormat.Zip) ||
+        if (profile.Format is not (ArchiveWriteFormat.Tar or ArchiveWriteFormat.TarGzip or ArchiveWriteFormat.TarBzip2 or ArchiveWriteFormat.TarZstd or ArchiveWriteFormat.Rar5 or ArchiveWriteFormat.SevenZip or ArchiveWriteFormat.Gzip or ArchiveWriteFormat.Bzip2 or ArchiveWriteFormat.Zstd or ArchiveWriteFormat.Zip or ArchiveWriteFormat.Cab) ||
             target.Reviewed.Version.Identity == snapshot.Reviewed.Version.Identity ||
             !string.Equals(Path.GetFileName(archivePath), target.Reviewed.LeafName, OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal)) throw Invalid();
         ReviewInputs();
-        var assessed = await assessor.AssessAsync(new(profile, snapshot.Reviewed.Version.Length, snapshot.Reviewed.Version.Sha256),
-            () => snapshot.File.OpenReadView(snapshot.Reviewed, ct), ct, password?.CreateGrant()).ConfigureAwait(false);
+        ArchiveAssessment assessed;
+        try
+        {
+            assessed = await assessor.AssessAsync(new(profile, snapshot.Reviewed.Version.Length, snapshot.Reviewed.Version.Sha256),
+                () => snapshot.File.OpenReadView(snapshot.Reviewed, ct), ct, password?.CreateGrant()).ConfigureAwait(false);
+        }
+        catch (ArchiveWriteException error)
+        {
+            ArchiveWriteMessages.ExplainCabRefusal(error, profile,
+                () => snapshot.File.OpenReadView(snapshot.Reviewed, ct), ct);
+            throw;
+        }
         if (assessed.SourceLength != snapshot.Reviewed.Version.Length || assessed.SourceSha256 != snapshot.Reviewed.Version.Sha256) throw Invalid();
         T? stage = null; ArchiveTransactionFacts? facts = null; ArchiveSpaceReview? space = null;
         var sidecars = new List<ArchiveSealedSidecar<T>>();
@@ -96,7 +106,12 @@ internal static class ArchiveJournaledSnapshotPreparation
                 ReviewInputs(); ReviewSidecars(); Append(facts!.AdvancePreparation(ArchiveTransactionPhase.Verifying, finalizedStage: state.Version));
                 return state;
             }, ct).ConfigureAwait(false);
-            var verification = await verifier.VerifyAsync(sealedStage.Version, assessed.Manifest, () => stage!.OpenReadView(sealedStage, ct), ct, password?.CreateGrant()).ConfigureAwait(false);
+            var required = profile.Format == ArchiveWriteFormat.Cab
+                ? assessed.FolderWitnesses!.Select((witness, index) => (index, witness.Sha256)).ToArray() : null;
+            var verification = await verifier.VerifyAsync(sealedStage.Version, assessed.Manifest,
+                () => stage!.OpenReadView(sealedStage, ct), ct, password?.CreateGrant(), required,
+                profile.Format == ArchiveWriteFormat.Cab ? Array.Empty<int>() : null,
+                profile.Format == ArchiveWriteFormat.Cab ? ArchiveCabVerificationProof.ForSnapshot(snapshot) : null).ConfigureAwait(false);
             await Task.Run(() =>
             {
                 Keep(ArchiveJournaledSidecar.WriteVerifiedManifest(journal, facts!, setup.Verified, create, verification, ct));

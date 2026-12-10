@@ -32,6 +32,14 @@ public sealed class FileCopyOptions
     /// still in the write cache would be lost with it on power failure.
     /// </summary>
     public bool FlushDestination { get; init; }
+    internal SourcePathReview? ReviewedSource { get; init; }
+    internal DestinationPathReview? ReviewedDestination { get; init; }
+    internal IReviewedCopyDestinationLease? ReviewedDestinationLease { get; init; }
+    /// <summary>Open a child through a held reviewed source directory; the caller checks its native identity.</summary>
+    internal Func<SafeFileHandle>? OpenBoundSource { get; init; }
+    internal Action<SafeFileHandle>? RecordOpenedSource { get; init; }
+    internal Func<SafeFileHandle>? OpenCreatedArtifact { get; init; }
+    internal Action<SafeFileHandle>? RecordCreatedArtifact { get; init; }
 }
 
 /// <summary>Holds the actual EFS source and output parent while the job asks about a single clear-copy attempt.</summary>
@@ -43,6 +51,41 @@ internal interface IDecryptedCopyReviewProvider
 internal interface IDecryptedCopyReview : IDisposable
 {
     void Copy(FileCopyOptions options, CopyProgressCallback? progress, CancellationToken ct);
+}
+
+/// <summary>Keep a reviewed native copy's created output and parent identity through publication.</summary>
+internal interface IReviewedCopyDestinationLease : IDisposable
+{
+    bool Created { get; }
+    string? Identity { get; }
+    string ParentIdentity { get; }
+    long Size { get; }
+    bool IsNamedAt(string path);
+    bool ParentStillNamed();
+    void Confirm();
+}
+
+internal interface IReviewedCopyDestinationProvider
+{
+    IReviewedCopyDestinationLease PrepareReviewedCopyDestination(DestinationPathReview review, string path,
+        string? expectedParentIdentity, Action<SafeFileHandle, string> recordCreation,
+        Action requireRecovery, CancellationToken ct);
+
+    string CreateReviewedCopyDirectory(DestinationPathReview review, string path,
+        string expectedParentIdentity, Action<string> recordCreation,
+        Action requireRecovery, CancellationToken ct);
+
+    IDisposable HoldReviewedCopySourceDirectory(string path, SourcePathReview source, CancellationToken ct);
+
+    IReviewedCopyDirectoryLease HoldReviewedCopyDirectory(DestinationPathReview review, string path,
+        string expectedIdentity, string expectedParentIdentity, CancellationToken ct);
+}
+
+/// <summary>Retains the native directory and its named parent while final copy metadata is written.</summary>
+internal interface IReviewedCopyDirectoryLease : IDisposable
+{
+    bool IsNamedAt(string path);
+    void ApplyMetadata(DateTime? createdUtc, DateTime? modifiedUtc, FileAttributes? attributes);
 }
 
 /// <summary>
@@ -131,10 +174,34 @@ public sealed record BoundTreeDeletion(int Done, int Failed, IReadOnlyList<strin
 /// <param name="InUse">Another program holds the destination open without letting it be deleted (an editor): nothing
 /// changed, and the same replacement can be tried again once it lets go (I22).</param>
 public sealed record BoundReplacement(bool Published, bool Changed, string? RetainedPath = null, string? Reason = null,
-    IOException? InUse = null);
+    IOException? InUse = null)
+{
+    /// <summary>
+    /// The replacement is complete and the previous target was kept at <see cref="RetainedPath"/> on purpose (the Linux
+    /// guarded replacement never deletes it), rather than left behind because its removal failed.
+    /// </summary>
+    public bool KeptByDesign { get; init; }
+
+    /// <summary>The reviewed identity of the object kept at <see cref="RetainedPath"/>, when the adapter verified it.</summary>
+    public string? RetainedIdentity { get; init; }
+}
+
+/// <summary>The source entry and both parent folders approved for a same-volume, object-bound move.</summary>
+public sealed record ReviewedMoveBinding(string SourceIdentity, string SourceParentIdentity,
+    string DestinationParentIdentity);
+
+/// <summary>Content or identity-and-metadata evidence checked through the held handle before a reviewed rename.</summary>
+public sealed record ReviewedMoveContent(string? Sha256, long Length, DateTime ModifiedUtc);
 
 /// <summary>Result of deleting exactly the reviewed file object through an open handle.</summary>
 public sealed record BoundDeletion(bool Deleted, bool Changed, string? Reason = null);
+
+/// <summary>Result of renaming exactly the reviewed object to a free destination name.</summary>
+public sealed record BoundMove(bool Moved, bool Changed, string? Reason = null)
+{
+    /// <summary>The native rename may have changed a name and could not prove that it restored it.</summary>
+    public bool Uncertain { get; init; }
+}
 
 /// <summary>One exact member of a completely reviewed tree, for handle-bound deletion.</summary>
 public sealed record BoundDeletionEntry(string Path, string? Identity, bool IsDirectory, bool IsLink,
@@ -187,6 +254,11 @@ public interface IFileSystemOperations
     BoundReplacement? ReplaceReviewed(string source, string destination, string? expectedIdentity, string expectedSha256,
         long expectedLength, CancellationToken ct, string? recoveryPath = null, DateTime? expectedModifiedUtc = null);
 
+    /// <summary>Replace the reviewed target only by moving the exact reviewed source between its reviewed parents.</summary>
+    BoundReplacement? ReplaceReviewedMoveIdentified(string source, string destination, string? expectedIdentity,
+        string expectedSha256, long expectedLength, ReviewedMoveBinding move, CancellationToken ct,
+        string? recoveryPath = null, DateTime? expectedModifiedUtc = null) => null;
+
     /// <summary>Whether <see cref="ReplaceReviewed"/> can replace an item at this destination. Where it cannot, an item
     /// there is not offered for replacement, rather than refused after the whole copy.</summary>
     bool CanReplaceReviewed(string destination);
@@ -215,6 +287,51 @@ public interface IFileSystemOperations
 
     BoundTreeDeletion? DeleteReviewedTree(string path, IReadOnlyList<BoundDeletionEntry> reviewed,
         Action checkpoint, CancellationToken ct);
+
+    /// <summary>
+    /// Permanently deletes one file, link or special file while its name still binds the reviewed identity, without
+    /// a content check (the reviewed root binding of an explicitly approved deletion). Null means this adapter cannot bind
+    /// the removal; callers must refuse rather than fall back to a pathname deletion.
+    /// </summary>
+    BoundDeletion? DeleteIdentifiedFile(string path, string expectedIdentity, CancellationToken ct) => null;
+
+    /// <summary>
+    /// Permanently deletes the folder that still has the reviewed identity and what is inside it when it is removed,
+    /// through held folders: links are removed as links, never followed, and another mounted file system is never
+    /// entered. Null means this adapter cannot bind the removal; callers must refuse rather than fall back.
+    /// </summary>
+    BoundTreeDeletion? DeleteIdentifiedTree(string path, string expectedIdentity, Action checkpoint,
+        Func<string, bool>? deleteReadOnly, CancellationToken ct) => null;
+
+    /// <summary>
+    /// Moves exactly the reviewed objects to the trash on their own file system; a name that no longer binds its
+    /// reviewed identity is put back and reported. Null means this adapter cannot bind the trash move.
+    /// </summary>
+    IReadOnlyList<RecycleResult>? RecycleIdentified(IReadOnlyList<(string Path, string Identity)> items,
+        Action<string>? itemStarted, CancellationToken ct) => null;
+
+    /// <summary>
+    /// Moves exactly the reviewed object to the trash recorded as <paramref name="recordAs"/>: a replaced file's previous
+    /// version, set aside under a temporary name, goes in as the file it was (its name, and where it would be restored).
+    /// Where the trash keeps no such record, the object's own name is used. Null as for <see cref="RecycleIdentified"/>.
+    /// </summary>
+    RecycleResult? RecycleIdentifiedAs(string path, string identity, string recordAs, CancellationToken ct) =>
+        RecycleIdentified([(path, identity)], null, ct) is [var result] ? result : null;
+
+    /// <summary>
+    /// Renames exactly the reviewed object to a free name on the same file system, never replacing; a substitute that
+    /// took the source name is put back. Null means this adapter cannot bind the rename; callers must refuse.
+    /// </summary>
+    BoundMove? MoveIdentified(string source, string destination, string expectedIdentity, CancellationToken ct) => null;
+
+    /// <summary>Whether this adapter can rename between two reviewed, held parent directories.</summary>
+    bool SupportsReviewedMoveWithParents => false;
+    /// <summary>Whether this adapter can copy a reviewed directory tree through bound native source and destination handles.</summary>
+    bool SupportsReviewedDirectoryCopy => false;
+    /// <summary>Moves the reviewed item only while both parent names still bind their reviewed directories.</summary>
+    BoundMove? MoveIdentifiedReviewed(string source, string destination, string expectedIdentity,
+        string expectedSourceParent, string expectedDestinationParent, CancellationToken ct,
+        ReviewedMoveContent? content = null) => null;
 
     void CreateDirectory(string path);
     void CreateDirectoryForCopy(string path, UnixFileMode mode) => CreateDirectory(path);
@@ -288,6 +405,19 @@ public interface IFileSystemOperations
     /// <summary>Identity of the actual file open for reading, when the platform can establish it.</summary>
     string? GetOpenedFileIdentity(SafeFileHandle file) => null;
 
+    /// <summary>
+    /// Create one new folder or empty file named <paramref name="name"/> inside the reviewed existing parent, never replacing
+    /// an existing name and never through a link. Linux and macOS pin the parent without following links and create relative to it;
+    /// the Windows operations create relative to a held parent handle that must still be the reviewed folder. Elsewhere the
+    /// create refuses before any change.
+    /// </summary>
+    void CreateReviewedLeaf(DestinationPathReview review, string parentPath, string name, bool directory, Action checkpoint,
+        Jobs.JobJournal journal)
+    {
+        if (directory) Jobs.LinuxReviewedCreateLeaf.CreateDirectory(review, parentPath, name, checkpoint, journal);
+        else Jobs.LinuxReviewedCreateLeaf.CreateEmptyFile(review, parentPath, name, checkpoint, journal);
+    }
+
     /// <summary>Attributes of the actual opened file, including its current EFS state on Windows.</summary>
     FileAttributes GetOpenedFileAttributes(SafeFileHandle file) => File.GetAttributes(file);
 
@@ -341,6 +471,10 @@ public class PortableFileOperations : IFileSystemOperations
         string expectedSha256, long expectedLength, CancellationToken ct, string? recoveryPath = null,
         DateTime? expectedModifiedUtc = null) => null;
 
+    public virtual BoundReplacement? ReplaceReviewedMoveIdentified(string source, string destination, string? expectedIdentity,
+        string expectedSha256, long expectedLength, ReviewedMoveBinding move, CancellationToken ct,
+        string? recoveryPath = null, DateTime? expectedModifiedUtc = null) => null;
+
     public virtual bool CanReplaceReviewed(string destination) => false;
 
     public virtual bool CanRetainRenameTarget(string destination) => CanReplaceReviewed(destination);
@@ -360,6 +494,25 @@ public class PortableFileOperations : IFileSystemOperations
 
     public virtual BoundTreeDeletion? DeleteReviewedTree(string path, IReadOnlyList<BoundDeletionEntry> reviewed,
         Action checkpoint, CancellationToken ct) => null;
+
+    public virtual BoundDeletion? DeleteIdentifiedFile(string path, string expectedIdentity, CancellationToken ct) => null;
+
+    public virtual BoundTreeDeletion? DeleteIdentifiedTree(string path, string expectedIdentity, Action checkpoint,
+        Func<string, bool>? deleteReadOnly, CancellationToken ct) => null;
+
+    public virtual IReadOnlyList<RecycleResult>? RecycleIdentified(IReadOnlyList<(string Path, string Identity)> items,
+        Action<string>? itemStarted, CancellationToken ct) => null;
+
+    public virtual RecycleResult? RecycleIdentifiedAs(string path, string identity, string recordAs, CancellationToken ct) =>
+        RecycleIdentified([(path, identity)], null, ct) is [var result] ? result : null;
+
+    public virtual BoundMove? MoveIdentified(string source, string destination, string expectedIdentity, CancellationToken ct) => null;
+
+    public virtual bool SupportsReviewedMoveWithParents => false;
+    public virtual bool SupportsReviewedDirectoryCopy => false;
+    public virtual BoundMove? MoveIdentifiedReviewed(string source, string destination, string expectedIdentity,
+        string expectedSourceParent, string expectedDestinationParent, CancellationToken ct,
+        ReviewedMoveContent? content = null) => null;
 
     public virtual IDisposable HoldRegularFile(string path, string? root = null)
     {
@@ -525,15 +678,21 @@ public class PortableFileOperations : IFileSystemOperations
     {
         try
         {
-            var root = Path.GetPathRoot(Path.GetFullPath(path)) ?? "/";
+            var full = Path.GetFullPath(path);
+            var root = Path.GetPathRoot(full) ?? "/";
+            // Linux and macOS: the mount that holds the path, by whole names from the mount table, which is also its device
+            // key, so a hard link's same-drive check and the I/O lanes name a mount alike ("/mnt/data" never holds
+            // "/mnt/datastore").
+            string? mount = OperatingSystem.IsWindows() ? null : PathUtil.GetDeviceKey(full);
             DriveInfo? best = null;
             foreach (var d in DriveInfo.GetDrives())
             {
-                if (path.StartsWith(d.Name, StringComparison.Ordinal) && (best is null || d.Name.Length > best.Name.Length)) best = d;
+                bool holds = mount is null ? path.StartsWith(d.Name, StringComparison.Ordinal) : HoldsUnix(d.Name, mount);
+                if (holds && (best is null || d.Name.Length > best.Name.Length)) best = d;
             }
             var fs = best?.IsReady == true ? best.DriveFormat : null;
             bool fat = fs is not null && (fs.Contains("fat", StringComparison.OrdinalIgnoreCase) || fs.Contains("msdos", StringComparison.OrdinalIgnoreCase));
-            return new VolumeInfo(best?.Name ?? root, fs, false, !OperatingSystem.IsMacOS() && !fat,
+            return new VolumeInfo(mount ?? best?.Name ?? root, fs, false, !OperatingSystem.IsMacOS() && !fat,
                 fat ? TimeSpan.FromSeconds(2) : TimeSpan.FromTicks(1), !fat, !fat,
                 best?.DriveType == DriveType.Network, best?.DriveType == DriveType.Removable,
                 TrashDirectoryFor(path) is not null, best?.IsReady == true ? best.AvailableFreeSpace : -1);
@@ -544,23 +703,27 @@ public class PortableFileOperations : IFileSystemOperations
         }
     }
 
+    /// <summary>Whether a Linux or macOS mount point holds <paramref name="path"/> (or a mount's key), by whole names.</summary>
+    private static bool HoldsUnix(string mountPoint, string path) =>
+        mountPoint == "/" || path == mountPoint || path.StartsWith(mountPoint.TrimEnd('/') + "/", StringComparison.Ordinal);
+
     public virtual void CopyFile(string source, string destination, FileCopyOptions options, CopyProgressCallback? progress, CancellationToken ct)
     {
         PathUtil.RefuseAmbiguousUnixName(source);
         PathUtil.RefuseAmbiguousUnixName(destination);
-        var info = new FileInfo(source);
-        if (options.CopyLinkAsLink && info.LinkTarget is not null)
+        var info = options.OpenBoundSource is null ? new FileInfo(source) : null;
+        if (options.CopyLinkAsLink && info?.LinkTarget is { } linkTarget)
         {
-            File.CreateSymbolicLink(destination, info.LinkTarget);
+            File.CreateSymbolicLink(destination, linkTarget);
             return;
         }
-        long total = info.Length;
+        long total = info?.Length ?? 0;
         bool created = false;
         // An ACL may deny someone whom the mode bits allow. Keep a new Unix file owner-only until its
         // final mode and any POSIX ACL have both been applied through the held destination handle.
         var create = new FileStreamOptions { Mode = FileMode.CreateNew, Access = FileAccess.Write, Share = FileShare.None, BufferSize = 1, Options = FileOptions.SequentialScan };
         UnixFileMode mode = 0;
-        if (!OperatingSystem.IsWindows())
+        if (!OperatingSystem.IsWindows() && info is not null)
         {
             mode = File.GetUnixFileMode(source);
             create.UnixCreateMode = UnixPermissions.WhileCopying(isDirectory: false);
@@ -568,17 +731,27 @@ public class PortableFileOperations : IFileSystemOperations
         bool linuxModeSet = false;
         try
         {
-            using (var src = new FileStream(source, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 1, FileOptions.SequentialScan))
-            using (var dst = new FileStream(destination, create))
+            using var src = OpenCopySourceWithRecord();
+            if (options.OpenBoundSource is not null)
+            {
+                if (!OperatingSystem.IsLinux()) throw new PlatformNotSupportedException("Bound copy sources require Linux.");
+                total = src.Length;
+                mode = File.GetUnixFileMode(src.SafeFileHandle);
+                create.UnixCreateMode = UnixPermissions.WhileCopying(isDirectory: false);
+            }
+            using (var dst = options.OpenCreatedArtifact is { } open
+                ? new FileStream(open(), FileAccess.Write, bufferSize: 1)
+                : new FileStream(destination, create))
             {
                 created = true;
+                options.RecordCreatedArtifact?.Invoke(dst.SafeFileHandle);
                 var buffer = new byte[BufferSize];
                 void Advanced(long done)
                 {
                     ct.ThrowIfCancellationRequested();
                     if (progress?.Invoke(done, total) == CopyProgressAction.Cancel) throw new OperationCanceledException(ct);
                 }
-                bool sparseCopied = (OperatingSystem.IsWindows() && (info.Attributes & FileAttributes.SparseFile) != 0 &&
+                bool sparseCopied = (OperatingSystem.IsWindows() && info is not null && (info.Attributes & FileAttributes.SparseFile) != 0 &&
                     WindowsSparseCopy.TryCopy(src, dst, total, buffer, options.DisablePreallocation, Advanced, ct)) ||
                     UnixSparseCopy.TryCopy(src, dst, total, buffer, Advanced, ct);
                 if (!sparseCopied)
@@ -600,9 +773,20 @@ public class PortableFileOperations : IFileSystemOperations
                 // A failure must discard this destination rather than report a complete copy with missing bytes.
                 if (OperatingSystem.IsMacOS()) MacExtendedAttributes.Copy(src, dst, ct);
                 if (OperatingSystem.IsLinux()) linuxModeSet = LinuxPosixAcl.CopyFile(src, dst, ct);
+                if (OperatingSystem.IsLinux() && options.RecordCreatedArtifact is not null)
+                {
+                    if (Xattr.Get(src.SafeFileHandle, UnixFileOperations.OriginAttribute) is { } origin &&
+                        !Xattr.WriteReadable(dst.SafeFileHandle, UnixFileOperations.OriginAttribute, origin))
+                        throw new IOException("The download origin could not be copied through the held file handles.");
+                    File.SetLastWriteTimeUtc(dst.SafeFileHandle, info?.LastWriteTimeUtc ?? File.GetLastWriteTimeUtc(src.SafeFileHandle));
+                    if (!linuxModeSet)
+                        try { File.SetUnixFileMode(dst.SafeFileHandle, UnixPermissions.ForCopy(mode, isDirectory: false)); }
+                        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+                }
                 dst.Flush(flushToDisk: options.FlushDestination);
             }
-            File.SetLastWriteTimeUtc(destination, info.LastWriteTimeUtc);
+            if (OperatingSystem.IsLinux() && options.RecordCreatedArtifact is not null) return;
+            File.SetLastWriteTimeUtc(destination, info!.LastWriteTimeUtc);
             // Linux keeps no settable creation time: .NET's SetCreationTime there sets the modification time, to the
             // earlier of the source's modification and status change times (a source modified "in the future" lost its time).
             if (!OperatingSystem.IsLinux()) File.SetCreationTimeUtc(destination, info.CreationTimeUtc);
@@ -616,8 +800,46 @@ public class PortableFileOperations : IFileSystemOperations
         catch
         {
             // Only a destination this call created is removed: an item that already existed is never touched.
-            if (created) TryDelete(destination);
+            // A reviewed copy retains uncertain artifacts until a qualified owned-cleanup route can retire them.
+            if (created && options.RecordCreatedArtifact is null) TryDelete(destination);
             throw;
+        }
+
+        FileStream OpenCopySource()
+        {
+            if (options.OpenBoundSource is { } bound)
+            {
+                var held = bound();
+                try { return new FileStream(held, FileAccess.Read, bufferSize: 1); }
+                catch { held.Dispose(); throw; }
+            }
+            if (options.ReviewedSource is not { } reviewed || !OperatingSystem.IsLinux())
+                return new FileStream(source, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 1, FileOptions.SequentialScan);
+            var handle = UnixFiles.OpenRegularFileForRead(source, noFollow: true);
+            try
+            {
+                if (reviewed.Identity is null || GetOpenedFileIdentity(handle) != reviewed.Identity ||
+                    RandomAccess.GetLength(handle) != reviewed.Info.Size ||
+                    File.GetLastWriteTimeUtc(handle) != reviewed.Info.ModifiedUtc)
+                    throw new IOException("The opened source no longer matches the copy review.");
+                return new FileStream(handle, FileAccess.Read, bufferSize: 1);
+            }
+            catch { handle.Dispose(); throw; }
+        }
+
+        FileStream OpenCopySourceWithRecord()
+        {
+            var opened = OpenCopySource();
+            try
+            {
+                options.RecordOpenedSource?.Invoke(opened.SafeFileHandle);
+                return opened;
+            }
+            catch
+            {
+                opened.Dispose();
+                throw;
+            }
         }
     }
 
@@ -858,6 +1080,14 @@ public class PortableFileOperations : IFileSystemOperations
         PathUtil.HasAmbiguousUnixName(path) ? null : UnixFiles.Stat(path) is { } s ? s.Identity.ToString() : null;
 
     public virtual string? GetOpenedFileIdentity(SafeFileHandle file) => UnixFiles.Stat(file)?.Identity.ToString();
+
+    /// <summary>Linux and macOS: the pinned-parent create (the Windows operations override this with a handle-relative create).</summary>
+    public virtual void CreateReviewedLeaf(DestinationPathReview review, string parentPath, string name, bool directory,
+        Action checkpoint, Jobs.JobJournal journal)
+    {
+        if (directory) Jobs.LinuxReviewedCreateLeaf.CreateDirectory(review, parentPath, name, checkpoint, journal);
+        else Jobs.LinuxReviewedCreateLeaf.CreateEmptyFile(review, parentPath, name, checkpoint, journal);
+    }
 
     public virtual FileAttributes GetOpenedFileAttributes(SafeFileHandle file) => File.GetAttributes(file);
 

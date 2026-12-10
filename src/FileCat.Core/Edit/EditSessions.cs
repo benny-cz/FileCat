@@ -91,7 +91,7 @@ public sealed record EditSessionRecord
         (LegacyAdoption is null && !LegacyAdoptionReady || Version==NativeStorageVersion&&LegacyAdoption is { IsValid:true }&&LegacyAdoption.SourceId!=Id) &&
         (!LegacyRetiring || LegacyAdoption is not null && LegacyAdoptionReady) &&
         Kind is ArchiveKind or RemoteKind && (!IsNativeArchive ||
-        (ArchiveFormat is ArchiveWriteFormat.Tar or ArchiveWriteFormat.TarGzip or ArchiveWriteFormat.TarBzip2 or ArchiveWriteFormat.TarZstd or ArchiveWriteFormat.Rar5 or ArchiveWriteFormat.SevenZip or ArchiveWriteFormat.Zip ||
+        (ArchiveFormat is ArchiveWriteFormat.Tar or ArchiveWriteFormat.TarGzip or ArchiveWriteFormat.TarBzip2 or ArchiveWriteFormat.TarZstd or ArchiveWriteFormat.Rar5 or ArchiveWriteFormat.SevenZip or ArchiveWriteFormat.Zip or ArchiveWriteFormat.Cab ||
             ArchiveStandalone.IsStandalone(ArchiveFormat) && MemberPath == ArchiveStandalone.MemberName) &&
         ArchiveProfile is not null && ArchiveProfile.Format == ArchiveFormat && MemberOccurrence == 0 &&
         !string.IsNullOrEmpty(ArchiveIdentity) && !string.IsNullOrEmpty(ArchiveParentIdentity) && !string.IsNullOrEmpty(WorkingIdentity) && !string.IsNullOrEmpty(WorkingDirectoryIdentity) &&
@@ -751,7 +751,8 @@ public sealed partial class EditSessionStore
             ?? throw new IOException("The archive's held identity could not be read.") : null;
         var baseline = ArchiveBaseline.OfHeld(archiveBytes, ct.ThrowIfCancellationRequested);
         uint expectedCrc; long expectedLength;
-        using (var catalog = new System.IO.Compression.ZipArchive(archiveBytes, System.IO.Compression.ZipArchiveMode.Read, leaveOpen: true))
+        // Members are named as the listing names them (ArchiveLegacyNames), so the member chosen there is the one found here.
+        using (var catalog = ArchiveLegacyNames.OpenZip(archiveBytes, leaveOpen: true))
         {
             if (catalog.Entries.Count > ZipProvider.MaxEntries) throw new InvalidDataException("Too many archive members to prepare an edit.");
             System.IO.Compression.ZipArchiveEntry? found = null;
@@ -917,7 +918,7 @@ public sealed partial class EditSessionStore
             var baseline = ArchiveBaseline.OfForMutation(record.ArchivePath, ct.ThrowIfCancellationRequested);
             if (baseline == record.Baseline) return new(CommitCheck.Ready, baseline);
             using var source = new ArchiveMutationReadStream(record.ArchivePath);
-            using var archive = new System.IO.Compression.ZipArchive(source, System.IO.Compression.ZipArchiveMode.Read, leaveOpen: true);
+            using var archive = ArchiveLegacyNames.OpenZip(source, leaveOpen: true);
             if (archive.Entries.Count > ZipProvider.MaxEntries) throw new InvalidDataException("Too many archive members to review an edit commit.");
             System.IO.Compression.ZipArchiveEntry? found = null; bool duplicate = false;
             foreach (var entry in archive.Entries)
@@ -1069,13 +1070,16 @@ public sealed partial class EditSessionStore
 
     /// <summary>Copy owned bytes into a unique sibling first. Publish only after the native copy returns and demand remains active.</summary>
     /// <returns>Null, or what the saved copy could not keep: its download mark, where the destination cannot store it.</returns>
-    public static string? PublishSaveCopy(EditCommitCopy copy, string destination, IFileSystemOperations files, Action check)
+    public static string? PublishSaveCopy(EditCommitCopy copy, string destination, IFileSystemOperations files, Action check,
+        bool replaceExisting = true)
     {
         RefuseElevatedSession();
         check();
         if(copy.Native is not null)throw new NotSupportedException("The private edit snapshot is kept until native save-copy destination publication is qualified.");
         if (files is IEditCopyPublisher native)
-            return native.PublishEditCopy(copy.HeldFile, copy.Sha256, copy.Length, destination, check);
+            return native.PublishEditCopy(copy.HeldFile, copy.Sha256, copy.Length, destination, check, replaceExisting);
+        if (!replaceExisting && files is not IStrictNoReplaceFileOperations)
+            throw new NotSupportedException("This location cannot save the edited copy without risking replacement of an existing file. Choose a different location.");
         string staged = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(destination))!, ".filecat-edit-copy-" + Guid.NewGuid().ToString("N") + ".tmp");
         string? stagedIdentity = null;
         try
@@ -1095,7 +1099,8 @@ public sealed partial class EditSessionStore
             check();
             VerifySaveCopy(copy, staged, check);
             check();
-            files.Move(staged, destination, replaceExisting: true, writeThrough: true);
+            if (replaceExisting) files.Move(staged, destination, replaceExisting: true, writeThrough: true);
+            else ((IStrictNoReplaceFileOperations)files).MoveStrictNoReplace(staged, destination);
             check();
             return lost;
         }
@@ -1180,6 +1185,39 @@ public sealed partial class EditSessionStore
         copy.Native?.RequireSession(record);return copy.Native;
     }
 
+    /// <summary>The desktop and terminal submit the same reviewed server edit through the upload job.</summary>
+    public JobRequest RemoteCommitRequest(EditSessionRecord record, EditCommitCopy copy, Location folder,
+        ContentRevision? expected, string? expectedSha256, string serverDisplay, bool recreateMissing = false)
+    {
+        ArgumentNullException.ThrowIfNull(record);
+        ArgumentNullException.ThrowIfNull(copy);
+        if (!record.IsSupported || !record.IsRemote || string.IsNullOrEmpty(record.RemotePath) ||
+            !record.RemotePath.StartsWith("/", StringComparison.Ordinal) || record.DisplayName.Length == 0)
+            throw new IOException("This retained edit is not an ordinary supported server file.");
+        int separator = record.RemotePath.LastIndexOf('/');
+        string parent = separator <= 0 ? "/" : record.RemotePath[..separator];
+        if (folder.Scheme != Schemes.Sftp || folder.Session != record.ProfileId ||
+            !string.Equals(parent, folder.Path, StringComparison.Ordinal) ||
+            recreateMissing != (expected is null) ||
+            (expected is null ? expectedSha256 is not null : expectedSha256 is not { Length: 64 } digest ||
+                !digest.All(char.IsAsciiHexDigit)))
+            throw new IOException("The edit target or reviewed decision changed; review its session again.");
+        return new JobRequest
+        {
+            Kind = JobKind.Copy,
+            Sources = [ItemRef.ForFileSystemPath(copy.Path, EntryKind.File)],
+            Destination = folder,
+            NewName = record.DisplayName,
+            ExpectedTarget = expected,
+            ExpectedTargetSha256 = expectedSha256,
+            EditUpload = RemoteCommitInput(record, copy),
+            EditRecreateApproved = recreateMissing,
+            RequireRemoteDestinationDirectory = true,
+            Options = new TransferOptions { Conflicts = ConflictPolicy.Skip },
+            Description = $"Commit \"{record.DisplayName}\" to {serverDisplay}",
+        };
+    }
+
     public ArchivePlan CommitPlan(EditSessionRecord record, EditCommitReview review, EditCommitCopy copy)
     {
         copy.Native?.RequireSession(record);
@@ -1200,7 +1238,7 @@ public sealed partial class EditSessionStore
     {
         var baseline = ArchiveBaseline.OfForMutation(record.ArchivePath);
         using var source = new ArchiveMutationReadStream(record.ArchivePath);
-        using var archive = new System.IO.Compression.ZipArchive(source, System.IO.Compression.ZipArchiveMode.Read, leaveOpen: true);
+        using var archive = ArchiveLegacyNames.OpenZip(source, leaveOpen: true);
         if (archive.Entries.Count > ZipProvider.MaxEntries) throw new InvalidDataException("Too many archive members to confirm an edit commit.");
         var matches = archive.Entries.Where(e => ArchivePaths.Normalize(e.FullName) == record.MemberPath).Take(2).ToArray();
         if (matches.Length != 1 || matches[0].FullName.EndsWith('/')) throw new IOException("The committed archive member is missing or ambiguous; the previous edit baseline is kept.");

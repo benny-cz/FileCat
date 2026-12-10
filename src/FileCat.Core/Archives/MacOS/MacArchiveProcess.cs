@@ -27,7 +27,10 @@ internal sealed partial class MacArchiveProcess : IArchiveWorkerProcess
     private readonly Process process;
     private readonly AnonymousPipeServerStream cancellation;
     private readonly long budget;
+    // The kernel's CPU limit as the launcher sets it: RLIMIT_CPU in whole seconds, the allowance rounded up.
+    private readonly TimeSpan kernelCpuLimit;
     private readonly Task<string> errorDrain;
+    private readonly Stream input, output;
     private readonly Thread monitor;
     private readonly ManualResetEventSlim stopMonitor = new();
     private readonly object gate = new();
@@ -43,17 +46,43 @@ internal sealed partial class MacArchiveProcess : IArchiveWorkerProcess
     /// <summary>The highest footprint the monitor sampled.</summary>
     internal long PeakFootprint => Interlocked.Read(ref peak);
     internal Task<string> ErrorForQualification => errorDrain;
-    public Stream Input => process.StandardInput.BaseStream;
-    public Stream Output => process.StandardOutput.BaseStream;
+    public Stream Input => input;
+    public Stream Output => output;
     public bool HasExited { get { lock (gate) return disposed || process.HasExited; } }
     public uint ExitCode { get { lock (gate) return disposed ? finalExit : unchecked((uint)process.ExitCode); } }
-    public TimeSpan TotalProcessorTime { get { lock (gate) { if (!disposed) SampleCpu(); return cpu; } } }
+    public TimeSpan TotalProcessorTime
+    {
+        get
+        {
+            lock (gate)
+            {
+                if (!disposed) SampleCpu();
+                return ReportedCpu(cpu, disposed ? finalExit : process.HasExited ? unchecked((uint)process.ExitCode) : (uint?)null, kernelCpuLimit);
+            }
+        }
+    }
+
+    /// <summary>The exit of a worker the kernel stopped at its CPU limit: SIGXCPU, which .NET reports as 128 + 24.</summary>
+    internal const uint CpuLimitExit = 128 + 24;
+
+    /// <summary>
+    /// The processor time to report: the monitor's last <paramref name="sampled"/> time, or, for a worker the kernel stopped at
+    /// its CPU limit, at least that limit. The kernel stops it only once it has spent the limit, while the last sample falls
+    /// short by what the worker ran after it: compared with an allowance of whole seconds, the sample alone made such a
+    /// worker an unavailable one (the review of the final candidate, finding 3). The launcher executes the worker in its own
+    /// process, so the exit is the worker's.
+    /// </summary>
+    internal static TimeSpan ReportedCpu(TimeSpan sampled, uint? exitCode, TimeSpan kernelLimit) =>
+        exitCode == CpuLimitExit && sampled < kernelLimit ? kernelLimit : sampled;
     public bool ErrorLimitExceeded => Volatile.Read(ref errorExceeded) != 0;
     public bool MemoryLimitExceeded => Volatile.Read(ref memoryExceeded) != 0;
 
-    private MacArchiveProcess(Process process, AnonymousPipeServerStream cancellation, long budget)
+    private MacArchiveProcess(Process process, AnonymousPipeServerStream cancellation, long budget, TimeSpan kernelCpuLimit)
     {
-        this.process = process; this.cancellation = cancellation; this.budget = budget; ProcessId = process.Id;
+        this.process = process; this.cancellation = cancellation; this.budget = budget; this.kernelCpuLimit = kernelCpuLimit;
+        ProcessId = process.Id;
+        input = new ExitAwaitingInput(process.StandardInput.BaseStream, process);
+        output = new ExitAwaitingOutput(process.StandardOutput.BaseStream, process);
         errorDrain = DrainError();
         monitor = new Thread(Monitor) { IsBackground = true, Name = "FileCat archive memory monitor" };
         monitor.Start();
@@ -61,7 +90,8 @@ internal sealed partial class MacArchiveProcess : IArchiveWorkerProcess
 
     /// <summary>
     /// Starts <paramref name="request"/> in the sandboxed worker of the application whose executable is
-    /// <paramref name="executable"/> (FileCat, or the boundary tests' probe), with the launcher beside it.
+    /// <paramref name="executable"/> (desktop FileCat, terminal filecat-tui, or the boundary tests' probe),
+    /// with the launcher beside it.
     /// </summary>
     internal static MacArchiveProcess Start(string executable, Guid nonce, TimeSpan cpuLimit, IReadOnlyList<string> request, long memoryBudget = MemoryBudget)
     {
@@ -87,8 +117,9 @@ internal sealed partial class MacArchiveProcess : IArchiveWorkerProcess
             ("DOTNET_EnableDiagnostics", "0"), ("DOTNET_SYSTEM_GLOBALIZATION_INVARIANT", "1"),
             ("DOTNET_GCHeapHardLimit", "18000000"), ("TZ", "UTC"), ("LANG", "C"), ("LC_ALL", "C"), ("PATH", "/nonexistent"),
         }) start.Environment[key] = value;
+        int kernelSeconds = checked((int)Math.Ceiling(cpuLimit.TotalSeconds));
         foreach (string argument in new[] { MacArchiveIsolation.LauncherArgument, image, nonce.ToString("D"),
-            Environment.ProcessId.ToString(CultureInfo.InvariantCulture), checked((int)Math.Ceiling(cpuLimit.TotalSeconds)).ToString(CultureInfo.InvariantCulture) })
+            Environment.ProcessId.ToString(CultureInfo.InvariantCulture), kernelSeconds.ToString(CultureInfo.InvariantCulture) })
             start.ArgumentList.Add(argument);
         foreach (string argument in request) start.ArgumentList.Add(argument);
         var cancellation = new AnonymousPipeServerStream(PipeDirection.Out, HandleInheritability.Inheritable);
@@ -97,7 +128,7 @@ internal sealed partial class MacArchiveProcess : IArchiveWorkerProcess
             start.ArgumentList.Add(ArchiveWorkerCancellation.Argument); start.ArgumentList.Add(cancellation.GetClientHandleAsString());
             var process = Process.Start(start) ?? throw MacArchiveIsolation.Unavailable("The macOS archive worker did not start.");
             cancellation.DisposeLocalCopyOfClientHandle();
-            return new(process, cancellation, memoryBudget);
+            return new(process, cancellation, memoryBudget, TimeSpan.FromSeconds(kernelSeconds));
         }
         catch { cancellation.Dispose(); throw; }
     }
@@ -121,7 +152,7 @@ internal sealed partial class MacArchiveProcess : IArchiveWorkerProcess
         if (string.IsNullOrEmpty(executable) || !Path.IsPathFullyQualified(executable) || UnixFiles.RealPath(executable) != executable)
             throw MacArchiveIsolation.Unavailable("The macOS archive executable must be an exact local application path.");
         string folder = Path.GetDirectoryName(executable)!, image = Path.GetFileName(executable);
-        if (image is not ("FileCat" or "FileCat.WorkerProbe"))
+        if (image is not ("FileCat" or "filecat-tui" or "FileCat.WorkerProbe"))
             throw MacArchiveIsolation.Unavailable("The macOS archive worker runs only in FileCat's own executable.");
         string launcher = Path.Combine(folder, MacArchiveIsolation.LauncherFileName);
         // Owned by root, by this user, or by the account that owns the application this process runs (an app another user
@@ -173,7 +204,8 @@ internal sealed partial class MacArchiveProcess : IArchiveWorkerProcess
         if (stopFailure is not null) throw new IOException("The macOS archive worker could not be stopped.", stopFailure);
     }
 
-    // Caller holds the gate. After exit the last sample stands (the kernel's CPU limit is the hard bound).
+    // Caller holds the gate. After exit the last sample stands (TotalProcessorTime reports at least the kernel's CPU limit for
+    // a worker it stopped there).
     private void SampleCpu()
     {
         try { cpu = process.TotalProcessorTime; }
@@ -221,6 +253,122 @@ internal sealed partial class MacArchiveProcess : IArchiveWorkerProcess
     private static partial uint GetUid();
     [LibraryImport("libc", EntryPoint = "proc_pid_rusage")]
     private static unsafe partial int ProcPidRusage(int pid, int flavor, void* buffer);
+
+    /// <summary>
+    /// How long the worker's streams wait for its exit when its output ends or its input breaks. XNU closes an exiting
+    /// process's pipes before its exit can be collected, so a conversation that met the end of the output of a worker the
+    /// kernel stopped at its CPU limit, or failed to write to its input, could ask for its processor time before the exit
+    /// was known, and the session took the last sample, short of the limit, for a worker that was unavailable (the review
+    /// of the F2 fixes, finding 3, and its verification, finding 3).
+    /// </summary>
+    internal static readonly TimeSpan ExitWait = TimeSpan.FromSeconds(1);
+
+    private static void AwaitExit(Process process)
+    {
+        try { process.WaitForExit(ExitWait); }
+        catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception) { }
+    }
+
+    private static async ValueTask AwaitExitAsync(Process process, CancellationToken cancellationToken)
+    {
+        using var wait = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        wait.CancelAfter(ExitWait);
+        try { await process.WaitForExitAsync(wait.Token).ConfigureAwait(false); }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested) { }
+        catch (InvalidOperationException) { }
+    }
+
+    /// <summary>The worker's output, whose end waits up to <see cref="ExitWait"/> for the worker to exit.</summary>
+    internal sealed class ExitAwaitingOutput(Stream inner, Process process) : Stream
+    {
+        public override bool CanRead => true;
+        public override bool CanSeek => false;
+        public override bool CanWrite => false;
+        public override long Length => throw new NotSupportedException();
+        public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
+        public override void Flush() { }
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+        public override void SetLength(long value) => throw new NotSupportedException();
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+
+        public override int Read(byte[] buffer, int offset, int count) => Ended(inner.Read(buffer, offset, count), count);
+        public override int Read(Span<byte> buffer) => Ended(inner.Read(buffer), buffer.Length);
+        public override Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken) =>
+            ReadAsync(buffer.AsMemory(offset, count), cancellationToken).AsTask();
+        public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
+        {
+            int read = await inner.ReadAsync(buffer, cancellationToken).ConfigureAwait(false);
+            if (read == 0 && buffer.Length > 0) await AwaitExitAsync(process, cancellationToken).ConfigureAwait(false);
+            return read;
+        }
+
+        private int Ended(int read, int asked)
+        {
+            if (read == 0 && asked > 0) AwaitExit(process);
+            return read;
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing) inner.Dispose();
+            base.Dispose(disposing);
+        }
+    }
+
+    /// <summary>
+    /// The worker's input, whose failed write or flush waits up to <see cref="ExitWait"/> for the worker to exit before
+    /// it throws: the kernel's stop breaks the pipe as it closes the worker's end.
+    /// </summary>
+    internal sealed class ExitAwaitingInput(Stream inner, Process process) : Stream
+    {
+        public override bool CanRead => false;
+        public override bool CanSeek => false;
+        public override bool CanWrite => true;
+        public override long Length => throw new NotSupportedException();
+        public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
+        public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+        public override void SetLength(long value) => throw new NotSupportedException();
+
+        public override void Write(byte[] buffer, int offset, int count)
+        {
+            try { inner.Write(buffer, offset, count); }
+            catch (IOException) { AwaitExit(process); throw; }
+        }
+
+        public override void Write(ReadOnlySpan<byte> buffer)
+        {
+            try { inner.Write(buffer); }
+            catch (IOException) { AwaitExit(process); throw; }
+        }
+
+        public override Task WriteAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken) =>
+            WriteAsync(buffer.AsMemory(offset, count), cancellationToken).AsTask();
+
+        public override async ValueTask WriteAsync(ReadOnlyMemory<byte> buffer, CancellationToken cancellationToken = default)
+        {
+            try { await inner.WriteAsync(buffer, cancellationToken).ConfigureAwait(false); }
+            catch (IOException) { await AwaitExitAsync(process, cancellationToken).ConfigureAwait(false); throw; }
+        }
+
+        public override void Flush()
+        {
+            try { inner.Flush(); }
+            catch (IOException) { AwaitExit(process); throw; }
+        }
+
+        public override async Task FlushAsync(CancellationToken cancellationToken)
+        {
+            try { await inner.FlushAsync(cancellationToken).ConfigureAwait(false); }
+            catch (IOException) { await AwaitExitAsync(process, cancellationToken).ConfigureAwait(false); throw; }
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing) inner.Dispose();
+            base.Dispose(disposing);
+        }
+    }
 }
 
 /// <summary>The macOS worker roles through <see cref="MacArchiveProcess"/>; see <see cref="Unix.UnixArchiveJobBackend"/>.</summary>

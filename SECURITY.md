@@ -2,8 +2,8 @@
 
 ## Reporting a vulnerability
 
-Please report vulnerabilities privately through GitHub's **Report a vulnerability** button, on the repository's
-**Security** tab (private vulnerability reporting). Do not open a public issue for a security problem.
+Please report vulnerabilities privately by email to the maintainer, marek.strihavka@gmail.com, with "FileCat security"
+in the subject. Do not post a security problem in public.
 
 Include:
 
@@ -58,7 +58,7 @@ installer. The same holds for an installed copy you put outside Program Files. T
 
 These are examples, not an exhaustive list:
 
-- Code execution or argument injection through file names, paths, or tool placeholders (plan §14.2, TV-17).
+- Code execution or argument injection through file names, paths, or tool placeholders.
 - Archive handling that escapes the destination, bypasses resource limits, or loses Mark-of-the-Web without saying so.
 - Silent data loss, silent permanent deletion, or undo that touches items it did not create.
 - Privacy defects: paths or contents in logs outside diagnostic mode, or network requests while the update check is off.

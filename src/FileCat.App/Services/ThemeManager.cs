@@ -52,6 +52,9 @@ public sealed record ThemePalette(
     /// <summary>Font families for the whole window (a terminal look), or null for the platform's own.</summary>
     public string? FontFamily { get; init; }
 
+    /// <summary>Square controls and text-oriented workspace chrome.</summary>
+    public bool UseFlatChrome { get; init; }
+
     /// <summary>
     /// Names of NTFS-compressed items: blue, as Explorer and Open Salamander draw them, in the theme's own shade (readable
     /// on its panel at 4.5:1, apart from its folder, archive, and program colors). The attribute column says "C" too.
@@ -188,8 +191,26 @@ public sealed record ThemePalette(
         MenuBackground = "#000000",
     };
 
+    public static readonly ThemePalette Terminal = new("Terminal", true,
+        "#202223", "#232526", "#212324", "#272A2B", "#C8CCCC", "#AFB4B6", "#969C9E",
+        "#9ABBD0", "#BFC3C4", "#C8CCCC", "#9ABBD0",
+        "#DDDFDF", "#373A3C", "#3B4245", "#DEE2E3", "#ADB4B7", "#81898D",
+        "#A2ACB0", "#979FA2", "#383C3E", "#B8BFC0",
+        "#202223", "#858E92", "#C6CACA", "#232526",
+        "#D3BC8A", "#E1A6A9", "#A5C8AA", "#9ABBD0",
+        "#292C2D", "#7D868A", "#A0171819",
+        "#9ABBD0", "#C0C4C6", "#BFC3C4", "#A5AEB3", "#C0C4C6", "#A5AEB3", "#C0C4C6",
+        "#819098", "#BCBFC1")
+    {
+        Description = "Monospaced text, a reverse-video file cursor, and a shell-style key bar.",
+        TextCompressed = "#809EEB", TextEncrypted = "#BBD485",
+        FontFamily = "Cascadia Mono, Consolas, Menlo, DejaVu Sans Mono, Liberation Mono, monospace",
+        MenuBackground = "#202223",
+        UseFlatChrome = true,
+    };
+
     /// <summary>In the order the theme picker shows them.</summary>
-    public static IReadOnlyList<ThemePalette> All { get; } = [Classic, ClassicDark, HighContrast, Cyberpunk, Psychedelic, Steampunk, DosCommander];
+    public static IReadOnlyList<ThemePalette> All { get; } = [Classic, ClassicDark, HighContrast, Cyberpunk, Psychedelic, Steampunk, DosCommander, Terminal];
 
     public static ThemePalette? Find(string name) => All.FirstOrDefault(p => p.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
 }
@@ -204,6 +225,8 @@ public static class ThemeManager
 
     public static event Action? ThemeChanged;
 
+    // Reused popups detach from their local resource host when closed.
+    public static IObservable<object?> MenuFont => Application.Current!.GetResourceObservable("FcFontFamily");
 
     /// <summary>"System" and every theme's name, in picker order.</summary>
     public static IReadOnlyList<string> Names { get; } = ["System", .. ThemePalette.All.Select(p => p.Name)];
@@ -468,6 +491,76 @@ public static class ThemeManager
         }
         d["FcThemeName"] = p.Name;
         d["FcFontFamily"] = p.FontFamily is { } font ? new FontFamily(font) : FontFamily.Default;
+        d["FcPanelTabCornerRadius"] = p.UseFlatChrome ? new CornerRadius(0) : new CornerRadius(4, 4, 0, 0);
+        d["FcFunctionKeyCornerRadius"] = new CornerRadius(p.UseFlatChrome ? 0 : 2);
+        d["FcDialogCardCornerRadius"] = new CornerRadius(p.UseFlatChrome ? 0 : 8);
+        d["FcPanelFrameCornerRadius"] = new CornerRadius(p.UseFlatChrome ? 0 : 4);
+        d["FcSmallCornerRadius"] = new CornerRadius(p.UseFlatChrome ? 0 : 3);
+        d["FcPopupCornerRadius"] = new CornerRadius(p.UseFlatChrome ? 0 : 6);
+        d["FcPanelFrameBorder"] = d[p.UseFlatChrome ? "FcGridLine" : "FcBorder"];
+        d["FcStatusBorderThickness"] = new Thickness(0, p.UseFlatChrome ? 1 : 0, 0, 0);
+        d["FcToolbarCaptionIconVisible"] = !p.UseFlatChrome;
+        d["FcCommandPromptForeground"] = d[p.UseFlatChrome ? "FcTextDirectory" : "FcTextMuted"];
+        d["FcCommandPromptWeight"] = p.UseFlatChrome ? FontWeight.SemiBold : FontWeight.Normal;
+        d["FcFunctionKeyPrefix"] = p.UseFlatChrome ? "F" : "";
+        d["FcFunctionKeyLegendBackground"] = p.UseFlatChrome ? d["FcKeyBarKey"] : Brushes.Transparent;
+        d["FcFunctionKeyLegendForeground"] = d[p.UseFlatChrome ? "FcWindow" : "FcKeyBarKey"];
+        d["FcFunctionKeyLegendPadding"] = new Thickness(p.UseFlatChrome ? 2 : 0, 0);
+        d["FcFunctionKeyPadding"] = new Thickness(p.UseFlatChrome ? 2 : 4, 2);
+        if (p.UseFlatChrome)
+        {
+            // The active file cursor reverses the table's colors. Other controls and viewers keep their focus fills.
+            d["FcListFocusBackground"] = d["FcActiveAccent"];
+            d["FcListFocusText"] = d["FcWindow"];
+            Add("ListFocusSecondary", Legible(p.FocusBackground, [Color.Parse(p.ActiveAccent)]).ToString());
+            d["FcListColumnRules"] = d["FcGridLine"];
+
+            d["ControlCornerRadius"] = d["OverlayCornerRadius"] = new CornerRadius(0);
+            d["MenuFlyoutPresenterBackground"] = d["FlyoutPresenterBackground"] = d["FcCard"];
+            d["MenuFlyoutPresenterBorderBrush"] = d["FcBorder"];
+            d["MenuFlyoutPresenterBorderThemeThickness"] = new Thickness(1);
+            d["MenuFlyoutItemForeground"] = d["FcText"];
+            d["MenuFlyoutItemForegroundDisabled"] = d["FcTextDim"];
+            d["MenuFlyoutItemKeyboardAcceleratorTextForeground"] = d["FcTextMuted"];
+            d["MenuFlyoutItemKeyboardAcceleratorTextForegroundDisabled"] = d["FcTextDim"];
+            foreach (var state in new[] { "PointerOver", "Pressed" })
+            {
+                d["MenuFlyoutItemBackground" + state] = focusFill;
+                d["MenuFlyoutItemForeground" + state] = focusText;
+                d["MenuFlyoutItemKeyboardAcceleratorTextForeground" + state] = focusText;
+            }
+            foreach (var control in new[] { "Button", "ToggleButton" })
+            {
+                d[control + "Background"] = d["FcHeader"];
+                d[control + "BackgroundDisabled"] = Brushes.Transparent;
+                d[control + "BackgroundPointerOver"] = focusFill;
+                d[control + "BackgroundPressed"] = d["FcHeader"];
+                d[control + "BorderBrush"] = d["FcGridLine"];
+                d[control + "BorderBrushDisabled"] = Brushes.Transparent;
+                d[control + "BorderBrushPointerOver"] = d["FcBorder"];
+                d[control + "BorderBrushPressed"] = focusEdge;
+                d[control + "Foreground"] = d["FcText"];
+                d[control + "ForegroundDisabled"] = d["FcTextDim"];
+                d[control + "ForegroundPointerOver"] = d[control + "ForegroundPressed"] = focusText;
+            }
+            foreach (var state in new[] { "", "PointerOver", "Focused" })
+            {
+                d["TextControlBackground" + state] = d["FcPanel"];
+                d["TextControlForeground" + state] = d["FcText"];
+                d["TextControlPlaceholderForeground" + state] = d["FcTextMuted"];
+            }
+            d["TextControlBorderBrush"] = d["FcBorder"];
+            d["TextControlBorderBrushPointerOver"] = focusEdge;
+            d["ComboBoxBackground"] = d["FcPanel"];
+            d["ComboBoxBackgroundPointerOver"] = d["ComboBoxBackgroundPressed"] = focusFill;
+            d["ComboBoxBorderBrush"] = d["FcBorder"];
+            d["ComboBoxBorderBrushPointerOver"] = d["ComboBoxBorderBrushPressed"] = focusEdge;
+            d["ComboBoxForeground"] = d["FcText"];
+            d["ScrollBarTrackFill"] = d["ScrollBarTrackFillPointerOver"] = d["FcStatusBackground"];
+            d["ScrollBarThumbBackgroundColor"] = d["FcBorderColor"];
+            d["ScrollBarThumbFillPointerOver"] = d["FcKeyBarKey"];
+            d["ScrollBarThumbFillPressed"] = d["FcActiveAccent"];
+        }
         return d;
     }
 

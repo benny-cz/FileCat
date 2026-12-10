@@ -223,14 +223,19 @@ public sealed partial class MainViewModel
                     set.Remove(done.Select(i => sources[i]).ToList());
                     break;
                 case JobKind.Rename:
+                    var renameChanges = new Dictionary<ItemRef, (ItemRef Replacement, string? RelativeFolder)>();
                     foreach (int i in done)
                     {
                         var name = request.NewNames is { } names && i < names.Count ? names[i] : request.NewName;
                         var old = sources[i];
-                        if (name is not null) set.Replace(old, new ItemRef(old.Parent, name, old.Kind, old.Size, old.Modified) { Ordinal = old.Ordinal, Flags = old.Flags });
+                        if (name is not null)
+                            renameChanges[old] = (new ItemRef(old.Parent, name, old.Kind, old.Size, old.Modified)
+                            { Ordinal = old.Ordinal, Flags = old.Flags }, null);
                     }
+                    set.ReplaceRange(renameChanges);
                     break;
                 case JobKind.Move when request.Destination is { } destination:
+                    var moved = new Dictionary<ItemRef, (ItemRef Replacement, string? RelativeFolder)>();
                     foreach (int i in done)
                     {
                         var old = sources[i];
@@ -238,8 +243,10 @@ public sealed partial class MainViewModel
                             ? destination.WithPath(Path.Join(destination.Path, rel))
                             : destination;
                         var name = sources.Count == 1 && request.NewName is { } renamed ? renamed : old.Name;
-                        set.Replace(old, new ItemRef(parent, name, old.Kind, old.Size, old.Modified) { Flags = old.Flags });
+                        moved[old] = (new ItemRef(parent, name, old.Kind, old.Size, old.Modified)
+                        { Flags = old.Flags }, request.Options.Flatten ? string.Empty : null);
                     }
+                    set.ReplaceRange(moved);
                     break;
             }
         }

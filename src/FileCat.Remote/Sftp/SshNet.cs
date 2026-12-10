@@ -281,6 +281,9 @@ internal sealed partial class SshNetChannel(SftpClient client, IDisposable? key,
         }
     });
 
+    public RemoteStat? LookupExact(string path, CancellationToken ct) => Wrap(() =>
+        client.LStatExactAsync(path, ct).GetAwaiter().GetResult() is { } a ? new RemoteStat(a.IsDirectory, a.IsSymbolicLink, a.Size, a.LastWriteTimeUtc) : (RemoteStat?)null);
+
     private static RemoteStat Followed(SftpFileAttributes a) => new(a.IsDirectory, a.IsSymbolicLink, a.Size, a.LastWriteTimeUtc)
         { SecurityAttributes = ProjectSecurity(a.WireAttributes, RemoteSecurityObservation.FollowedStat) };
 

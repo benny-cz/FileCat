@@ -26,7 +26,15 @@ public sealed partial class DiskSpaceViewModel
     internal AnalysisIndexedAcquisition? BranchRuntime => !_disposed && !IsPreparing && !IsRescanning && !Running &&
         !IsIndexedRuntimePreview && _bindingCloseError is null && !_actualWork.HasUnconfirmedClose &&
         _acquisition is { HasRuntimeBranchContext: true } acquisition ? acquisition : null;
-    internal string? RuntimeChangeHints() => _disposed ? null : _acquisition?.ReadRuntimeChangeHints();
+    internal AnalysisIndexedAcquisition? PanelResultsRuntime
+    {
+        get
+        {
+            if (_disposed || _bindingCloseError is not null || _actualWork.HasUnconfirmedClose) return null;
+            return _acquisition ?? (_transferredPanelRuntime?.TryGetTarget(out var runtime) == true ? runtime : null);
+        }
+    }
+    internal string? RuntimeChangeHints(bool staleOnly = false) => _disposed ? null : _acquisition?.ReadRuntimeChangeHints(staleOnly);
 
     private static string RuntimeReopenLocator(IAnalysisBackend source)
         => AnalysisIndexedAcquisition.RuntimeReopenLocator(source);
@@ -78,7 +86,7 @@ public sealed partial class DiskSpaceViewModel
                 if (_disposed || !IsRescanning || _rescanSession is null || update.SessionId != before.Snapshot.Identity.SessionId ||
                     update.Epoch != before.Snapshot.Identity.Epoch + 1) return;
                 Phase = update.Phase;
-                SetStatus($"Rescan: {update.Phase} · {update.ObservedPaths:N0} observed paths · {update.Issues:N0} issues. Previous observations remain displayed.");
+                SetStatus($"Rescan: {PhaseLabel(update.Phase)} · {update.ObservedPaths:N0} observed paths · {update.Issues:N0} issues. Previous observations remain displayed.");
             });
             var session = next.Start(prepared.ToArray(), progress, _runtimeComponents);
             _rescanSession = session; _rescanIssued = true; prepared.Clear();
@@ -106,7 +114,7 @@ public sealed partial class DiskSpaceViewModel
             if (result.Tree is null) throw new InvalidOperationException("The refreshed view could not be prepared.");
             string? newFocus = focus is null ? null : AnalysisRefreshNavigation.Map(before, snapshot, focus);
             if (newFocus is not null && result.Tree.Items.ContainsKey(newFocus)) result.Focus(newFocus);
-            result.SetStatus($"Rescan {snapshot.Phase}. The previous result, marks and review basket remain in the earlier tab." +
+            result.SetStatus($"Rescan: {PhaseLabel(snapshot.Phase)}. The previous result, marks and review basket remain in the earlier tab." +
                 (session.SourceCloseFailures == 0 ? "" : " Source closure could not be confirmed; another rescan is unavailable.") +
                 (focus is not null && newFocus is null ? " The previous focused entry could not be verified in this epoch." : ""));
             SetStatus("Rescan finished. Refreshed observations open in a new tab; this result and its selections were kept.");

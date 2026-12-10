@@ -5,23 +5,24 @@ param(
     [Parameter(Mandatory)][ValidatePattern('^[0-9a-f]{40}$')][string]$SourceCommit,
     [string]$ArtifactDirectory = (Join-Path (Split-Path $PSScriptRoot -Parent) 'artifacts'),
     [string]$GitHubOutputPath,
-    # A release candidate's packages are FileCat 1.0.0 built from its v1.0.0-rc.N tag (I634): they are selected as
-    # -Version 1.0.0 with that tag's reference, which the manifest records. Without one, a release version or an RC-named
-    # set is refused.
+    # A release candidate's packages are its release version X.Y.Z built from its vX.Y.Z-rc.N tag (I634): they are
+    # selected as -Version X.Y.Z with that tag's reference, which the manifest records. Without one, a release version
+    # or an RC-named set is refused.
     [string]$CandidateRef
 )
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 if (-not [string]::IsNullOrEmpty($CandidateRef)) {
-    if ($CandidateRef -cnotmatch '^refs/tags/v1\.0\.0-rc\.[1-9][0-9]*$' -or $Version -cne '1.0.0') {
-        throw 'A candidate is selected as version 1.0.0 with its exact v1.0.0-rc.N reference.'
+    if ($Version -cnotmatch '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$' -or
+        $CandidateRef -cnotmatch ('^refs/tags/v' + [regex]::Escape($Version) + '-rc\.[1-9][0-9]*$')) {
+        throw 'A candidate is selected as its release version X.Y.Z with its exact vX.Y.Z-rc.N reference.'
     }
 }
 elseif ($Version -cnotmatch '-') {
     throw 'A release-version package set needs its candidate reference.'
 }
-elseif ($Version -cmatch '^1\.0\.0-rc\.') {
-    throw 'Candidate packages are named 1.0.0 and selected with their candidate reference (I634).'
+elseif ($Version -cmatch '^[0-9]+\.[0-9]+\.[0-9]+-rc\.') {
+    throw 'Candidate packages are named by their release version and selected with their candidate reference (I634).'
 }
 $Root = [IO.Path]::GetFullPath($ArtifactDirectory)
 if ($Root -match '[\r\n\[\]{}()*?!]') { throw 'Artifact root cannot contain action glob metacharacters or newlines.' }
@@ -41,6 +42,9 @@ $Names = @(switch ($Platform) {
             "sbom-$Version-win-$Architecture-setup-payload.spdx.json"
             "sbom-$Version-win-$Architecture-portable.spdx.json"
             "sbom-$Version-win-$Architecture-fdd.spdx.json"
+            # The terminal frontend's console archive (eng/package-terminal-windows.ps1).
+            "filecat-tui-$Version-win-$Architecture.zip"
+            "sbom-$Version-win-$Architecture-terminal-zip.spdx.json"
         }
     }
     linux {
@@ -52,8 +56,17 @@ $Names = @(switch ($Platform) {
         "sbom-$Version-linux-x64-tar.spdx.json"
         "sbom-$Version-linux-x64-deb.spdx.json"
         "sbom-$Version-linux-x64-appimage.spdx.json"
+        # The terminal frontend's server tarball and .deb (eng/package-terminal-linux.sh).
+        "filecat-tui-$Version-linux-x64.tar.gz"
+        "filecat-tui_${Version}_amd64.deb"
+        "sbom-$Version-linux-x64-terminal-tar.spdx.json"
+        "sbom-$Version-linux-x64-terminal-deb.spdx.json"
     }
-    macos { "FileCat-$Version-osx-arm64.zip"; "sbom-$Version-osx-arm64-macos-app.spdx.json" }
+    macos {
+        "FileCat-$Version-osx-arm64.zip"; "sbom-$Version-osx-arm64-macos-app.spdx.json"
+        # The terminal frontend's console archive (eng/package-terminal-macos.sh).
+        "filecat-tui-$Version-osx-arm64.tar.gz"; "sbom-$Version-osx-arm64-terminal-tar.spdx.json"
+    }
 })
 $Files = foreach ($Name in $Names) {
     $Path = Join-Path $Root $Name

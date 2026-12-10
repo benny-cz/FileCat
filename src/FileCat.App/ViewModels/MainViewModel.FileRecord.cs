@@ -48,7 +48,7 @@ public sealed partial class MainViewModel
         {
             OpenHiddenDataForPath(path, newWorkspaceTab: true);
             destination = _view;
-        } : null, OpenTargetAsync, compression, PermissionsUnavailable, OpenPermissionsAsync);
+        } : null, OpenTargetAsync, compression, PermissionsUnavailable, OpenPermissionsAsync, Services.Jobs);
         string? PermissionsUnavailable(FileDetailsSnapshot? snapshot)
         {
             if (Services.Permissions is NoPermissionService) return "A permissions reader is unavailable on this platform.";

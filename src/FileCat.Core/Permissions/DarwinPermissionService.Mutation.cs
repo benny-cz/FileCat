@@ -61,7 +61,7 @@ internal sealed unsafe partial class DarwinPermissionService
         if (route == DarwinBindingRoute.None && canTryParent && !preferParent) TryParent();
 
         if (route == DarwinBindingRoute.None) refusal ??= WritesEnabled
-            ? "No qualified Darwin writer can bind this entry." : "The Darwin writer awaits macOS release qualification.";
+            ? "No qualified macOS writer can bind this entry." : "Mode writes on macOS await release qualification.";
         snapshot = PermissionSnapshots.WithCapabilities(snapshot, sections);
         if (refusal is null && snapshot.Flags.Value is { } flags)
         {

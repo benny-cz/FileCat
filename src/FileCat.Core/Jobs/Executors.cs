@@ -102,8 +102,8 @@ public static class JobExecutors
                     return new RefusedExecutor(job, fs, journal,
                         "This ZIP is changed through FileCat's archive worker here, but this change was prepared for the old ZIP route. Nothing was changed; make the change again.");
                 return new Archives.ZipUpdateExecutor(job, fs, journal);
-            case JobKind.ArchiveTest when fsSources:
-                return new Archives.ZipTestExecutor(job, fs, journal);
+            case JobKind.ArchiveTest:
+                return Archives.ProviderArchiveTestExecutor.Select(job, fs, journal, providers);
             case JobKind.Attributes when fsSources:
                 return new AttributesExecutor(job, fs, journal);
             case JobKind.ApplyCommand when r.Invocations is not null:
@@ -217,6 +217,7 @@ internal abstract class ExecutorBase(Job job, IFileSystemOperations fs, JobJourn
                 ? "it changed after the comparison that planned this"
                 : null;
         }
+        if (why is null && Job.Request.ResolvingNames?.GetValueOrDefault(source) is { Count: > 0 } names) why = ResolvedByWrittenName(path, names);
         if (why is not null)
         {
             Issue(IssueSeverity.Warning, path, $"Not removed: {why}, so it stays. Compare again to decide about it.", StepOutcome.CanceledBeforeChange);
@@ -228,6 +229,48 @@ internal abstract class ExecutorBase(Job job, IFileSystemOperations fs, JobJourn
             "Not removed: its complete bytes, identity, or descendants could not be confirmed as compared. Compare again to decide about it.",
             StepOutcome.CanceledBeforeChange);
         return true;
+    }
+
+    /// <summary>
+    /// The target checked again when a synchronization's removal runs (C-02): why a name the same synchronization writes
+    /// beside the item resolves to it, by the exact-name lookup of the comparison, or null when none does. A name that
+    /// resolves to the item means its copy did not happen, so the item is the target's only copy of it; a lookup that
+    /// cannot tell keeps the item too.
+    /// </summary>
+    private string? ResolvedByWrittenName(string path, IReadOnlyList<string> names)
+    {
+        if (Path.GetDirectoryName(path) is not { Length: > 0 } folder) return null;
+        string leaf = Path.GetFileName(path);
+        var facts = LocalFolderNameFacts.Instance;
+        var location = Location.FileSystem(folder);
+        try
+        {
+            var described = facts.Describe(location, Job.Token);
+            using var lookups = facts.OpenLookups(location, Job.Token);
+            var self = lookups.Lookup(leaf, Job.Token);
+            foreach (var name in names)
+            {
+                Job.Checkpoint();
+                var found = lookups.Lookup(name, Job.Token);
+                if (found.Outcome == Compare.NameLookupOutcome.NotFound) continue;
+                if (found.Outcome != Compare.NameLookupOutcome.Found || self.Outcome != Compare.NameLookupOutcome.Found)
+                {
+                    // Why, always: a lookup's error, or the item itself no longer found by its own name (C2 review).
+                    string why = found.Error ?? self.Error ?? (self.Outcome == Compare.NameLookupOutcome.NotFound
+                        ? "the item itself is no longer found by its name" : "a lookup failed");
+                    return $"whether {Compare.NameEquivalence.Quote(name, leaf)} from the source resolves to it could not be checked ({why})";
+                }
+                bool same = described.FileIdsCount && found.FileId is { } id && self.FileId is { } own
+                    ? string.Equals(id, own, StringComparison.Ordinal)
+                    : found.IsDirectory == self.IsDirectory && found.IsLink == self.IsLink && found.Size == self.Size && found.ModifiedTicks == self.ModifiedTicks;
+                if (same) return $"{Compare.NameEquivalence.Quote(name, leaf)} from the source resolves to it in the target, and was not copied";
+            }
+            return null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return "the names written beside it could not be checked in its folder (" + ex.Message + ")";
+        }
     }
 
     /// <summary>
@@ -264,15 +307,21 @@ internal abstract class ExecutorBase(Job job, IFileSystemOperations fs, JobJourn
     protected const string ChangedSinceQuestion =
         "Not replaced: the destination changed after the conflict question, or could not be read completely. Review the conflict again.";
 
-    protected BoundReplacement ReplaceReviewed(string source, string target, FileTreeReview? review, int step)
+    protected BoundReplacement ReplaceReviewed(string source, string target, FileTreeReview? review, int step,
+        ReviewedMoveBinding? reviewedMove = null)
     {
         var root = review?.FindItem(target);
         string? recoveryPath = Fs.PrepareReviewedReplacement(source, target);
         if (recoveryPath is not null) Journal.ReplacementRecovery(step, recoveryPath);
         // Content-reviewed, or (beyond the budget, or kept by a cloud provider) bound by identity, length and last write.
-        return Fs.ReplaceReviewed(source, target, root?.Version.Identity, root?.Content?.Sha256 ?? string.Empty,
-            root?.Content?.Length ?? (root is null || root.Version.Info.IsDirectory ? -1 : root.Version.Info.Size), Job.Token, recoveryPath,
-            root is { Content: null } ? root.Version.Info.ModifiedUtc : null)
+        string? identity = root?.Version.Identity;
+        string sha256 = root?.Content?.Sha256 ?? string.Empty;
+        long length = root?.Content?.Length ?? (root is null || root.Version.Info.IsDirectory ? -1 : root.Version.Info.Size);
+        DateTime? modified = root is { Content: null } ? root.Version.Info.ModifiedUtc : null;
+        return (reviewedMove is null
+            ? Fs.ReplaceReviewed(source, target, identity, sha256, length, Job.Token, recoveryPath, modified)
+            : Fs.ReplaceReviewedMoveIdentified(source, target, identity, sha256, length, reviewedMove, Job.Token,
+                recoveryPath, modified))
             ?? new BoundReplacement(false, true,
                 Reason: "This file system cannot bind replacement to the exact reviewed destination; it was kept.");
     }
@@ -290,6 +339,43 @@ internal abstract class ExecutorBase(Job job, IFileSystemOperations fs, JobJourn
 
     protected void Issue(IssueSeverity severity, string path, string message, StepOutcome outcome, string? cause = null) =>
         Job.AddIssue(new JobIssue(severity, path, message, outcome) { Cause = cause });
+
+    /// <summary>
+    /// The previous target a complete replacement left at its recovery name: a note when it was kept by design (the job
+    /// completed), a partial change when its removal failed.
+    /// </summary>
+    /// <summary>
+    /// Reports the previous target a replacement kept, and returns where it is now. A completed guarded replacement keeps
+    /// it on purpose; beside the target it would be a hidden .bak that a web root or a shared folder exposes, so it moves
+    /// to the Trash or Recycle Bin, restorable, bound to its reviewed identity. Where none can take it, it stays and is named.
+    /// </summary>
+    protected string? ReportRetained(BoundReplacement bound, string fallback, string target)
+    {
+        if (bound.RetainedPath is not { } retained) return null;
+        if (!bound.KeptByDesign)
+        {
+            Issue(IssueSeverity.Warning, retained, bound.Reason ?? fallback, StepOutcome.PartiallyApplied);
+            return retained;
+        }
+        if (bound.RetainedIdentity is { } identity)
+        {
+            IReadOnlyList<RecycleResult>? moved = null;
+            // Recorded as the replaced file, so the Trash shows it under its own name (the third review's M5).
+            try { moved = Fs.RecycleIdentifiedAs(retained, identity, target, CancellationToken.None) is { } one ? [one] : null; }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException) { }
+            if (moved is [{ Outcome: RecycleOutcome.Recycled } recycled])
+            {
+                string place = recycled.RecycledId ?? retained;
+                Issue(IssueSeverity.Info, place, $"The previous version of the replaced file was moved to {RecycleText.Destination}" +
+                    (recycled.RecycledId is { } id ? $" as {Path.GetFileName(id)}" : "") + "; restore it from there if it is needed.",
+                    StepOutcome.Committed);
+                return place;
+            }
+        }
+        Issue(IssueSeverity.Info, retained, $"The previous version of the replaced file was kept as {Path.GetFileName(retained)} " +
+            $"({RecycleText.Destination} could not take it); remove it when it is no longer needed.", StepOutcome.Committed);
+        return retained;
+    }
 
     protected void CheckAdministratorPaths(string? source, string target)
     {
@@ -459,14 +545,27 @@ internal sealed class TransferExecutor(Job job, IFileSystemOperations fs, JobJou
 {
     private static readonly EnumerationOptions ChildOptions = new() { RecurseSubdirectories = false, IgnoreInaccessible = false, AttributesToSkip = 0, ReturnSpecialDirectories = false };
     private readonly HashSet<string> _stagingDirs = new(PathUtil.SafetyComparer);
+    private readonly Dictionary<string, FileIdentity> _destinationChildren = new(PathUtil.SafetyComparer);
+    private readonly Dictionary<string, string> _windowsDestinationChildren = new(PathUtil.SafetyComparer);
     private readonly Dictionary<string, VolumeInfo> _volumes = new(PathUtil.SafetyComparer);
     private ReviewedSourceTree? _sourceTree;
+    private LinuxCopySourceTree? _copySourceDirectory;
     private int _stagedCounter;
     private readonly object _totalsLock = new();
     private long _discoveredItems, _discoveredBytes, _discoveredVerify;
     private long _admittedItems, _admittedBytes, _admittedVerify;
     private bool _discoveryComplete, _discoveryReliable = true;
+    private bool _createdCopyDirectory;
+    private bool _createdReviewedWindowsTreeArtifact;
     private bool Move => Job.Kind == JobKind.Move;
+    private DestinationPathReview? _destinationReview;
+    private ItemRef? _reviewedRoot;
+
+    private sealed class ReviewedDirectoryLeaseScope : IDisposable
+    {
+        internal IReviewedCopyDirectoryLease? Lease { get; set; }
+        public void Dispose() => Lease?.Dispose();
+    }
 
     private void TransferIssue(IssueSeverity severity, string source, string target, string message,
         StepOutcome outcome, string effect, string sourceDisposition, string targetDisposition, string certainty, string? cause = null)
@@ -494,6 +593,8 @@ internal sealed class TransferExecutor(Job job, IFileSystemOperations fs, JobJou
     {
         var destDir = Job.Request.Destination!.Path;
         CheckAdministratorPaths(null, destDir);
+        _destinationReview = Job.Request.ExpectedDestinationPath;
+        if (!DestinationStillReviewed()) return;
         // A queued recovery may outlive the UI review. Refuse the whole request before destination creation or
         // discovery when any reviewed root changed or became unavailable.
         if (Job.Request.ExpectedSources is not null || Job.Request.ExpectedSourceTrees is not null || Job.Request.RequireResultSourceMetadata)
@@ -501,23 +602,60 @@ internal sealed class TransferExecutor(Job job, IFileSystemOperations fs, JobJou
                 if (!SourceStillReviewed(source)) return;
         using var discoveryCts = CancellationTokenSource.CreateLinkedTokenSource(Job.Token);
         var discovery = Task.Run(() => Discover(discoveryCts.Token), discoveryCts.Token);
+        bool createdDestination = false, committedAllRoots = false;
         try
         {
-            if (!Directory.Exists(destDir))
+            if (OperatingSystem.IsLinux() && _destinationReview is { CreatesDirectory: true } pending)
             {
+                var createdIdentity = LinuxCopyArtifact.CreateDestinationDirectory(pending, Journal, Job.Checkpoint);
+                createdDestination = true;
+                _destinationReview = DestinationPathReview.Capture(destDir, Fs, Job.Checkpoint);
+                if (_destinationReview.Identity != createdIdentity)
+                    throw new IOException("The newly created destination folder changed before copying.");
+            }
+            else if (OperatingSystem.IsWindows() && _destinationReview is { CreatesDirectory: true } windowsPending)
+            {
+                if (Fs is not IReviewedCopyDestinationProvider windowsCopies || windowsPending.Identity is null)
+                    throw new IOException("This Windows adapter cannot create a reviewed destination folder.");
+                string current = windowsPending.ExistingAncestor;
+                string identity = windowsPending.Identity;
+                foreach (string segment in Path.GetRelativePath(current, destDir)
+                    .Split(Path.DirectorySeparatorChar, StringSplitOptions.RemoveEmptyEntries))
+                {
+                    Job.Checkpoint();
+                    current = Path.Join(current, segment);
+                    string createdPath = current;
+                    identity = windowsCopies.CreateReviewedCopyDirectory(windowsPending, createdPath, identity,
+                        created => Journal.CopyDestinationDirectoryCreated(createdPath, created),
+                        Journal.RequireRecovery, Job.Token);
+                    _createdCopyDirectory = true;
+                }
+                createdDestination = true;
+                _destinationReview = DestinationPathReview.Capture(destDir, Fs, Job.Checkpoint);
+                if (!string.Equals(_destinationReview.Identity, identity, StringComparison.OrdinalIgnoreCase))
+                    throw new IOException("The newly created Windows destination folder changed before copying.");
+            }
+            else if (!Directory.Exists(destDir))
+            {
+                if (_destinationReview is not null)
+                    throw new IOException("The reviewed destination folder disappeared before copying.");
                 if (!TryIo(destDir, "create the destination folder", () => Directory.CreateDirectory(destDir)))
                 {
                     if (Job.AccessIssueCount > 0) Job.RecordTransferAccessDenied(null);
                     return;
                 }
                 Journal.Note("created destination " + destDir);
+                if (_destinationReview is not null)
+                    _destinationReview = DestinationPathReview.Capture(destDir, Fs, Job.Checkpoint);
             }
             var sources = Job.Request.Sources;
+            bool everyRootCommitted = true;
             for (int i = 0; i < sources.Count; i++)
             {
                 Job.Checkpoint();
                 long accessIssues = Job.AccessIssueCount, completed = Job.ItemsDone, changedIssues = Job.ChangedIssueCount;
                 var result = ProcessRoot(sources[i], destDir);
+                if (result != Result.Committed) everyRootCommitted = false;
                 if (result is Result.Committed) Job.RootCompleted(i);
                 else if (result is Result.Failed or Result.Skipped)
                 {
@@ -526,13 +664,31 @@ internal sealed class TransferExecutor(Job job, IFileSystemOperations fs, JobJou
                         Job.RecordTransferAccessDenied(i);
                 }
             }
+            committedAllRoots = everyRootCommitted;
         }
         finally
         {
+            if ((createdDestination || _createdCopyDirectory || _createdReviewedWindowsTreeArtifact) && !committedAllRoots)
+                Journal.RequireRecovery();
             discoveryCts.Cancel();
             try { discovery.Wait(); } catch (AggregateException) { }
             Job.SetCurrent(null);
         }
+    }
+
+    private bool DestinationStillReviewed()
+    {
+        if (_destinationReview is not { } review) return true;
+        try
+        {
+            if (review.Matches(Fs, Job.Checkpoint)) return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException) { }
+        const string message = "The destination folder changed or could not be checked. Review the destination again.";
+        Job.ItemFailed();
+        Issue(IssueSeverity.Error, review.Directory, message, StepOutcome.CanceledBeforeChange);
+        Journal.Note(message + " " + review.Directory);
+        return false;
     }
 
     private void Discover(CancellationToken ct)
@@ -603,6 +759,64 @@ internal sealed class TransferExecutor(Job job, IFileSystemOperations fs, JobJou
     {
         if (Options.Flatten || root.RelativeFolder is not { Length: > 0 } rel) return destDir;
         var dir = RelativeFolders.Resolve(destDir, rel);
+        if (OperatingSystem.IsLinux() && _destinationReview is { } review)
+        {
+            if (Move) throw new IOException("A reviewed move cannot keep result folders until its destination-bound rename route is available.");
+            string current = destDir;
+            foreach (string segment in rel.Split(['/', '\\'], StringSplitOptions.RemoveEmptyEntries))
+            {
+                current = Path.Join(current, segment);
+                if (Job.Request.ExpectedDestinationChildren?.TryGetValue(current, out var expected) == true)
+                {
+                    if (!expected.Matches(Fs, Job.Checkpoint))
+                        throw new IOException("A reviewed existing destination folder changed.");
+                    LinuxCopyArtifact.BindExistingDirectory(review, current, _destinationChildren, expected.Identity);
+                }
+                else if (_destinationChildren.ContainsKey(current))
+                    LinuxCopyArtifact.BindExistingDirectory(review, current, _destinationChildren);
+                else
+                {
+                    LinuxCopyArtifact.CreateCopyDirectory(review, Journal, current, _destinationChildren);
+                    _createdCopyDirectory = true;
+                }
+            }
+            return dir;
+        }
+        if (OperatingSystem.IsWindows() && _destinationReview is { } windowsReview)
+        {
+            if (Move || Fs is not IReviewedCopyDestinationProvider windowsCopies || windowsReview.Identity is null)
+                throw new IOException("This Windows adapter cannot keep reviewed result folders.");
+            string current = destDir;
+            string parentIdentity = windowsReview.Identity;
+            foreach (string segment in rel.Split(['/', '\\'], StringSplitOptions.RemoveEmptyEntries))
+            {
+                current = Path.Join(current, segment);
+                if (Job.Request.ExpectedDestinationChildren?.TryGetValue(current, out var expected) == true)
+                {
+                    if (expected is not { Identity: not null } || !expected.Matches(Fs, Job.Checkpoint))
+                        throw new IOException("A reviewed result folder changed. Review its destination again.");
+                    parentIdentity = expected.Identity;
+                    _windowsDestinationChildren[current] = parentIdentity;
+                }
+                else if (_windowsDestinationChildren.TryGetValue(current, out var known))
+                {
+                    Job.Checkpoint();
+                    if (!string.Equals(Fs.GetFileIdentity(current), known, StringComparison.OrdinalIgnoreCase))
+                        throw new IOException("A created result folder changed. Review its destination again.");
+                    parentIdentity = known;
+                }
+                else
+                {
+                    string createdPath = current;
+                    parentIdentity = windowsCopies.CreateReviewedCopyDirectory(windowsReview, createdPath,
+                        parentIdentity, created => Journal.CopyDestinationDirectoryCreated(createdPath, created),
+                        Journal.RequireRecovery, Job.Token);
+                    _windowsDestinationChildren.Add(current, parentIdentity);
+                    _createdCopyDirectory = true;
+                }
+            }
+            return dir;
+        }
         Directory.CreateDirectory(dir);
         return dir;
     }
@@ -610,7 +824,9 @@ internal sealed class TransferExecutor(Job job, IFileSystemOperations fs, JobJou
     private Result ProcessRoot(ItemRef root, string destDir)
     {
         var src = root.FileSystemPath!;
+        if (!DestinationStillReviewed()) return Result.Failed;
         if (!SourceStillReviewed(root)) return Result.Failed;
+        _reviewedRoot = Job.Request.ExpectedDestinationPath is null ? null : root;
         _sourceTree = Job.Request.ExpectedSourceTrees is { } trees && trees.TryGetValue(root, out var reviewed) ? reviewed : null;
         var info = Fs.TryGetInfo(src);
         if (info is null)
@@ -633,7 +849,7 @@ internal sealed class TransferExecutor(Job job, IFileSystemOperations fs, JobJou
         if (info.IsDirectory && !info.IsLink && InsideItself(dst, src))
         {
             Job.ItemFailed();
-            Issue(IssueSeverity.Error, src, "A folder cannot be copied or moved into itself (the destination leads into it, perhaps through a link).", StepOutcome.Failed);
+            Issue(IssueSeverity.Error, src, "A folder cannot be copied or moved into itself (the destination leads into it, perhaps through a link or a mount).", StepOutcome.Failed);
             return Result.Failed;
         }
         string srcText = PathUtil.NormalizeForCompare(src), dstText = PathUtil.NormalizeForCompare(dst);
@@ -644,6 +860,15 @@ internal sealed class TransferExecutor(Job job, IFileSystemOperations fs, JobJou
             Job.ItemSkipped();
             Issue(IssueSeverity.Info, src, "Source and destination are the same item; nothing to move.", StepOutcome.Skipped);
             return Result.Skipped;
+        }
+        if (Move && OperatingSystem.IsWindows() && ReviewedMoveIdentity(src) is not null &&
+            (!SameVolume(src, dst) || Options.Filter is not null))
+        {
+            Job.ItemFailed();
+            Issue(IssueSeverity.Error, src,
+                "Not moved: a reviewed Windows move needs a same-volume rename without a filter. Review the destination again.",
+                StepOutcome.CanceledBeforeChange);
+            return Result.Failed;
         }
         // Renaming an entire folder would also move files excluded by the requested filter. The
         // existing copy-then-delete traversal leaves excluded children (and their source folders) intact.
@@ -658,6 +883,37 @@ internal sealed class TransferExecutor(Job job, IFileSystemOperations fs, JobJou
         {
             Job.ItemSkipped();
             return Result.Skipped;
+        }
+        if (info.IsDirectory && !info.IsLink && OperatingSystem.IsLinux() && _destinationReview is not null)
+        {
+            try
+            {
+                if (Job.Request.ExpectedSources?.TryGetValue(root, out var sourceReview) != true || sourceReview is null)
+                    throw new IOException("The copy source folder has no reviewed identity.");
+                using var sourceDirectory = new LinuxCopySourceTree(src, sourceReview);
+                _copySourceDirectory = sourceDirectory;
+                try { return CopyDirectory(src, dst, info); }
+                finally { _copySourceDirectory = null; }
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                Job.ItemFailed();
+                Issue(IssueSeverity.Error, src, "The reviewed source folder could not be held for copying: " + ErrorText.Describe(ex), StepOutcome.Failed);
+                return Result.Failed;
+            }
+        }
+        if (info.IsDirectory && !info.IsLink && OperatingSystem.IsWindows() && _destinationReview is not null)
+        {
+            try { return CopyDirectory(src, dst, info); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)
+            {
+                Job.ItemFailed();
+                if (_createdCopyDirectory || _createdReviewedWindowsTreeArtifact) Journal.RequireRecovery();
+                Issue(IssueSeverity.Error, src, "The reviewed Windows folder copy stopped: " + ErrorText.Describe(ex),
+                    _createdCopyDirectory || _createdReviewedWindowsTreeArtifact
+                        ? StepOutcome.Uncertain : StepOutcome.CanceledBeforeChange);
+                return Result.Failed;
+            }
         }
         return info.IsDirectory && !info.IsLink ? CopyDirectory(src, dst, info) : CopyFileItem(src, dst, info, expectedTarget: compared);
     }
@@ -684,7 +940,10 @@ internal sealed class TransferExecutor(Job job, IFileSystemOperations fs, JobJou
                 (Job.Request.ExpectedSources is not { } expected ||
                 expected.TryGetValue(source, out var review) && review.Matches(path, Fs, Job.Checkpoint));
             bool treeMatches = pathMatches && (Job.Request.ExpectedSourceTrees is not { } trees ||
-                trees.TryGetValue(source, out var reviewed) && reviewed.Tree.Matches(Fs, reviewed.Provider, Job.Checkpoint));
+                (trees.TryGetValue(source, out var reviewed)
+                    ? reviewed.Tree.Matches(Fs, reviewed.Provider, Job.Checkpoint)
+                    : source.Kind == EntryKind.File && (source.Flags & EntryFlags.Link) == 0 &&
+                      Job.Request.ExpectedSources?.ContainsKey(source) == true));
             if (pathMatches && treeMatches) return true;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException) { }
@@ -703,6 +962,14 @@ internal sealed class TransferExecutor(Job job, IFileSystemOperations fs, JobJou
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException) { }
         RefuseChangedSource(path);
         return false;
+    }
+
+    private SourcePathReview? ApprovedCopySource(string path)
+    {
+        if (_sourceTree?.Tree.FindItem(path)?.Version is { } treeEntry) return treeEntry;
+        if (Job.Request.ExpectedSourceEntries?.TryGetValue(path, out var nestedEntry) == true) return nestedEntry;
+        return _reviewedRoot is { } root && PathUtil.SafetyComparer.Equals(root.FileSystemPath, path) &&
+            Job.Request.ExpectedSources?.TryGetValue(root, out var rootEntry) == true ? rootEntry : null;
     }
 
     private void RefuseChangedSource(string path)
@@ -724,12 +991,15 @@ internal sealed class TransferExecutor(Job job, IFileSystemOperations fs, JobJou
         return false;
     }
 
-    private bool CopiedItemStillReviewed(string source, string written)
+    private bool CopiedItemStillReviewed(string source, string written, LinuxCopyArtifact? artifact = null)
     {
         if (_sourceTree?.Tree.FindItem(source)?.Content is not { } approved) return true;
-        var copy = JournalRecovery.ReviewStagedFile(written, new LocalFileSystemProvider(), Job.Checkpoint, approved.Length);
-        if (copy is not null && copy.Length == approved.Length && copy.Sha256 == approved.Sha256) return true;
-        TryDeleteStaged(written);
+        bool matches = artifact is not null
+            ? artifact.Size == approved.Length && artifact.Hash(_ => Job.Checkpoint(), Job.Token) == approved.Sha256
+            : JournalRecovery.ReviewStagedFile(written, new LocalFileSystemProvider(), Job.Checkpoint, approved.Length) is { } copy &&
+              copy.Length == approved.Length && copy.Sha256 == approved.Sha256;
+        if (matches) return true;
+        if (artifact is null) TryDeleteStaged(written);
         Job.ItemFailed();
         Issue(IssueSeverity.Error, source, "Not continued: the copied bytes do not match the reviewed source.", StepOutcome.Failed);
         return false;
@@ -774,18 +1044,39 @@ internal sealed class TransferExecutor(Job job, IFileSystemOperations fs, JobJou
     /// <summary>
     /// Whether <paramref name="dst"/> lies in the folder <paramref name="src"/>, also when a link on the way leads there:
     /// copying a folder into itself never ends, and moving it would delete what was copied. Where the destination really
-    /// is shows in its deepest folder that exists, with every link resolved; the rest of it is plain names.
+    /// is shows in its deepest folder that exists, with every link resolved; the rest of it is plain names. A mount that
+    /// shows the source under another path, such as a bind mount, keeps both paths: only identity shows that a folder on
+    /// the destination's way is the source itself.
     /// </summary>
     private bool InsideItself(string dst, string src)
     {
         if (PathUtil.IsSameOrUnder(dst, src)) return true;
-        if (Fs.GetFinalPath(src) is not { } source) return false;
+        if (Fs.GetFinalPath(src) is { } source)
+            for (var at = dst; !string.IsNullOrEmpty(at); at = Path.GetDirectoryName(at))
+                if (Fs.GetFinalPath(at) is { } real)
+                {
+                    if (PathUtil.IsSameOrUnder(real, source)) return true;
+                    break;
+                }
+        if (Fs.GetFileIdentity(src) is not { } identity) return false;
         for (var at = dst; !string.IsNullOrEmpty(at); at = Path.GetDirectoryName(at))
-            if (Fs.GetFinalPath(at) is { } real) return PathUtil.IsSameOrUnder(real, source);
+            if (string.Equals(Fs.GetFileIdentity(at), identity, StringComparison.Ordinal)) return true;
         return false;
     }
 
     // ---- Same-volume move -----------------------------------------------------------------------------
+
+    /// <summary>
+    /// The identity a reviewed local transfer bound to this exact root. Such a root moves only through the adapter's
+    /// identity-bound rename; a child moved during a merge is not a reviewed root and keeps the ordinary route.
+    /// </summary>
+    private SourcePathReview? ReviewedMoveSource(string src) =>
+        _reviewedRoot is { FileSystemPath: { } rootPath } root &&
+        string.Equals(rootPath, src, PathUtil.SafetyComparison) &&
+        Job.Request.ExpectedSources is { } reviews && reviews.TryGetValue(root, out var review) &&
+        review.Identity is not null ? review : null;
+
+    private string? ReviewedMoveIdentity(string src) => ReviewedMoveSource(src)?.Identity;
 
     private Result MoveByRename(string src, string dst, FileSystemItemInfo info)
     {
@@ -793,6 +1084,7 @@ internal sealed class TransferExecutor(Job job, IFileSystemOperations fs, JobJou
         Job.Checkpoint();
         if (!SourceRenameStillReviewed(src, info)) return Result.Failed;
         Job.SetCurrent(src);
+        string? reviewedIdentity = ReviewedMoveIdentity(src);
         var existing = Fs.TryGetInfo(dst);
         FileTreeReview? targetReview = null;
         QuestionReview? atQuestion = null;
@@ -803,9 +1095,17 @@ internal sealed class TransferExecutor(Job job, IFileSystemOperations fs, JobJou
             bool caseOnly = string.Equals(src, dst, StringComparison.OrdinalIgnoreCase) && !string.Equals(src, dst, StringComparison.Ordinal);
             if (!caseOnly)
             {
+                if (info.IsDirectory && !info.IsLink && existing.IsDirectory && !existing.IsLink && reviewedIdentity is not null)
+                {
+                    Job.ItemSkipped();
+                    Issue(IssueSeverity.Warning, src, "Not moved: a folder with this name exists at the destination, and a reviewed move does not merge folders. Nothing was changed.",
+                        StepOutcome.CanceledBeforeChange);
+                    return Result.Failed;
+                }
                 if (info.IsDirectory && !info.IsLink && existing.IsDirectory && !existing.IsLink)
                     return MergeMoveDirectory(src, dst);
-                var d = ResolveConflict(src, dst, info, existing, out atQuestion, replaceable: !existing.IsDirectory && !existing.IsLink && Fs.CanReplaceReviewed(dst));
+                var d = ResolveConflict(src, dst, info, existing, out atQuestion, out var offered, out var conflictExisting,
+                    replaceable: !existing.IsDirectory && !existing.IsLink && Fs.CanReplaceReviewed(dst));
                 switch (d)
                 {
                     case DecisionAction.Skip:
@@ -817,10 +1117,19 @@ internal sealed class TransferExecutor(Job job, IFileSystemOperations fs, JobJou
                         replace = true;
                         break;
                     case DecisionAction.KeepBothRenameIncoming:
-                        target = UniqueSibling(dst, info.IsDirectory);
+                        if (ApprovedSibling(dst, info.IsDirectory, offered, incoming: true) is not { } incomingSibling)
+                            return Result.Failed;
+                        target = incomingSibling;
                         break;
                     case DecisionAction.KeepBothRenameExisting:
-                        if (!RenameExisting(dst, existing.IsDirectory)) return Result.Failed;
+                        if (ApprovedSibling(dst, existing.IsDirectory, offered, incoming: false) is not { } existingSibling)
+                            return Result.Failed;
+                        if (reviewedIdentity is not null && OperatingSystem.IsWindows())
+                        {
+                            if (!RenameReviewedWindowsExisting(dst, existing, atQuestion, existingSibling)) return Result.Failed;
+                            break;
+                        }
+                        if (!RenameExisting(dst, existingSibling, existing, offered, conflictExisting)) return Result.Failed;
                         break;
                     default:
                         throw new OperationCanceledException();
@@ -830,6 +1139,21 @@ internal sealed class TransferExecutor(Job job, IFileSystemOperations fs, JobJou
         // A conflict answer can arrive long after the root was admitted.
         CheckAdministratorPaths(src, target);
         if (!SourceRenameStillReviewed(src, info)) return Result.Failed;
+        ReviewedMoveBinding? reviewedMove = null;
+        if (replace && reviewedIdentity is not null && OperatingSystem.IsWindows())
+        {
+            var sourceReview = ReviewedMoveSource(src);
+            if (sourceReview?.ParentIdentity is not { } sourceParent ||
+                _destinationReview is not { CreatesDirectory: false, Identity: { } destinationParent })
+            {
+                Job.ItemSkipped();
+                Issue(IssueSeverity.Warning, target,
+                    "Not moved: the reviewed source or destination folder has no native identity. Review the move again.",
+                    StepOutcome.CanceledBeforeChange);
+                return Result.Failed;
+            }
+            reviewedMove = new ReviewedMoveBinding(reviewedIdentity, sourceParent, destinationParent);
+        }
         if (replace && (targetReview = ReviewForReplacement(dst, existing!, atQuestion)) is null)
         {
             Job.ItemSkipped();
@@ -839,13 +1163,35 @@ internal sealed class TransferExecutor(Job job, IFileSystemOperations fs, JobJou
         // A rename to a new name loses nothing if interrupted (the item is at one of the two names): group-committed.
         int step = Journal.Intent(replace ? "move-replace" : "move", src, target, null, durable: replace);
         string? retainedTargetPath = null;
+        if (reviewedIdentity is not null && !replace)
+        {
+            // The reviewed root is renamed only while its name still binds the reviewed object; no pathname fallback.
+            var sourceReview = ReviewedMoveSource(src);
+            var bound = OperatingSystem.IsWindows()
+                ? sourceReview?.ParentIdentity is { } sourceParent &&
+                    _destinationReview is { CreatesDirectory: false, Identity: { } destinationParent }
+                    ? Fs.MoveIdentifiedReviewed(src, target, reviewedIdentity, sourceParent, destinationParent, Job.Token)
+                    : null
+                : Fs.MoveIdentified(src, target, reviewedIdentity, Job.Token);
+            if (bound is not { Moved: true })
+            {
+                Journal.Done(step, StepOutcome.CanceledBeforeChange);
+                Job.ItemFailed();
+                Issue(IssueSeverity.Warning, src, "Not moved: " + (bound?.Reason ??
+                    "this file system cannot bind the move to the reviewed item; nothing was moved."),
+                    StepOutcome.CanceledBeforeChange);
+                return Result.Failed;
+            }
+            Journal.Done(step, StepOutcome.Committed);
+            goto Moved;
+        }
         if (replace)
         {
             BoundReplacement? bound = null;
             // Held open by another program: asked as in use, and Retry tries the same replacement again.
             if (!TryIo(target, "replace the existing item", () =>
                 {
-                    bound = ReplaceReviewed(src, target, targetReview, step);
+                    bound = ReplaceReviewed(src, target, targetReview, step, reviewedMove);
                     if (bound.InUse is { } busy) throw busy;
                 }))
             {
@@ -862,9 +1208,7 @@ internal sealed class TransferExecutor(Job job, IFileSystemOperations fs, JobJou
                     Issue(IssueSeverity.Warning, bound.RetainedPath, "The original destination was kept at this recovery name.", StepOutcome.PartiallyApplied);
                 return Result.Failed;
             }
-            retainedTargetPath = bound.RetainedPath;
-            if (retainedTargetPath is not null)
-                Issue(IssueSeverity.Warning, retainedTargetPath, bound.Reason ?? "The replaced file remains at this recovery name.", StepOutcome.PartiallyApplied);
+            retainedTargetPath = ReportRetained(bound, "The replaced file remains at this recovery name.", target);
             goto Moved;
         }
         bool ok;
@@ -932,10 +1276,27 @@ internal sealed class TransferExecutor(Job job, IFileSystemOperations fs, JobJou
     /// so every folder is made (and later given its times and permissions) by its own step, whatever order the file
     /// system lists entries in.
     /// </param>
-    private Result CopyDirectory(string src, string dst, FileSystemItemInfo info, Func<bool>? ensureParent = null, int depth = 0)
+    private Result CopyDirectory(string src, string dst, FileSystemItemInfo info, Func<bool>? ensureParent = null,
+        int depth = 0, bool underRenamedRoot = false)
     {
         CheckAdministratorPaths(src, dst);
         Job.Checkpoint();
+        bool reviewedWindowsTree = OperatingSystem.IsWindows() && _destinationReview is not null && !Move;
+        IDisposable? windowsSourceLease = null;
+        if (reviewedWindowsTree)
+        {
+            if (Fs is not IReviewedCopyDestinationProvider sourceProvider || _sourceTree?.Tree.Items.FirstOrDefault(
+                    item => PathUtil.SafetyComparer.Equals(item.Path, src)) is not { } sourceItem)
+                throw new IOException("The reviewed Windows folder has no complete native source tree.");
+            windowsSourceLease = sourceProvider.HoldReviewedCopySourceDirectory(src, sourceItem.Version, Job.Token);
+        }
+        using var heldSourceDirectory = windowsSourceLease;
+        using var heldTargetDirectory = new ReviewedDirectoryLeaseScope();
+        if (_copySourceDirectory is not null && !_copySourceDirectory.RootStillNamed())
+        {
+            RefuseChangedSource(src);
+            return Result.Failed;
+        }
         if (depth >= MaxRecursiveTreeDepth)
         {
             Job.ItemFailed();
@@ -943,6 +1304,14 @@ internal sealed class TransferExecutor(Job job, IFileSystemOperations fs, JobJou
             return Result.Failed;
         }
         if (!SourceItemStillReviewed(src)) return Result.Failed;
+        if (OperatingSystem.IsLinux() && !Move && _destinationReview is not null &&
+            (Job.Request.ExpectedSourceDirectories is not { } reviewedFolders ||
+             !reviewedFolders.TryGetValue(src, out var reviewedSource) ||
+             !reviewedSource.Matches(src, Fs, Job.Checkpoint)))
+        {
+            RefuseChangedSource(src);
+            return Result.Failed;
+        }
         Job.SetCurrent(src);
         MacExtendedAttributes.DirectoryMetadata? macMetadata = null;
         LinuxPosixAcl.DirectoryMetadata? linuxMetadata = null;
@@ -971,17 +1340,71 @@ internal sealed class TransferExecutor(Job job, IFileSystemOperations fs, JobJou
                 Issue(IssueSeverity.Error, src, "The source folder's POSIX ACL could not be inspected: " + ErrorText.Describe(ex), StepOutcome.Failed);
                 return Result.Failed;
             }
+            if (_copySourceDirectory is not null && !_copySourceDirectory.MatchesDirectory(src, linuxMetadata.Value.Identity))
+            {
+                RefuseChangedSource(src);
+                return Result.Failed;
+            }
         }
         var existing = Fs.TryGetInfo(dst);
         var target = dst;
+        bool reviewedAbsentFolderAppeared = Job.Request.ExpectedAbsentDestinationDirectories?.Contains(target) == true &&
+            existing is not null;
+        bool reviewedMergeFolderDisappeared = Job.Request.ExpectedDestinationChildren?.ContainsKey(target) == true &&
+            existing is not { IsDirectory: true, IsLink: false };
+        // Keep Both can choose a fresh sibling for a root whose old name is occupied by a file or link.
+        // Its descendants had no possible destination at review time. They may only be created beneath that
+        // freshly claimed root; an independently appearing occupant still needs another review.
+        bool unreviewedLinuxFolder = !(underRenamedRoot && existing is null) &&
+            Job.Request.ExpectedAbsentDestinationDirectories?.Contains(target) != true &&
+            Job.Request.ExpectedDestinationChildren?.ContainsKey(target) != true &&
+            !(depth == 0 && existing is not null && (!existing.IsDirectory || existing.IsLink));
+        if (!Move && OperatingSystem.IsLinux() && _destinationReview is not null &&
+            (reviewedAbsentFolderAppeared || reviewedMergeFolderDisappeared || unreviewedLinuxFolder))
+        {
+            Job.ItemFailed();
+            Issue(IssueSeverity.Error, target, "The reviewed destination folder name changed. Review the copy again.",
+                StepOutcome.CanceledBeforeChange);
+            return Result.Failed;
+        }
+        if (reviewedWindowsTree && _destinationReview is { } windowsReview)
+        {
+            DestinationPathReview? expectedFolder = null;
+            bool reviewedExisting = Job.Request.ExpectedDestinationChildren?.TryGetValue(target, out expectedFolder) == true;
+            if (reviewedExisting != (existing is not null) || reviewedExisting &&
+                (existing is not { IsDirectory: true, IsLink: false } || expectedFolder is not { Identity: not null } ||
+                 !expectedFolder.Matches(Fs, Job.Checkpoint)))
+                throw new IOException("The reviewed Windows merge folder changed or a new target appeared. Review the destination again.");
+            if (reviewedExisting)
+            {
+                if (Fs is not IReviewedCopyDestinationProvider windowsCopies || windowsReview.Identity is null)
+                    throw new IOException("The Windows adapter cannot hold a reviewed merge folder.");
+                string parent = Path.GetDirectoryName(target)!;
+                string parentIdentity = _windowsDestinationChildren.TryGetValue(parent, out var known)
+                    ? known : PathUtil.SafetyComparer.Equals(parent, windowsReview.Directory)
+                    ? windowsReview.Identity : throw new IOException("The merge folder has no reviewed native parent.");
+                heldTargetDirectory.Lease = windowsCopies.HoldReviewedCopyDirectory(windowsReview, target,
+                    expectedFolder!.Identity!, parentIdentity, Job.Token);
+                _windowsDestinationChildren[target] = expectedFolder.Identity!;
+            }
+        }
+        bool renamedRoot = false;
         if (existing is not null && (!existing.IsDirectory || existing.IsLink))
         {
             // Merging into a folder link would write wherever it points: only skipping or keeping both are offered.
-            var d = ResolveConflict(src, dst, info, existing, out _, replaceable: false);
-            if (d == DecisionAction.KeepBothRenameIncoming) target = UniqueSibling(dst, true);
+            var d = ResolveConflict(src, dst, info, existing, out _, out var offered, out var conflictExisting,
+                replaceable: false);
+            if (d == DecisionAction.KeepBothRenameIncoming)
+            {
+                if (ApprovedSibling(dst, true, offered, incoming: true) is not { } incomingSibling)
+                    return Result.Failed;
+                target = incomingSibling;
+                renamedRoot = true;
+            }
             else if (d == DecisionAction.KeepBothRenameExisting)
             {
-                if (!RenameExisting(dst, existing.IsDirectory)) return Result.Failed;
+                if (ApprovedSibling(dst, existing.IsDirectory, offered, incoming: false) is not { } existingSibling ||
+                    !RenameExisting(dst, existingSibling, existing, offered, conflictExisting)) return Result.Failed;
             }
             else if (d == DecisionAction.Skip)
             {
@@ -1007,12 +1430,63 @@ internal sealed class TransferExecutor(Job job, IFileSystemOperations fs, JobJou
             Issue(IssueSeverity.Error, src, "The folder has a POSIX ACL. Merging it into an existing folder would discard that protection; choose a fresh destination name.", StepOutcome.CanceledBeforeChange);
             return Result.Failed;
         }
+        if (existing is { IsDirectory: true } && OperatingSystem.IsLinux() && _destinationReview is { } reviewedDestination)
+        {
+            try
+            {
+                string? expectedIdentity = null;
+                if (Job.Request.ExpectedDestinationChildren?.TryGetValue(target, out var approved) == true)
+                {
+                    if (!approved.Matches(Fs, Job.Checkpoint) || approved.Identity is null)
+                        throw new IOException("The reviewed existing destination folder changed.");
+                    expectedIdentity = approved.Identity;
+                }
+                LinuxCopyArtifact.BindExistingDirectory(reviewedDestination, target, _destinationChildren, expectedIdentity);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                Job.ItemFailed();
+                Issue(IssueSeverity.Error, target, "The existing folder changed before its copy could begin: " + ErrorText.Describe(ex), StepOutcome.CanceledBeforeChange);
+                return Result.Failed;
+            }
+        }
         bool created = false;
         FileIdentity? createdIdentity = null;
         bool EnsureCreated()
         {
             if (created || existing is not null) return true;
             if (ensureParent is not null && !ensureParent()) return false;
+            if (OperatingSystem.IsLinux() && _destinationReview is { } review)
+            {
+                FileIdentity? nativeIdentity = null;
+                if (!TryIo(target, "create a folder", () =>
+                    nativeIdentity = LinuxCopyArtifact.CreateCopyDirectory(review, Journal, target, _destinationChildren))) return false;
+                createdIdentity = nativeIdentity;
+                created = true;
+                _createdCopyDirectory = true;
+                return true;
+            }
+            if (reviewedWindowsTree && _destinationReview is { } windowsReview)
+            {
+                if (Fs is not IReviewedCopyDestinationProvider windowsCopies || windowsReview.Identity is null)
+                    throw new IOException("The Windows adapter cannot create and hold a reviewed copy folder.");
+                string parent = Path.GetDirectoryName(target)!;
+                string parentIdentity = _windowsDestinationChildren.TryGetValue(parent, out var known)
+                    ? known : PathUtil.SafetyComparer.Equals(parent, windowsReview.Directory)
+                    ? windowsReview.Identity : throw new IOException("The copy folder has no reviewed native parent.");
+                if (!TryIo(target, "create a reviewed folder", () =>
+                    {
+                        string identity = windowsCopies.CreateReviewedCopyDirectory(windowsReview, target,
+                            parentIdentity, createdIdentity => Journal.CopyDestinationDirectoryCreated(target, createdIdentity),
+                            Journal.RequireRecovery, Job.Token);
+                        _createdCopyDirectory = true;
+                        _windowsDestinationChildren[target] = identity;
+                        heldTargetDirectory.Lease = windowsCopies.HoldReviewedCopyDirectory(windowsReview, target,
+                            identity, parentIdentity, Job.Token);
+                    })) return false;
+                created = true;
+                return true;
+            }
             if (!TryIo(target, "create a folder", () =>
                 {
                     CheckAdministratorPaths(src, target);
@@ -1023,16 +1497,32 @@ internal sealed class TransferExecutor(Job job, IFileSystemOperations fs, JobJou
             UnixPermissions.TryCopyFolderMode(src, target, final: false); // no wider than the source while it fills
             return true;
         }
-        // Without a filter, empty folders are recreated; with a filter only folders holding matches are.
-        if (Options.Filter is null && !EnsureCreated()) return Result.Failed;
-        bool allOk = true;
-        bool anyTransferred = false;
         var children = SafeChildren(src);
+        if (_copySourceDirectory is not null && !Move)
+        {
+            if (Job.Request.ExpectedSourceChildren?.TryGetValue(src, out var approvedChildren) != true ||
+                approvedChildren is null ||
+                approvedChildren.Count != children.Count ||
+                !children.All(child => approvedChildren.Contains(child.Path) &&
+                    (child.IsDirectory && !child.IsLink
+                        ? Job.Request.ExpectedSourceDirectories?.TryGetValue(child.Path, out var folder) == true &&
+                          folder is not null && folder.Matches(child.Path, Fs, Job.Checkpoint)
+                        : Job.Request.ExpectedSourceEntries?.TryGetValue(child.Path, out var entry) == true &&
+                          entry is not null && entry.Matches(child.Path, Fs, Job.Checkpoint))))
+            {
+                RefuseChangedSource(src);
+                return Result.Failed;
+            }
+        }
         if (_sourceTree is not null && !_sourceTree.Tree.MatchesChildren(src, children))
         {
             RefuseChangedSource(src);
             return Result.Failed;
         }
+        // Check the reviewed membership before making even an empty destination folder.
+        if (Options.Filter is null && !EnsureCreated()) return Result.Failed;
+        bool allOk = true;
+        bool anyTransferred = false;
         foreach (var ci in children)
         {
             Job.Checkpoint();
@@ -1041,7 +1531,7 @@ internal sealed class TransferExecutor(Job job, IFileSystemOperations fs, JobJou
             Result r;
             if (ci.IsDirectory && !ci.IsLink)
             {
-                r = CopyDirectory(child, childDst, ci, EnsureCreated, depth + 1);
+                r = CopyDirectory(child, childDst, ci, EnsureCreated, depth + 1, underRenamedRoot || renamedRoot);
             }
             else
             {
@@ -1057,11 +1547,56 @@ internal sealed class TransferExecutor(Job job, IFileSystemOperations fs, JobJou
             allOk &= r == Result.Committed;
         }
         if (_enumerationFailed.Remove(src)) allOk = false;
+        if (_copySourceDirectory is not null && !_copySourceDirectory.RootStillNamed())
+        {
+            allOk = false;
+            Job.ItemFailed();
+            Journal.RequireRecovery();
+            Issue(IssueSeverity.Error, src,
+                "The source folder changed while its copy was running. Inspect the partial destination and journal.",
+                StepOutcome.Uncertain);
+        }
         if (created || existing is not null)
         {
-            if (created && !OperatingSystem.IsLinux()) UnixPermissions.TryCopyFolderMode(src, target, final: true);
-            if (Options.PreserveTimestamps) TrySetTimes(target, info);
-            if (created && Options.PreserveAttributes) TrySetAttributes(target, info.Attributes);
+            if (created && !OperatingSystem.IsLinux() && !reviewedWindowsTree)
+                UnixPermissions.TryCopyFolderMode(src, target, final: true);
+            if (reviewedWindowsTree && created)
+            {
+                try
+                {
+                    (heldTargetDirectory.Lease ?? throw new IOException("The created folder has no held native identity."))
+                        .ApplyMetadata(Options.PreserveTimestamps ? info.CreatedUtc : null,
+                            Options.PreserveTimestamps ? info.ModifiedUtc : null,
+                            Options.PreserveAttributes ? info.Attributes : null);
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    allOk = false;
+                    Job.ItemFailed();
+                    Journal.RequireRecovery();
+                    Issue(IssueSeverity.Error, target, "The copied folder's metadata could not be applied through its held identity: " +
+                        ErrorText.Describe(ex), StepOutcome.Uncertain);
+                }
+            }
+            if (Options.PreserveTimestamps && !reviewedWindowsTree)
+            {
+                if (OperatingSystem.IsLinux() && _destinationReview is { } review)
+                {
+                    try { LinuxCopyArtifact.SetDirectoryTime(review, target, _destinationChildren, info.ModifiedUtc); }
+                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                    {
+                        allOk = false;
+                        Job.ItemFailed();
+                        Journal.RequireRecovery();
+                        Issue(IssueSeverity.Error, target, "The copied folder's time could not be applied through its held identity: " +
+                            ErrorText.Describe(ex), StepOutcome.Uncertain);
+                    }
+                }
+                else TrySetTimes(target, info);
+            }
+            if (created && Options.PreserveAttributes && !reviewedWindowsTree &&
+                !(OperatingSystem.IsLinux() && _destinationReview is not null))
+                TrySetAttributes(target, info.Attributes);
             if (created && macMetadata is { HasMetadata: true } sourceMetadata)
             {
                 try
@@ -1084,7 +1619,11 @@ internal sealed class TransferExecutor(Job job, IFileSystemOperations fs, JobJou
                     if (createdIdentity is not { } destinationIdentity)
                         throw new IOException("The new folder's identity could not be read.");
                     if (!LinuxPosixAcl.CopyDirectory(src, target, sourceAcl, destinationIdentity, Job.Token))
+                    {
+                        if (_destinationReview is not null)
+                            throw new IOException("The destination cannot apply the reviewed folder mode through its held identity.");
                         UnixPermissions.TryCopyFolderMode(src, target, final: true);
+                    }
                 }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
                 {
@@ -1093,6 +1632,33 @@ internal sealed class TransferExecutor(Job job, IFileSystemOperations fs, JobJou
                     Issue(IssueSeverity.Error, target, "The copied folder's POSIX ACL could not be preserved. The partial destination needs review: " + ErrorText.Describe(ex), StepOutcome.PartiallyApplied);
                 }
             }
+            if (OperatingSystem.IsLinux() && _destinationReview is { } finalDestinationReview)
+            {
+                try { LinuxCopyArtifact.BindExistingDirectory(finalDestinationReview, target, _destinationChildren); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    allOk = false;
+                    Job.ItemFailed();
+                    Journal.RequireRecovery();
+                    Issue(IssueSeverity.Error, target, "The copied folder no longer has its reviewed identity: " +
+                        ErrorText.Describe(ex), StepOutcome.Uncertain);
+                }
+            }
+            if (reviewedWindowsTree && heldTargetDirectory.Lease is { } windowsDirectory &&
+                !windowsDirectory.IsNamedAt(target))
+            {
+                allOk = false;
+                Job.ItemFailed();
+                Journal.RequireRecovery();
+                Issue(IssueSeverity.Error, target, "The copied folder no longer has its reviewed native identity.",
+                    StepOutcome.Uncertain);
+            }
+        }
+        if (reviewedWindowsTree && depth == 0 && _reviewedRoot is { } reviewedRoot &&
+            !SourceStillReviewed(reviewedRoot))
+        {
+            allOk = false;
+            Journal.RequireRecovery();
         }
         if (Move && allOk) RemoveIfEmpty(src);
         return allOk ? Result.Committed : anyTransferred ? Result.Failed : Result.Failed;
@@ -1106,7 +1672,18 @@ internal sealed class TransferExecutor(Job job, IFileSystemOperations fs, JobJou
         List<FileSystemItemInfo> children;
         try
         {
-            children = new DirectoryInfo(dir).EnumerateFileSystemInfos("*", ChildOptions).Select(fi => PortableFileOperations.FromInfo(fi)).ToList();
+            var unaddressable = new List<string>();
+            children = _copySourceDirectory is { } heldSource
+                ? heldSource.Children(dir, ChildOptions, unaddressable)
+                : AddressableChildren(dir, unaddressable);
+            // A name that is not valid UTF-8 cannot be addressed exactly: it stays, said once each, and the rest of the
+            // folder is still copied (the third review's H4: one such name failed the whole folder).
+            foreach (string name in unaddressable)
+            {
+                Job.ItemSkipped();
+                Issue(IssueSeverity.Warning, Path.Join(dir, name), "Not copied: its name is not valid UTF-8 (or contains U+FFFD), " +
+                    "so FileCat cannot address it exactly. Rename it with a byte-preserving tool such as convmv.", StepOutcome.Skipped);
+            }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -1114,6 +1691,17 @@ internal sealed class TransferExecutor(Job job, IFileSystemOperations fs, JobJou
             Job.ItemFailed();
             Issue(IssueSeverity.Error, dir, "The folder could not be read: " + ErrorText.Describe(ex), StepOutcome.Failed, ErrorText.Classify(ex));
             return [];
+        }
+        return children;
+    }
+
+    private static List<FileSystemItemInfo> AddressableChildren(string dir, List<string> unaddressable)
+    {
+        var children = new List<FileSystemItemInfo>();
+        foreach (var fi in new DirectoryInfo(dir).EnumerateFileSystemInfos("*", ChildOptions))
+        {
+            if (PathUtil.HasAmbiguousUnixName(fi.Name)) unaddressable.Add(fi.Name);
+            else children.Add(PortableFileOperations.FromInfo(fi));
         }
         return children;
     }
@@ -1161,12 +1749,29 @@ internal sealed class TransferExecutor(Job job, IFileSystemOperations fs, JobJou
     {
         CheckAdministratorPaths(src, dst);
         Job.Checkpoint();
+        if (!DestinationStillReviewed()) return Result.Failed;
         if (!SourceItemStillReviewed(src)) return Result.Failed;
+        if (_copySourceDirectory is not null && !Move &&
+            (Job.Request.ExpectedSourceEntries?.TryGetValue(src, out var approvedEntry) != true ||
+             approvedEntry is null ||
+             !approvedEntry.Matches(src, Fs, Job.Checkpoint)))
+        {
+            RefuseChangedSource(src);
+            return Result.Failed;
+        }
         Job.SetCurrent(src);
         long planned = info.IsLink ? 0 : Math.Max(0, info.Size);
         // Following an admitted link adds its contents, not a second item.
         if (firstAttempt) CountTransferItem(planned, VerifyWork(planned), discovered: false, countItem: !followLink);
         Job.BeginItem(planned, VerifyWork(planned));
+        if (info.IsLink && OperatingSystem.IsLinux() && _destinationReview is not null)
+        {
+            Job.ItemSkipped();
+            Issue(IssueSeverity.Warning, src,
+                "The reviewed Linux copy cannot yet prove ownership of a newly created link. The link was kept at its source and no destination link was made.",
+                StepOutcome.Skipped);
+            return Result.Skipped;
+        }
         if (followLink && expectedTarget is { } followedBaseline && !TargetStillCompared(dst, followedBaseline))
         {
             Job.ItemSkipped();
@@ -1181,9 +1786,17 @@ internal sealed class TransferExecutor(Job job, IFileSystemOperations fs, JobJou
         if (existing is not null)
         {
             // A real folder is never replaced by a file or a link: that question offers skipping or keeping both.
-            // Nor is anything this file system cannot replace bound to its review (a link, or on Linux, macOS or a
-            // network share, by the owner's policy): offered keeping both instead, before anything is copied.
-            var d = ResolveConflict(src, dst, info, existing, out atQuestion, replaceable: !existing.IsDirectory && !existing.IsLink && Fs.CanReplaceReviewed(dst));
+            // A Linux reviewed copy offers Replace only on its qualified native filesystem; other file systems
+            // retain the platform adapter's replacement policy.
+            bool linuxGuardedReplace = _destinationReview is { } destinationReview &&
+                LinuxCopyArtifact.CanGuardedReplace(destinationReview, dst, _destinationChildren);
+            var d = ResolveConflict(src, dst, info, existing, out atQuestion, out var offered, out var conflictExisting,
+                replaceable: !existing.IsDirectory && !existing.IsLink &&
+                    (OperatingSystem.IsLinux() && _destinationReview is not null
+                        ? linuxGuardedReplace : Fs.CanReplaceReviewed(dst)));
+            if (d is not (DecisionAction.Skip or DecisionAction.CancelJob) &&
+                (!DestinationStillReviewed() || _reviewedRoot is { } reviewedRoot && !SourceStillReviewed(reviewedRoot)))
+                return Result.Failed;
             switch (d)
             {
                 case DecisionAction.Skip:
@@ -1198,10 +1811,16 @@ internal sealed class TransferExecutor(Job job, IFileSystemOperations fs, JobJou
                     replace = true;
                     break;
                 case DecisionAction.KeepBothRenameIncoming:
-                    target = UniqueSibling(dst, false);
+                    if (ApprovedSibling(dst, false, offered, incoming: true) is not { } incomingSibling)
+                        return Result.Failed;
+                    target = incomingSibling;
                     break;
                 case DecisionAction.KeepBothRenameExisting:
-                    if (!RenameExisting(dst, existing.IsDirectory)) return Result.Failed;
+                    if (ApprovedSibling(dst, existing.IsDirectory, offered, incoming: false) is not { } existingSibling)
+                        return Result.Failed;
+                    if (_destinationReview is not null && OperatingSystem.IsWindows()
+                        ? !RenameReviewedWindowsExisting(dst, existing, atQuestion, existingSibling)
+                        : !RenameExisting(dst, existingSibling, existing, offered, conflictExisting)) return Result.Failed;
                     break;
                 default:
                     throw new OperationCanceledException();
@@ -1257,7 +1876,8 @@ internal sealed class TransferExecutor(Job job, IFileSystemOperations fs, JobJou
         }
         else
         {
-            if (_stagingDirs.Add(dir)) Journal.StagingDirectory(dir);
+            if (!(_destinationReview is not null && OperatingSystem.IsLinux()) && _stagingDirs.Add(dir))
+                Journal.StagingDirectory(dir);
             writeTo = Path.Combine(dir, $"{JournalRecovery.StagedPrefix}{Job.ShortId}-{Interlocked.Increment(ref _stagedCounter)}.tmp");
         }
         bool copied = false;
@@ -1265,6 +1885,28 @@ internal sealed class TransferExecutor(Job job, IFileSystemOperations fs, JobJou
         bool decryptedCopyApproved = false;
         IDecryptedCopyReview? pendingReview = null;
         int quietRetries = 0;
+        using var artifact = _destinationReview is not null && OperatingSystem.IsLinux()
+            ? new LinuxCopyArtifact(Journal, src, target, writeTo, _destinationReview, anonymous: !direct,
+                knownFolders: _destinationChildren) : null;
+        string? expectedWindowsParent = null;
+        if (OperatingSystem.IsWindows() && _destinationReview is { } reviewedWindowsDestination)
+        {
+            string parent = Path.GetDirectoryName(writeTo)!;
+            if (_windowsDestinationChildren.TryGetValue(parent, out var knownParent))
+                expectedWindowsParent = knownParent;
+            else if (!PathUtil.SafetyComparer.Equals(parent, reviewedWindowsDestination.Directory))
+                throw new IOException("The reviewed result folder has no native identity. Review the destination again.");
+        }
+        using var windowsArtifact = _destinationReview is not null && OperatingSystem.IsWindows() &&
+            Fs is IReviewedCopyDestinationProvider windowsCopies
+            ? windowsCopies.PrepareReviewedCopyDestination(_destinationReview, writeTo, expectedWindowsParent,
+                (file, created) =>
+            {
+                string identity = Fs.GetOpenedFileIdentity(file) ??
+                    throw new IOException("Windows did not identify the created copy output.");
+                Journal.WindowsCopyArtifactCreated(src, target, writeTo, identity, created, info.Size);
+                if (_sourceTree is not null) _createdReviewedWindowsTreeArtifact = true;
+            }, Journal.RequireRecovery, Job.Token) : null;
         while (!copied)
         {
             // A retry first tries to preserve protection again.
@@ -1277,6 +1919,8 @@ internal sealed class TransferExecutor(Job job, IFileSystemOperations fs, JobJou
             try
             {
                 CheckAdministratorPaths(src, writeTo);
+                if (!DestinationStillReviewed() || _reviewedRoot is { } reviewedRoot && !SourceStillReviewed(reviewedRoot))
+                    return Result.Failed;
                 var options = new FileCopyOptions
                 {
                     CopyLinkAsLink = !followLink,
@@ -1284,7 +1928,15 @@ internal sealed class TransferExecutor(Job job, IFileSystemOperations fs, JobJou
                     DisablePreallocation = direct,
                     AllowDecryptedDestination = approvedForAttempt,
                     // A move deletes the source next: the copy must be on the device first, not in the write cache.
-                    FlushDestination = Move,
+                    FlushDestination = Move || artifact?.Anonymous == true,
+                    ReviewedSource = ApprovedCopySource(src),
+                    ReviewedDestination = OperatingSystem.IsWindows() ? _destinationReview : null,
+                    ReviewedDestinationLease = windowsArtifact,
+                    OpenBoundSource = _copySourceDirectory is { } boundSource && artifact is not null
+                        ? () => boundSource.OpenFile(src, info) : null,
+                    RecordOpenedSource = artifact is null ? null : file => artifact.RecordSource(file, ApprovedCopySource(src)),
+                    OpenCreatedArtifact = artifact is null ? null : artifact.Create,
+                    RecordCreatedArtifact = artifact is null ? null : artifact.Record,
                 };
                 CopyProgressCallback progress = (done, total) =>
                 {
@@ -1308,13 +1960,44 @@ internal sealed class TransferExecutor(Job job, IFileSystemOperations fs, JobJou
             {
                 // Only the copy engine knows whether it created the destination; it owns failed-copy cleanup.
                 Job.AddBytes(-reported);
+                if (_destinationReview is not null && File.Exists(writeTo)) Journal.RequireRecovery();
                 throw;
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
                 Job.AddBytes(-reported);
+                if (windowsArtifact?.Created == true)
+                {
+                    if (Job.IsCancellationRequested) throw new OperationCanceledException();
+                    Job.ItemFailed();
+                    Issue(IssueSeverity.Error, writeTo,
+                        "The reviewed Windows copy created an output but did not finish. Its name and journal are retained for recovery review: " + ErrorText.Describe(ex),
+                        StepOutcome.Uncertain);
+                    return Result.Failed;
+                }
+                if (artifact?.Created == true)
+                {
+                    if (Job.IsCancellationRequested) throw new OperationCanceledException();
+                    Job.ItemFailed();
+                    Issue(IssueSeverity.Error, target, artifact.Anonymous
+                        ? "The copy could not finish. Its unnamed artifact was discarded."
+                        : "The copy could not finish. Its artifact is retained for review.",
+                        artifact.Anonymous ? StepOutcome.Failed : StepOutcome.Uncertain);
+                    return Result.Failed;
+                }
                 if (Job.IsCancellationRequested) throw new OperationCanceledException();
                 var cls = ErrorText.Classify(ex);
+                if (windowsArtifact is not null && File.Exists(writeTo))
+                {
+                    // CopyFile2 can fail after naming an output but before its first stream callback. There is no
+                    // creation receipt for that object, so neither retry nor a conflict answer may adopt it.
+                    Journal.RequireRecovery();
+                    Job.ItemFailed();
+                    Issue(IssueSeverity.Error, writeTo,
+                        "The reviewed copy output exists without a recorded creation identity. Inspect its name and retained journal before retrying: " + ErrorText.Describe(ex),
+                        StepOutcome.Uncertain);
+                    return Result.Failed;
+                }
                 if (cls == "sharing" && quietRetries < 3)
                 {
                     // Antivirus scans and indexers hold new files briefly: retry quietly before asking.
@@ -1387,38 +2070,61 @@ internal sealed class TransferExecutor(Job job, IFileSystemOperations fs, JobJou
                 throw new OperationCanceledException();
             }
         }
-        // Verification at the selected profile. A copy that fails it is removed: this job created it.
-        var writtenInfo = Fs.TryGetInfo(writeTo);
-        if (writtenInfo is null || writtenInfo.Size != info.Size && info.Size >= 0)
+        // A reviewed copy must still own its direct name or hold its unnamed stage before publication.
+        if (artifact is not null && !artifact.IsNamedAt(writeTo)) return RefuseChangedCopyArtifact(writeTo);
+        if (windowsArtifact is not null && !windowsArtifact.IsNamedAt(writeTo)) return RefuseChangedCopyArtifact(writeTo);
+        if (artifact is not null && (!artifact.SourceStillOpened() ||
+            _copySourceDirectory is not null && !_copySourceDirectory.RootStillNamed()))
         {
-            TryDeleteStaged(writeTo);
+            if (!artifact.Anonymous) Journal.RequireRecovery();
             Job.ItemFailed();
-            Issue(IssueSeverity.Error, src, "The copy has a different size than the source; it was discarded.", StepOutcome.Failed);
+            Issue(IssueSeverity.Error, src,
+                "The opened copy source or its reviewed folder changed while it was read. The copy was not published.",
+                artifact.Anonymous ? StepOutcome.Failed : StepOutcome.Uncertain);
             return Result.Failed;
         }
-        if (!CopiedItemStillReviewed(src, writeTo)) return Result.Failed;
-        if (Options.Verify == VerifyMode.ReadBack && !ContentEqual(src, writeTo, info.Size))
+        var writtenInfo = artifact?.Anonymous == true ? null : Fs.TryGetInfo(writeTo);
+        long? writtenSize = artifact?.Anonymous == true ? artifact.Size : windowsArtifact is not null
+            ? windowsArtifact.Size : writtenInfo?.Size;
+        if (writtenSize is null || writtenSize != info.Size && info.Size >= 0)
         {
-            TryDeleteStaged(writeTo);
+            if (artifact?.Anonymous != true) TryDeleteStaged(writeTo);
             Job.ItemFailed();
-            Issue(IssueSeverity.Error, src, "Read-back verification found different content; the copy was discarded.", StepOutcome.Failed);
+            Issue(IssueSeverity.Error, src, "The copy has a different size than the source.", StepOutcome.Failed);
             return Result.Failed;
         }
-        PreserveOrigin(src, writeTo, target);
-        if (!Fs.CopyPreservesMetadata && Options.PreserveAttributes) TrySetAttributes(writeTo, info.Attributes & ~FileAttributes.ReadOnly);
+        if (!CopiedItemStillReviewed(src, writeTo, artifact)) return Result.Failed;
+        if (Options.Verify == VerifyMode.ReadBack && !ContentEqual(src, writeTo, info.Size, artifact))
+        {
+            if (artifact?.Anonymous != true) TryDeleteStaged(writeTo);
+            Job.ItemFailed();
+            Issue(IssueSeverity.Error, src, "Read-back verification found different content.", StepOutcome.Failed);
+            return Result.Failed;
+        }
+        if (artifact is null) PreserveOrigin(src, writeTo, target);
+        if (artifact is null && !Fs.CopyPreservesMetadata && Options.PreserveAttributes)
+            TrySetAttributes(writeTo, info.Attributes & ~FileAttributes.ReadOnly);
+        if (windowsArtifact is not null && !windowsArtifact.IsNamedAt(writeTo)) return RefuseChangedCopyArtifact(writeTo);
 
         string? retainedTargetPath = null;
         if (!direct)
         {
-            // Publish: replacing an existing item is journaled durably first; a new name is group-committed. A move
-            // writes the rename through, so the source is never deleted while its copy only exists under a staged
-            // name (which recovery would offer to delete).
-            int step = Journal.Intent(replace ? "replace" : "publish", src, target, writeTo, durable: replace);
-            bool refused = false, retained = false;
+            // An unnamed Linux stage is held by its descriptor. The durable creation receipt identifies it, but
+            // there is no staged pathname for recovery to inspect after the process has closed that descriptor.
+            int step = Journal.Intent(replace ? "replace" : "publish", src, target,
+                artifact?.Anonymous == true ? null : writeTo, durable: replace || windowsArtifact is not null);
+            bool refused = false, retained = false, artifactChanged = false;
             string? refusal = null;
             bool published = TryIo(target, replace ? "replace the existing item" : "publish the copied item", () =>
             {
                 CheckAdministratorPaths(writeTo, target);
+                if (!DestinationStillReviewed() || _reviewedRoot is { } reviewedRoot && !SourceStillReviewed(reviewedRoot) ||
+                    _copySourceDirectory is not null && !_copySourceDirectory.RootStillNamed())
+                {
+                    refused = true;
+                    refusal = "The approved source or destination folder changed.";
+                    return;
+                }
                 // The target may change while copying or while a failed publication waits for Retry.
                 // This is a fresh metadata/type check, not an atomic filesystem compare-and-replace.
                 if (expectedTarget is { } baseline && target == dst && !TargetStillCompared(target, baseline))
@@ -1426,10 +2132,25 @@ internal sealed class TransferExecutor(Job job, IFileSystemOperations fs, JobJou
                     refused = true;
                     return;
                 }
+                if (artifact is not null && !artifact.IsNamedAt(writeTo))
+                {
+                    artifactChanged = true;
+                    return;
+                }
+                if (windowsArtifact is not null && !windowsArtifact.IsNamedAt(writeTo))
+                {
+                    artifactChanged = true;
+                    return;
+                }
                 if (replace)
                 {
                     // It binds the reviewed identity and bytes (or length and time) through its own held handle.
-                    var bound = ReplaceReviewed(writeTo, target, targetReview, step);
+                    var bound = artifact is not null && OperatingSystem.IsLinux()
+                        ? artifact.PublishReplace(target, targetReview, step, Job.Token)
+                        : ReplaceReviewed(writeTo, target, targetReview, step,
+                            windowsArtifact is { Identity: { } incomingIdentity }
+                                ? new ReviewedMoveBinding(incomingIdentity, windowsArtifact.ParentIdentity,
+                                    windowsArtifact.ParentIdentity) : null);
                     // Held open by another program: asked as in use, and Retry tries the same replacement again.
                     if (bound.InUse is { } busy) throw busy;
                     if (!bound.Published)
@@ -1439,25 +2160,44 @@ internal sealed class TransferExecutor(Job job, IFileSystemOperations fs, JobJou
                         retained = bound.RetainedPath is not null;
                         if (bound.RetainedPath is not null)
                             Issue(IssueSeverity.Warning, bound.RetainedPath,
-                                "The original destination remains at this recovery name.", StepOutcome.PartiallyApplied);
+                                artifact is null ? "The original destination remains at this recovery name." :
+                                    "The retired destination may be at this recovery name; inspect both names.",
+                                StepOutcome.PartiallyApplied);
                     }
-                    else if ((retainedTargetPath = bound.RetainedPath) is not null)
-                        Issue(IssueSeverity.Warning, retainedTargetPath,
-                            bound.Reason ?? "The replaced destination remains at this recovery name.", StepOutcome.PartiallyApplied);
+                    else if (bound.RetainedPath is not null)
+                        retainedTargetPath = ReportRetained(bound, "The replaced destination remains at this recovery name.", target);
                     return;
                 }
-                Fs.Move(writeTo, target, replaceExisting: false, writeThrough: Move);
+                if (artifact is not null) artifact.PublishNoReplace(target);
+                else if (windowsArtifact is { Identity: { } identity })
+                {
+                    var moved = Fs.MoveIdentifiedReviewed(writeTo, target, identity,
+                        windowsArtifact.ParentIdentity, windowsArtifact.ParentIdentity, Job.Token);
+                    if (moved is not { Moved: true })
+                    {
+                        refused = true;
+                        refusal = moved?.Reason ?? "The copied file could not be published by native identity.";
+                    }
+                }
+                else Fs.Move(writeTo, target, replaceExisting: false, writeThrough: Move);
             });
+            if (artifactChanged)
+            {
+                Journal.Done(step, StepOutcome.CanceledBeforeChange);
+                return RefuseChangedCopyArtifact(writeTo);
+            }
             if (!published || refused)
             {
-                TryDeleteStaged(writeTo);
+                if (artifact?.Anonymous != true) TryDeleteStaged(writeTo);
                 // Moved aside and unable to return to its name, the original is a partial change, never one canceled
                 // before any, and the item failed (review finding W9 of f134ba37).
-                var unpublished = retained ? StepOutcome.PartiallyApplied : StepOutcome.CanceledBeforeChange;
+                var unpublished = artifact?.Published == true || artifact?.ReplacementTouchedNamespace == true ? StepOutcome.Uncertain :
+                    retained ? StepOutcome.PartiallyApplied : StepOutcome.CanceledBeforeChange;
+                if (unpublished == StepOutcome.Uncertain) Journal.RequireRecovery();
                 Journal.Done(step, unpublished);
                 if (refused)
                     Issue(IssueSeverity.Warning, target, "Not replaced: " + (refusal ?? "the reviewed destination changed."), unpublished);
-                if (refused && !retained)
+                if (refused && !retained && artifact?.Published != true && artifact?.ReplacementTouchedNamespace != true)
                 {
                     Job.ItemSkipped();
                     return Result.Skipped;
@@ -1465,11 +2205,73 @@ internal sealed class TransferExecutor(Job job, IFileSystemOperations fs, JobJou
                 Job.ItemFailed();
                 return Result.Failed;
             }
+            if (artifact is not null && !artifact.IsNamedAt(target))
+            {
+                Journal.Done(step, StepOutcome.Uncertain);
+                return RefuseChangedCopyArtifact(target);
+            }
+            if (windowsArtifact is not null && !windowsArtifact.IsNamedAt(target))
+            {
+                Journal.Done(step, StepOutcome.Uncertain);
+                return RefuseChangedCopyArtifact(target);
+            }
+            if (artifact is not null)
+            {
+                bool rootCurrent = DestinationStillReviewed();
+                bool parentCurrent = artifact.ParentStillNamed();
+                bool sourceCurrent = _copySourceDirectory?.RootStillNamed() != false;
+                if (!rootCurrent || !parentCurrent || !sourceCurrent)
+                {
+                    Journal.Done(step, StepOutcome.Uncertain);
+                    Journal.RequireRecovery();
+                    if (!parentCurrent)
+                    {
+                        Job.ItemFailed();
+                        Issue(IssueSeverity.Error, target,
+                            "The copy's destination folder changed after publication. Review the retained journal and filesystem.",
+                            StepOutcome.Uncertain);
+                    }
+                    if (!sourceCurrent)
+                    {
+                        Job.ItemFailed();
+                        Issue(IssueSeverity.Error, src,
+                            "The source folder changed after publication. Review the retained journal and filesystem.",
+                            StepOutcome.Uncertain);
+                    }
+                    return Result.Failed;
+                }
+            }
+            if (windowsArtifact is not null && !windowsArtifact.ParentStillNamed())
+            {
+                Journal.Done(step, StepOutcome.Uncertain);
+                return RefuseChangedCopyArtifact(target);
+            }
             Journal.Done(step, StepOutcome.Committed);
         }
-        if (!Fs.CopyPreservesMetadata && Options.PreserveAttributes && (info.Attributes & FileAttributes.ReadOnly) != 0) TrySetAttributes(target, info.Attributes);
+        else if (artifact is not null)
+        {
+            if (!DestinationStillReviewed() || _reviewedRoot is { } reviewed && !SourceStillReviewed(reviewed))
+                return Result.Failed;
+            if (_copySourceDirectory is not null && !_copySourceDirectory.RootStillNamed())
+            {
+                Journal.RequireRecovery();
+                Job.ItemFailed();
+                Issue(IssueSeverity.Error, src, "The source folder changed after its direct copy. Review the retained artifact.",
+                    StepOutcome.Uncertain);
+                return Result.Failed;
+            }
+            if (!artifact.ParentStillNamed()) return RefuseChangedCopyArtifact(target);
+            if (!artifact.IsNamedAt(target)) return RefuseChangedCopyArtifact(target);
+        }
+        else if (windowsArtifact is not null &&
+            (!DestinationStillReviewed() || !windowsArtifact.ParentStillNamed() ||
+             !windowsArtifact.IsNamedAt(target))) return RefuseChangedCopyArtifact(target);
+        artifact?.Confirm();
+        windowsArtifact?.Confirm();
+        if (artifact is null && !Fs.CopyPreservesMetadata && Options.PreserveAttributes &&
+            (info.Attributes & FileAttributes.ReadOnly) != 0) TrySetAttributes(target, info.Attributes);
         if (IsSparseWindowsFile(info)) ReportSparseCopy(src, target, direct ? writtenInfo : Fs.TryGetInfo(target));
-        if (decryptedCopyApproved && !writtenInfo.Attributes.HasFlag(FileAttributes.Encrypted))
+        if (decryptedCopyApproved && writtenInfo is not null && !writtenInfo.Attributes.HasFlag(FileAttributes.Encrypted))
             Issue(IssueSeverity.Warning, src, "Copied decrypted with approval.", StepOutcome.Committed);
         if (!Move)
         {
@@ -1502,6 +2304,16 @@ internal sealed class TransferExecutor(Job job, IFileSystemOperations fs, JobJou
         return DeleteMovedSource(src, target, info, decryptedCopyApproved);
     }
 
+    private Result RefuseChangedCopyArtifact(string path)
+    {
+        const string message = "The copy artifact changed or could not be confirmed. Review its journal before retrying.";
+        Journal.RequireRecovery();
+        Journal.Note(message + " " + path);
+        Job.ItemFailed();
+        Issue(IssueSeverity.Error, path, message, StepOutcome.Uncertain);
+        return Result.Failed;
+    }
+
     /// <summary>
     /// The common case of a small copy to a free name, without probing the destination first: the engine's
     /// fail-if-exists flag detects a conflict. Any failure returns null, and the careful path (conflict prompts,
@@ -1509,6 +2321,9 @@ internal sealed class TransferExecutor(Job job, IFileSystemOperations fs, JobJou
     /// </summary>
     private Result? TryFastDirectCopy(string src, string dst, FileSystemItemInfo info, bool followLink)
     {
+        // A reviewed transfer needs its source and destination evidence in the careful path. The fast path does not
+        // pass the reviewed source to CopyFile2, and Linux additionally needs a durable created-artifact receipt.
+        if (_destinationReview is not null || _reviewedRoot is not null) return null;
         if (Move || info.IsLink || info.Size is < 0 or >= DirectCopyLimit || Options.Verify != VerifyMode.Native) return null;
         if (!string.Equals(Path.GetFileName(dst), Path.GetFileName(src), StringComparison.Ordinal)) return null; // recovery pairs by name
         if (!Fs.CopyPreservesMetadata || !Volume(dst).SupportsNamedStreams) return null;
@@ -1631,6 +2446,18 @@ internal sealed class TransferExecutor(Job job, IFileSystemOperations fs, JobJou
         // Size and time can be preserved by a writer. Before the irreversible step, read both complete files again,
         // including when read-back verification already passed before publication. This is still a path check, not an
         // atomic native-handle guarantee: later changes and aliases require separate native qualification.
+        // A reviewed Linux transfer removes the source only while its name still binds the object that was compared,
+        // and a reviewed root only while that object is the one the review approved.
+        bool boundSource = (OperatingSystem.IsLinux() || OperatingSystem.IsMacOS()) && _destinationReview is not null;
+        string? sourceIdentity = boundSource ? Fs.GetFileIdentity(src) : null;
+        if (boundSource && (sourceIdentity is null || ReviewedMoveIdentity(src) is { } approved && approved != sourceIdentity))
+        {
+            TransferIssue(IssueSeverity.Warning, src, target, "Not deleted: the source is no longer the reviewed item, so it stays.",
+                StepOutcome.PartiallyApplied, "Copy published; source deletion refused", "Original kept",
+                "Source identity changed", "Observed at the deletion check");
+            Job.ItemDone();
+            return Result.Failed;
+        }
         bool matching = false;
         bool requireEfs = !decryptedCopyApproved && (IsEfsProtected(before) || IsEfsProtected(now));
         bool protectionVerified = !requireEfs;
@@ -1652,6 +2479,7 @@ internal sealed class TransferExecutor(Job job, IFileSystemOperations fs, JobJou
                 matching &= after is { IsDirectory: false, IsLink: false } && after.Size == now.Size && after.ModifiedUtc == now.ModifiedUtc &&
                     (after.Attributes & FileAttributes.ReparsePoint) == 0 && copyAfter is { IsDirectory: false, IsLink: false } &&
                     copyAfter.Size == copy.Size && copyAfter.ModifiedUtc == copy.ModifiedUtc && (copyAfter.Attributes & FileAttributes.ReparsePoint) == 0;
+                matching &= !boundSource || Fs.GetFileIdentity(src) == sourceIdentity;
                 requireEfs |= !decryptedCopyApproved && after is not null && IsEfsProtected(after);
                 protectionVerified = !requireEfs || copyAfter is not null && IsEfsProtected(copyAfter);
                 if (after is not null) now = after;
@@ -1675,6 +2503,18 @@ internal sealed class TransferExecutor(Job job, IFileSystemOperations fs, JobJou
             return Result.Failed;
         }
         int step = Journal.Intent("delete-source", src);
+        if (boundSource)
+        {
+            var removed = Fs.DeleteIdentifiedFile(src, sourceIdentity!, Job.Token);
+            bool deleted = removed is { Deleted: true };
+            Journal.Done(step, deleted ? StepOutcome.Committed : StepOutcome.CanceledBeforeChange);
+            if (!deleted) TransferIssue(IssueSeverity.Warning, src, target, "Copied, but the source was not deleted: " +
+                (removed?.Reason ?? "this file system cannot bind the deletion to the compared source.") + " Both copies exist.",
+                StepOutcome.PartiallyApplied, "Copy published; source deletion refused", "Original kept",
+                "Copy published", "Observed at the identity-bound deletion");
+            Job.ItemDone();
+            return deleted ? Result.Committed : Result.Failed;
+        }
         bool ok = TryIo(src, "delete the moved source", () =>
         {
             if (requireEfs && (Fs.TryGetInfo(target) is not { IsDirectory: false, IsLink: false } protectedCopy || !IsEfsProtected(protectedCopy)))
@@ -1799,9 +2639,7 @@ internal sealed class TransferExecutor(Job job, IFileSystemOperations fs, JobJou
                     Issue(IssueSeverity.Warning, bound.RetainedPath,
                         "The original destination remains at this recovery name.", StepOutcome.PartiallyApplied);
             }
-            else if (bound.RetainedPath is not null)
-                Issue(IssueSeverity.Warning, bound.RetainedPath,
-                    bound.Reason ?? "The replaced destination remains at this recovery name.", StepOutcome.PartiallyApplied);
+            else ReportRetained(bound, "The replaced destination remains at this recovery name.", target);
         });
         ok &= !refused;
         // Moved aside and unable to return to its name, the original is a partial change (review finding W9 of f134ba37).
@@ -1843,9 +2681,12 @@ internal sealed class TransferExecutor(Job job, IFileSystemOperations fs, JobJou
     /// a merge would write through): the question then offers only skipping and keeping both.</param>
     /// <param name="atQuestion">The destination's review where a question offering Replace was shown; null otherwise.</param>
     private DecisionAction ResolveConflict(string src, string dst, FileSystemItemInfo incoming, FileSystemItemInfo existing,
-        out QuestionReview? atQuestion, bool replaceable = true)
+        out QuestionReview? atQuestion, out ConflictRequest? offered, out SourcePathReview? conflictExisting,
+        bool replaceable = true)
     {
         atQuestion = null;
+        offered = null;
+        conflictExisting = null;
         bool efs = IsEfsProtected(existing);
         replaceable &= !efs;
         bool typeMismatch = incoming.IsDirectory != existing.IsDirectory;
@@ -1871,6 +2712,16 @@ internal sealed class TransferExecutor(Job job, IFileSystemOperations fs, JobJou
             CanReplace: !typeMismatch && !same && replaceable, SameItem: same, TypeMismatch: typeMismatch, IncomingIsNewer: newer,
             SuggestedIncomingName: Path.GetFileName(UniqueSibling(dst, incoming.IsDirectory)),
             SuggestedExistingName: same ? null : Path.GetFileName(UniqueSibling(dst, existing.IsDirectory)));
+        offered = request;
+        if (_destinationReview is not null && (OperatingSystem.IsLinux() || OperatingSystem.IsMacOS()))
+        {
+            try
+            {
+                var captured = SourcePathReview.Capture(dst, Fs, Job.Checkpoint);
+                if (captured?.Info == existing) conflictExisting = captured;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException) { }
+        }
         atQuestion = ReviewAtQuestion(request, dst);
         var d = Job.Ask(request);
         var action = d.Action == DecisionAction.ReplaceIfNewer ? newer ? DecisionAction.Replace : DecisionAction.Skip : d.Action;
@@ -1908,19 +2759,146 @@ internal sealed class TransferExecutor(Job job, IFileSystemOperations fs, JobJou
         return Path.Combine(dir, name);
     }
 
-    private bool RenameExisting(string path, bool isDirectory)
+    private string? ApprovedSibling(string path, bool isDirectory, ConflictRequest? offered, bool incoming)
     {
-        var newPath = UniqueSibling(path, isDirectory);
+        // A conflict question shows an exact Keep Both name. Never silently choose another after the answer.
+        string? name = incoming ? offered?.SuggestedIncomingName : offered?.SuggestedExistingName;
+        if (offered is not null && name is null)
+        {
+            Job.ItemFailed();
+            Issue(IssueSeverity.Warning, path, "The conflict has no reviewed Keep Both name. Review the transfer again.",
+                StepOutcome.CanceledBeforeChange);
+            return null;
+        }
+        string sibling = name is null ? UniqueSibling(path, isDirectory) : Path.Combine(Path.GetDirectoryName(path)!, name);
+        if (Fs.TryGetInfo(sibling) is null) return sibling;
+        Job.ItemFailed();
+        Issue(IssueSeverity.Warning, sibling,
+            "The suggested Keep Both name was taken after the conflict question. Review the transfer again.",
+            StepOutcome.CanceledBeforeChange);
+        return null;
+    }
+
+    private string? ReviewedDestinationParentIdentity(string parent)
+    {
+        if (_destinationReview is { CreatesDirectory: false } root &&
+            PathUtil.SafetyComparer.Equals(root.Directory, parent)) return root.Identity;
+        if (Job.Request.ExpectedDestinationChildren?.TryGetValue(parent, out var child) == true)
+            return child.Identity;
+        return _destinationChildren.TryGetValue(parent, out var created) ? created.ToString() : null;
+    }
+
+    private bool RenameExisting(string path, string newPath, FileSystemItemInfo found,
+        ConflictRequest? offered, SourcePathReview? conflictExisting)
+    {
         CheckAdministratorPaths(path, newPath);
-        int step = Journal.Intent("rename-existing", path, newPath);
-        bool ok = TryIo(path, "rename the existing item", () => Fs.Move(path, newPath, false));
-        Journal.Done(step, ok ? StepOutcome.Committed : StepOutcome.Failed);
+        bool reviewedUnix = _destinationReview is not null && (OperatingSystem.IsLinux() || OperatingSystem.IsMacOS());
+        SourcePathReview? approved = null;
+        string? parentIdentity = null;
+        if (reviewedUnix)
+        {
+            try
+            {
+                approved = offered is not null ? conflictExisting : SourcePathReview.Capture(path, Fs, Job.Checkpoint);
+                if (approved?.Info != found || approved.Identity is null || !approved.Matches(path, Fs, Job.Checkpoint))
+                    approved = null;
+                parentIdentity = ReviewedDestinationParentIdentity(Path.GetDirectoryName(path)!);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)
+            { approved = null; }
+            if (approved is null || parentIdentity is null || !DestinationStillReviewed())
+            {
+                Job.ItemFailed();
+                Issue(IssueSeverity.Warning, path,
+                    "Not renamed: the existing item or its reviewed parent changed while the conflict waited. Review again.",
+                    StepOutcome.CanceledBeforeChange);
+                return false;
+            }
+        }
+        int step = Journal.Intent("rename-existing", path, newPath, null, durable: true);
+        bool ok;
+        if (reviewedUnix)
+        {
+            BoundMove? moved;
+            try { moved = Fs.MoveIdentifiedReviewed(path, newPath, approved!.Identity!, parentIdentity!, parentIdentity!, Job.Token); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)
+            {
+                Journal.RequireRecovery();
+                Job.ItemFailed();
+                Issue(IssueSeverity.Error, path,
+                    "The reviewed existing-item rename could not be completed: " + ErrorText.Describe(ex),
+                    StepOutcome.Uncertain);
+                return false;
+            }
+            ok = moved is { Moved: true };
+            var outcome = ok ? StepOutcome.Committed : moved?.Uncertain == true
+                ? StepOutcome.Uncertain : StepOutcome.CanceledBeforeChange;
+            Journal.Done(step, outcome);
+            if (!ok)
+            {
+                if (moved?.Uncertain == true) Journal.RequireRecovery();
+                Job.ItemFailed();
+                Issue(IssueSeverity.Warning, path,
+                    "Not renamed: " + (moved?.Reason ?? "the native adapter cannot bind this existing item and parent."),
+                    outcome);
+                return false;
+            }
+            if (!DestinationStillReviewed())
+            {
+                Journal.RequireRecovery();
+                return false;
+            }
+        }
+        else
+        {
+            ok = TryIo(path, "rename the existing item", () => Fs.Move(path, newPath, false));
+            Journal.Done(step, ok ? StepOutcome.Committed : StepOutcome.Failed);
+        }
         if (ok)
         {
             Job.RecordUndoRemainder(newPath, "The existing destination was renamed to keep both items; this rename has no recorded inverse.");
             Issue(IssueSeverity.Info, path, $"The existing item was renamed to \"{Path.GetFileName(newPath)}\".", StepOutcome.Committed);
         }
         return ok;
+    }
+
+    private bool RenameReviewedWindowsExisting(string path, FileSystemItemInfo found, QuestionReview? atQuestion,
+        string retained)
+    {
+        // The target stays recoverable at a sibling name if publishing the incoming file later fails. Bind the first
+        // rename to the file the conflict showed, and record its destination before changing either directory entry.
+        var review = !found.IsDirectory && !found.IsLink && !IsEfsProtected(found)
+            ? ReviewForReplacement(path, found, atQuestion) : null;
+        var item = review?.FindItem(path);
+        if (item?.Version.Identity is not { } identity ||
+            _destinationReview is not { CreatesDirectory: false, Identity: { } parentIdentity })
+        {
+            Job.ItemSkipped();
+            Issue(IssueSeverity.Warning, path,
+                "Not moved: the existing file or destination folder cannot be bound to the reviewed conflict. Review the move again.",
+                StepOutcome.CanceledBeforeChange);
+            return false;
+        }
+        CheckAdministratorPaths(path, retained);
+        int step = Journal.Intent("rename-existing", path, retained, null, durable: true);
+        var content = new ReviewedMoveContent(item.Content?.Sha256,
+            item.Content?.Length ?? item.Version.Info.Size, item.Version.Info.ModifiedUtc);
+        var moved = Fs.MoveIdentifiedReviewed(path, retained, identity, parentIdentity, parentIdentity,
+            Job.Token, content);
+        Journal.Done(step, moved is { Moved: true } ? StepOutcome.Committed : StepOutcome.CanceledBeforeChange);
+        if (moved is not { Moved: true })
+        {
+            Job.ItemSkipped();
+            Issue(IssueSeverity.Warning, path,
+                "Not moved: " + (moved?.Reason ?? "the native file system cannot bind the existing item to its reviewed name."),
+                StepOutcome.CanceledBeforeChange);
+            return false;
+        }
+        Job.RecordUndoRemainder(retained,
+            "The existing destination was renamed to keep both items; this rename has no recorded inverse.");
+        Issue(IssueSeverity.Info, path, $"The existing item was renamed to \"{Path.GetFileName(retained)}\".",
+            StepOutcome.Committed);
+        return true;
     }
 
     private void PreserveOrigin(string src, string staged, string finalPath)
@@ -1949,7 +2927,7 @@ internal sealed class TransferExecutor(Job job, IFileSystemOperations fs, JobJou
             Issue(IssueSeverity.Warning, src, "Security metadata lost: the download origin (Mark of the Web) could not be written to the copy.", StepOutcome.Committed);
     }
 
-    private bool ContentEqual(string a, string b, long length)
+    private bool ContentEqual(string a, string b, long length, LinuxCopyArtifact? artifact = null)
     {
         if (length < 0) return false;
         Job.SetCurrent(a + " (verifying)");
@@ -1961,6 +2939,12 @@ internal sealed class TransferExecutor(Job job, IFileSystemOperations fs, JobJou
             Job.AddVerified(advanced);
             Job.AddDataProcessed(advanced);
             counted = done;
+        }
+        if (artifact is not null)
+        {
+            string sourceDigest = artifact.HashSource(Read, Job.Token);
+            counted = 0;
+            return sourceDigest == artifact.Hash(Read, Job.Token);
         }
         var ha = PortableFileOperations.HashFile(a, HashAlgorithmName.SHA256, Job.Token, Read, length);
         counted = 0;
@@ -1991,6 +2975,13 @@ internal sealed class TransferExecutor(Job job, IFileSystemOperations fs, JobJou
 
     private void TryDeleteStaged(string staged)
     {
+        if (_destinationReview is not null)
+        {
+            Journal.RequireRecovery();
+            Issue(IssueSeverity.Warning, staged, "A reviewed copy artifact may remain; inspect the journal before cleanup.",
+                StepOutcome.Uncertain);
+            return;
+        }
         try
         {
             if (File.Exists(staged)) Fs.DeleteFile(staged);
@@ -2005,6 +2996,7 @@ internal sealed class TransferExecutor(Job job, IFileSystemOperations fs, JobJou
 /// <summary>Permanent deletion (Shift+F8): never follows links; folders are removed only once empty.</summary>
 internal sealed class DeleteExecutor(Job job, IFileSystemOperations fs, JobJournal journal) : ExecutorBase(job, fs, journal)
 {
+    private const int JournalBatchSize = 256;
     private static readonly EnumerationOptions ChildOptions = new() { RecurseSubdirectories = false, IgnoreInaccessible = false, AttributesToSkip = 0 };
 
     public override void Execute()
@@ -2018,33 +3010,144 @@ internal sealed class DeleteExecutor(Job job, IFileSystemOperations fs, JobJourn
     internal void Run(IEnumerable<(int Index, string Path)> roots, int count)
     {
         Job.AddTotals(count, 0);
-        foreach (var (index, path) in roots)
+        // Compared and explicitly reviewed roots retain their per-object validation and intent sequence.
+        if (Job.Request.OnlyAsCompared || Job.Request.ExpectedSources is { Count: > 0 })
+        {
+            foreach (var (index, path) in roots) DeleteRoot(index, path);
+            return;
+        }
+
+        foreach (var batch in roots.Chunk(JournalBatchSize))
         {
             Job.Checkpoint();
-            var info = Fs.TryGetInfo(path);
-            if (info is null)
-            {
-                Job.ItemSkipped();
-                Issue(IssueSeverity.Info, path, "Already gone; nothing to delete.", StepOutcome.Skipped);
-                Job.RootCompleted(index);
-                continue;
-            }
-            if (index < Job.Request.Sources.Count && ChangedSinceCompared(Job.Request.Sources[index], info, path))
-            {
-                Job.ItemSkipped();
-                Job.RootFailed(index);
-                continue;
-            }
-            int step = Journal.Intent(info.IsDirectory && !info.IsLink ? "delete-tree" : "delete", path);
-            bool ok = Job.Request.OnlyAsCompared && info.IsDirectory && !info.IsLink
-                ? DeleteComparedTree(path, Job.Request.Sources[index])
-                : info.IsDirectory && !info.IsLink ? DeleteTree(path)
-                : Job.Request.OnlyAsCompared && index < Job.Request.Sources.Count
-                    ? DeleteComparedOne(path, info, Job.Request.Sources[index]) : DeleteOne(path, info);
-            Journal.Done(step, ok ? StepOutcome.Committed : StepOutcome.PartiallyApplied);
-            if (ok) Job.RootCompleted(index);
-            else Job.RootFailed(index);
+            // Write the whole batch before the first removal. Read each path again at its own dispatch: an earlier
+            // removal or another process may change a later path while this job is still running.
+            var steps = new int[batch.Length];
+            for (int i = 0; i < batch.Length; i++)
+                steps[i] = Journal.Intent("delete", batch[i].Path, null, null, durable: false);
+            Journal.Flush();
+            for (int i = 0; i < batch.Length; i++)
+                DeleteRoot(batch[i].Index, batch[i].Path, steps[i]);
         }
+    }
+
+    private void DeleteRoot(int index, string path, int? recordedStep = null)
+    {
+        Job.Checkpoint();
+        var info = Fs.TryGetInfo(path);
+        if (info is null)
+        {
+            if (recordedStep is int skipped) Journal.Done(skipped, StepOutcome.Skipped);
+            Job.ItemSkipped();
+            Issue(IssueSeverity.Info, path, "Already gone; nothing to delete.", StepOutcome.Skipped);
+            Job.RootCompleted(index);
+            return;
+        }
+        if (index < Job.Request.Sources.Count && ChangedSinceCompared(Job.Request.Sources[index], info, path))
+        {
+            Job.ItemSkipped();
+            Job.RootFailed(index);
+            return;
+        }
+        if (ReviewedRoot(index) is { } reviewed)
+        {
+            RunReviewed(index, path, info, reviewed);
+            return;
+        }
+        int step = recordedStep ?? Journal.Intent(info.IsDirectory && !info.IsLink ? "delete-tree" : "delete", path);
+        bool ok = Job.Request.OnlyAsCompared && info.IsDirectory && !info.IsLink
+            ? DeleteComparedTree(path, Job.Request.Sources[index])
+            : info.IsDirectory && !info.IsLink ? DeleteTree(path)
+            : Job.Request.OnlyAsCompared && index < Job.Request.Sources.Count
+                ? DeleteComparedOne(path, info, Job.Request.Sources[index]) : DeleteOne(path, info);
+        Journal.Done(step, ok ? StepOutcome.Committed : StepOutcome.PartiallyApplied);
+        if (ok) Job.RootCompleted(index);
+        else Job.RootFailed(index);
+    }
+
+    /// <summary>The root identity an explicit deletion review bound, when the request carries one.</summary>
+    private SourcePathReview? ReviewedRoot(int index) =>
+        index < Job.Request.Sources.Count && Job.Request.ExpectedSources is { } reviewed &&
+        reviewed.TryGetValue(Job.Request.Sources[index], out var review) ? review : null;
+
+    /// <summary>
+    /// An explicitly reviewed permanent deletion: the root must still be the reviewed object, and the adapter must bind
+    /// each removal to identity (a folder through held descriptors, without following links or entering another mount).
+    /// There is no pathname fallback: an adapter that cannot bind refuses before any change.
+    /// </summary>
+    private void RunReviewed(int index, string path, FileSystemItemInfo info, SourcePathReview reviewed)
+    {
+        if (reviewed.Identity is not { } identity || !reviewed.Matches(path, Fs, Job.Checkpoint))
+        {
+            Job.ItemSkipped();
+            Job.RootFailed(index);
+            Issue(IssueSeverity.Warning, path, "Not deleted: it changed after you reviewed it, so it stays. Review it again to decide.",
+                StepOutcome.CanceledBeforeChange);
+            return;
+        }
+        bool folder = info.IsDirectory && !info.IsLink;
+        int step = Journal.Intent(folder ? "delete-tree" : "delete", path);
+        bool ok;
+        bool changed;
+        if (folder)
+        {
+            HashSet<string>? kept = null;
+            var bound = Fs.DeleteIdentifiedTree(path, identity, () => Job.Checkpoint(), DeleteReadOnly, Job.Token);
+            if (bound is null)
+            {
+                Job.ItemSkipped();
+                Issue(IssueSeverity.Warning, path, "Not deleted: this file system cannot bind the deletion to the reviewed folder. Nothing was changed.",
+                    StepOutcome.CanceledBeforeChange);
+                ok = false;
+                changed = false;
+            }
+            else
+            {
+                for (int i = 0; i < bound.Done; i++) Job.ItemDone();
+                for (int i = 0; i < bound.Failed; i++) Job.ItemFailed();
+                foreach (string problem in bound.Problems)
+                    Issue(IssueSeverity.Error, path, "The folder could not be fully deleted: " + problem,
+                        bound.Done == 0 ? StepOutcome.CanceledBeforeChange : StepOutcome.PartiallyApplied);
+                if (bound.Done > 0) Job.RecordUndoRemainder(path, "This folder was permanently deleted; its data was not retained for Undo.");
+                ok = bound is { Failed: 0, ReadOnlyKept: 0 };
+                changed = bound.Done > 0;
+            }
+
+            bool DeleteReadOnly(string child)
+            {
+                if (kept?.Contains(child) == true) return false;
+                if (ConfirmReadOnly(child)) return true;
+                (kept ??= new(StringComparer.Ordinal)).Add(child);
+                return false;
+            }
+        }
+        else if (info.IsReadOnly && !ConfirmReadOnly(path))
+        {
+            ok = false;
+            changed = false;
+        }
+        else
+        {
+            var bound = Fs.DeleteIdentifiedFile(path, identity, Job.Token);
+            ok = bound is { Deleted: true };
+            changed = ok;
+            if (ok)
+            {
+                Job.ItemDone();
+                Job.RecordUndoRemainder(path, "This item was permanently deleted; its data was not retained for Undo.");
+            }
+            else
+            {
+                Job.ItemSkipped();
+                Issue(IssueSeverity.Warning, path, "Not deleted: " + (bound is null
+                        ? "this file system cannot bind the deletion to the reviewed item."
+                        : bound.Reason ?? "it changed after you reviewed it.") + " It stays.",
+                    bound is null || bound.Changed ? StepOutcome.CanceledBeforeChange : StepOutcome.Failed);
+            }
+        }
+        Journal.Done(step, ok ? StepOutcome.Committed : changed ? StepOutcome.PartiallyApplied : StepOutcome.CanceledBeforeChange);
+        if (ok) Job.RootCompleted(index);
+        else Job.RootFailed(index);
     }
 
     private bool DeleteComparedOne(string path, FileSystemItemInfo info, ItemRef source)
@@ -2239,6 +3342,7 @@ internal sealed class RecycleExecutor(Job job, IFileSystemOperations fs, JobJour
         {
             Job.Checkpoint();
             var recyclable = new List<(int Index, string Path)>();
+            var identified = new List<(int Index, string Path, string Identity)>();
             for (int i = start; i < Math.Min(sources.Count, start + ChunkSize); i++)
             {
                 var p = sources[i].FileSystemPath!;
@@ -2258,7 +3362,9 @@ internal sealed class RecycleExecutor(Job job, IFileSystemOperations fs, JobJour
                     Job.RootFailed(i);
                     continue;
                 }
-                if (Job.Request.OnlyAsCompared)
+                // A compared removal can go to the bin only bound to the exact compared object: a request that carries its
+                // reviewed identity (the terminal's, from the comparison) takes the identified route below; others refuse.
+                if (Job.Request.OnlyAsCompared && Job.Request.ExpectedSources?.ContainsKey(sources[i]) != true)
                 {
                     Job.AddTotals(1, 0);
                     Job.ItemSkipped();
@@ -2270,16 +3376,31 @@ internal sealed class RecycleExecutor(Job job, IFileSystemOperations fs, JobJour
                         StepOutcome.CanceledBeforeChange);
                     continue;
                 }
+                var review = Job.Request.ExpectedSources?.GetValueOrDefault(sources[i]);
+                if (review is not null && (review.Identity is null || !review.Matches(p, Fs, Job.Checkpoint)))
+                {
+                    Job.AddTotals(1, 0);
+                    Job.ItemSkipped();
+                    Job.RootFailed(i);
+                    Issue(IssueSeverity.Warning, p, "Not moved: it changed after you reviewed it, so it stays. Review it again to decide.",
+                        StepOutcome.CanceledBeforeChange);
+                    continue;
+                }
                 var c = Fs.ClassifyRecycle(p, info.IsDirectory ? -1 : info.Size);
-                if (c == RecycleClassification.Recyclable || c == RecycleClassification.Unknown) recyclable.Add((i, p));
+                if (c == RecycleClassification.Recyclable || c == RecycleClassification.Unknown)
+                {
+                    if (review is not null) identified.Add((i, p, review.Identity!));
+                    else recyclable.Add((i, p));
+                }
                 else
                 {
                     unrecyclable.Add((i, c));
                     unrecyclableTotal++;
                 }
             }
-            Job.AddTotals(recyclable.Count, 0);
+            Job.AddTotals(recyclable.Count + identified.Count, 0);
             if (recyclable.Count > 0) RecycleChunk(recyclable);
+            if (identified.Count > 0) RecycleIdentifiedChunk(identified);
         }
         if (unrecyclable.Count > 0)
         {
@@ -2300,9 +3421,69 @@ internal sealed class RecycleExecutor(Job job, IFileSystemOperations fs, JobJour
         }
     }
 
+    /// <summary>
+    /// Explicitly reviewed roots move only while their names still bind the reviewed objects. An adapter that cannot
+    /// bind the move refuses every root before any change; nothing falls back to a pathname move.
+    /// </summary>
+    private void RecycleIdentifiedChunk(List<(int Index, string Path, string Identity)> items)
+    {
+        var steps = items.Select(item => Journal.Intent("recycle", item.Path)).ToArray();
+        var results = Fs.RecycleIdentified(items.Select(item => (item.Path, item.Identity)).ToList(),
+            started => Job.SetCurrent(started), Job.Token);
+        if (results is null || results.Count != items.Count)
+        {
+            for (int i = 0; i < items.Count; i++)
+            {
+                Job.ItemSkipped();
+                Job.RootFailed(items[i].Index);
+                Journal.Done(steps[i], StepOutcome.CanceledBeforeChange);
+                Issue(IssueSeverity.Warning, items[i].Path,
+                    $"Not moved to {RecycleText.Destination}: this file system cannot bind the move to the reviewed item. Nothing was changed.",
+                    StepOutcome.CanceledBeforeChange);
+            }
+            return;
+        }
+        for (int i = 0; i < items.Count; i++)
+        {
+            var (index, path, _) = items[i];
+            var r = results[i];
+            switch (r.Outcome)
+            {
+                case RecycleOutcome.Recycled:
+                    Job.ItemDone();
+                    Job.RootCompleted(index);
+                    Journal.Done(steps[i], StepOutcome.Committed);
+                    if (r.RecycledId is not null) Job.AddUndo(new UndoStep(UndoKind.RestoreRecycled, r.RecycledId, path, 0, 0, r.RecycledId));
+                    else Job.RecordUndoRemainder(path, $"The item was moved to {RecycleText.Destination}, but its place there is unknown. Review it in {RecycleText.Destination}.");
+                    break;
+                case RecycleOutcome.PermanentlyDeleted:
+                    Job.ItemDone();
+                    Job.RootCompleted(index);
+                    Journal.Done(steps[i], StepOutcome.Committed);
+                    Job.RecordUndoRemainder(path, "The platform permanently deleted this item instead of recycling it; its data was not retained for Undo.");
+                    Issue(IssueSeverity.Warning, path, "Windows deleted this item permanently instead of moving it to the Recycle Bin.", StepOutcome.Committed);
+                    break;
+                case RecycleOutcome.Aborted or RecycleOutcome.NotAttempted:
+                    Job.ItemSkipped();
+                    Job.RootFailed(index);
+                    Journal.Done(steps[i], StepOutcome.CanceledBeforeChange);
+                    if (r.Outcome == RecycleOutcome.Aborted)
+                        Issue(IssueSeverity.Warning, path, $"Not moved to {RecycleText.Destination}: " + r.Error, StepOutcome.CanceledBeforeChange);
+                    break;
+                default:
+                    Job.ItemFailed();
+                    Job.RootFailed(index);
+                    Journal.Done(steps[i], StepOutcome.Failed);
+                    Issue(IssueSeverity.Error, path, $"Could not move to {RecycleText.Destination}: " + r.Error, StepOutcome.Failed);
+                    break;
+            }
+        }
+    }
+
     private void RecycleChunk(List<(int Index, string Path)> recyclable)
     {
-        foreach (var (_, p) in recyclable) Journal.Intent("recycle", p);
+        foreach (var (_, p) in recyclable) Journal.Intent("recycle", p, null, null, durable: false);
+        Journal.Flush();
         var results = Fs.Recycle(recyclable.Select(r => r.Path).ToList(), started => Job.SetCurrent(started), Job.Token);
         var byPath = new Dictionary<string, int>(recyclable.Count, PathUtil.SafetyComparer);
         foreach (var (index, path) in recyclable) byPath.TryAdd(path, index);
@@ -2359,6 +3540,27 @@ internal sealed class CreateExecutor(Job job, IFileSystemOperations fs, JobJourn
             return;
         }
         int step = Journal.Intent(Job.Kind == JobKind.CreateDirectory ? "mkdir" : "mkfile", full);
+        if ((Job.Kind is JobKind.CreateDirectory or JobKind.CreateFile) &&
+            Job.Request.ExpectedDestinationPath is { } reviewedParent)
+        {
+            bool created = false;
+            try
+            {
+                Fs.CreateReviewedLeaf(reviewedParent, parent, name, Job.Kind == JobKind.CreateDirectory, Job.Checkpoint, Journal);
+                created = true;
+                // This path holds a creation receipt, but pathname-based inverse deletion is not yet a qualified
+                // external-writer-safe undo. Preserve the journal and withhold automatic removal.
+                Journal.Done(step, StepOutcome.Committed);
+                Job.ItemDone();
+            }
+            catch
+            {
+                if (created) Journal.RequireRecovery();
+                Job.ItemFailed();
+                throw;
+            }
+            return;
+        }
         bool ok;
         if (Job.Kind == JobKind.CreateDirectory)
         {

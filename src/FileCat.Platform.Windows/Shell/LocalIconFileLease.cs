@@ -53,7 +53,7 @@ public sealed class LocalIconFileLease : IDisposable
     public static LeaseLinks ForTransfers => WindowsTokenAuthority.IsHighIntegrity ? LeaseLinks.Refuse : LeaseLinks.Follow;
 
     private LocalIconFileLease(string path, bool directory, LeaseLinks links, bool removable = false, string? chosen = null,
-        bool readControl = false, bool plainDirectory = false)
+        bool readControl = false, bool plainDirectory = false, bool addChildren = false)
     {
         string full = Path.GetFullPath(path);
         int followable = PortableFileOperations.FollowableComponents(full, chosen, file: !directory);
@@ -70,6 +70,7 @@ public sealed class LocalIconFileLease : IDisposable
         {
             uint rootAccess = Traverse | ReadAttributes | Synchronize;
             if (plainDirectory && parts.Length == 0) rootAccess |= ListDirectory;
+            if (addChildren && parts.Length == 0) rootAccess |= WriteData | AddSubdirectory;
             var parent = OpenOrThrow(null, @"\??\" + root, rootAccess,
                 ShareRead | ShareWrite, Open, DirectoryFile | OpenReparsePoint, "Open icon drive");
             _handles.Add(parent);
@@ -82,6 +83,7 @@ public sealed class LocalIconFileLease : IDisposable
                 uint access = (file ? GenericRead : Traverse | ReadAttributes) | Synchronize;
                 if (leaf && readControl) access |= 0x20000 /* READ_CONTROL */;
                 if (leaf && plainDirectory) access |= ListDirectory;
+                if (leaf && addChildren) access |= WriteData | AddSubdirectory;
                 // Denying delete sharing keeps each name bound. Writers stay allowed: a live log, a database or a download
                 // another program is writing is still added to an archive, as before the hold (finding F-M6 of f134ba37).
                 uint share = ShareRead | ShareWrite;
@@ -185,6 +187,15 @@ public sealed class LocalIconFileLease : IDisposable
         {
             return null;
         }
+    }
+
+    /// <summary>Holds a reviewed rename destination with the right to add a file or directory child.</summary>
+    internal static LocalIconFileLease? TryOpenDirectoryForMove(string path)
+    {
+        if (!OperatingSystem.IsWindows()) return null;
+        try { return new LocalIconFileLease(path, directory: true, LeaseLinks.Refuse, removable: true, addChildren: true); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException
+            or System.ComponentModel.Win32Exception) { return null; }
     }
 
     // The final component must carry READ_CONTROL when reviewing an old edit folder's owner and DACL.

@@ -103,6 +103,43 @@ public sealed partial class MainViewModel
         catch (UnauthorizedAccessException) { return false; }
     }
 
+    private static bool SaveReviewedWorkspace(string path, WorkspaceState state, WorkspaceTarget? expected)
+    {
+        bool saved = false;
+        WorkspaceAutosaveSlot.WithShortWriterLock(path, verify =>
+        {
+            verify();
+            if (expected is null)
+            {
+                if (File.Exists(path) || Directory.Exists(path)) return;
+                JsonFileStore.SaveNew(path, state, StateJsonContext.Default.WorkspaceState);
+            }
+            else
+            {
+                if (!SameWorkspaceTarget(path, expected)) return;
+                JsonFileStore.Save(path, state, StateJsonContext.Default.WorkspaceState,
+                    () => { verify(); return SameWorkspaceTarget(path, expected); });
+            }
+            verify();
+            saved = true;
+        });
+        return saved;
+    }
+
+    private static bool DeleteReviewedWorkspace(string path, string expectedDigest)
+    {
+        bool deleted = false;
+        WorkspaceAutosaveSlot.WithShortWriterLock(path, verify =>
+        {
+            verify();
+            if (ReadWorkspaceTarget(path)?.Digest != expectedDigest) return;
+            File.Delete(path);
+            verify();
+            deleted = true;
+        });
+        return deleted;
+    }
+
     public IReadOnlyList<string> NamedWorkspaces()
     {
         try
@@ -154,15 +191,12 @@ public sealed partial class MainViewModel
                     if (!await Dialogs.ConfirmAsync("Replace saved workspace",
                         $"Replace \"{existingName}\"?\n{savedSize}\n{currentSize}\nThe previous version is kept as a backup.",
                         "Replace saved workspace", danger: true)) return;
-                    if (!await Task.Run(() => SameWorkspaceTarget(path, before)))
-                    {
-                        Notify("The saved workspace changed while you were reviewing it. Review it again before replacing.", true);
-                        continue;
-                    }
-                    await Task.Run(() => JsonFileStore.Save(path, state, StateJsonContext.Default.WorkspaceState,
-                        () => SameWorkspaceTarget(path, before)));
                 }
-                else await Task.Run(() => JsonFileStore.SaveNew(path, state, StateJsonContext.Default.WorkspaceState));
+                if (!await Task.Run(() => SaveReviewedWorkspace(path, state, before)))
+                {
+                    Notify("The saved workspace changed while you were reviewing it. Review it again before replacing.", true);
+                    continue;
+                }
                 Notify($"Workspace \"{state.Name}\" saved.");
                 return;
             }
@@ -183,15 +217,35 @@ public sealed partial class MainViewModel
         }
         if (name is null)
         {
+            // Ctrl+Del is a review decision made in the chooser. Capture each displayed file before opening it,
+            // then serialize deletion with the same cooperating writer lock as Save As.
+            var displayedDigests = await Task.Run(() => names.Select(candidate =>
+            {
+                try { return ReadWorkspaceTarget(WorkspacePath(candidate))?.Digest; }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; }
+            }).ToArray());
             var r = await Dialogs.ChooseAsync(new ChoiceOptions("Open workspace", names.Select(n => new ChoiceItem(n)).ToList())
             {
                 Hint = "Enter replaces the current panels and tabs · Ctrl+Del deletes a saved workspace",
                 AllowDelete = true,
             });
-            foreach (var d in r.Deleted)
+            foreach (var d in r.Deleted.Distinct().Where(index => index >= 0 && index < names.Count))
             {
-                try { File.Delete(WorkspacePath(names[d])); }
-                catch (IOException) { }
+                string candidate = names[d];
+                if (displayedDigests[d] is not { } expected)
+                {
+                    Notify($"Workspace \"{candidate}\" could not be reviewed for deletion. It was kept.", true);
+                    continue;
+                }
+                try
+                {
+                    if (!await Task.Run(() => DeleteReviewedWorkspace(WorkspacePath(candidate), expected)))
+                        Notify($"Workspace \"{candidate}\" changed while the chooser was open. It was kept.", true);
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    Notify($"Workspace \"{candidate}\" could not be deleted: {ex.Message}", true);
+                }
             }
             if (r.Index < 0) return;
             name = names[r.Index];

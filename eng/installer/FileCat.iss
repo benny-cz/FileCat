@@ -16,7 +16,8 @@
   #define PayloadDir "..\..\artifacts\publish\win-" + Arch
 #endif
 #define Windows11Build 22000
-#define Server2016Build 14393
+; Windows 10 version 1607 and Windows Server 2016.
+#define Windows10v1607Build 14393
 
 [Setup]
 AppId={{6F3C2B5E-9A41-4E57-8C5E-1F2A3B4C5D6E}
@@ -24,13 +25,15 @@ AppName=FileCat
 AppVersion={#AppVersion}
 VersionInfoVersion={#AppVersion}
 AppPublisher=Marek Střihavka
-AppPublisherURL=https://github.com/benny-cz/FileCat
-AppSupportURL=https://github.com/benny-cz/FileCat/issues
+AppPublisherURL=https://www.filecat.eu/
+AppSupportURL=https://www.filecat.eu/
 DefaultDirName={autopf}\FileCat
 DefaultGroupName=FileCat
 DisableProgramGroupPage=yes
 PrivilegesRequired=admin
-; The x64 package also installs on ARM64 Windows 11 (which runs it emulated); the ARM64 package only there, natively.
+; The x64 package installs on Windows 10 version 1607 or later (D-58), Windows Server 2016 or later and Windows 11, and on
+; ARM64 Windows 11, which runs it emulated (Windows 10 on ARM cannot run x64 programs, and x64compatible refuses it).
+; The ARM64 package installs only on Windows 11, natively.
 #if Arch == "arm64"
 ArchitecturesAllowed=arm64
 ArchitecturesInstallIn64BitMode=arm64
@@ -38,8 +41,7 @@ MinVersion=10.0.{#Windows11Build}
 #else
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
-; Let Server 2016 reach the edition check below. Windows 10 shares this build number.
-MinVersion=10.0.{#Server2016Build}
+MinVersion=10.0.{#Windows10v1607Build}
 #endif
 LicenseFile=..\..\LICENSE
 OutputDir=..\..\artifacts
@@ -82,22 +84,15 @@ Filename: "{app}\FileCat.exe"; Description: "Start FileCat"; Flags: nowait posti
 ; I15). FileCat writes nothing into its installation folder; settings, history, and journals live in the user profile
 ; and are intentionally kept.
 
-[Code]
-#if Arch == "x64"
-function InitializeSetup: Boolean;
-var
-  Version: TWindowsVersion;
-begin
-  GetWindowsVersionEx(Version);
-  Result := (GetWindowsVersion >= $0A000000 + {#Windows11Build}) or
-    ((Version.Build = {#Server2016Build}) and
-     ((Version.ProductType = VER_NT_SERVER) or (Version.ProductType = VER_NT_DOMAIN_CONTROLLER)));
-  if not Result then
-    SuppressibleMsgBox('FileCat Setup requires Windows 11 or Windows Server 2016 (x64).',
-      mbCriticalError, MB_OK, IDOK);
-end;
+[Messages]
+; Shown when Windows is older than MinVersion.
+#if Arch == "arm64"
+WinVersionTooLowError=FileCat Setup for ARM64 requires Windows 11.
+#else
+WinVersionTooLowError=FileCat Setup requires Windows 10 version 1607 or later, or Windows Server 2016 or later.
 #endif
 
+[Code]
 // I680: with FileCat open, the uninstaller removed the uninstall entry, yet FileCat kept running and every file it had
 // loaded stayed in the folder. Before removing files, the uninstaller therefore closes the FileCat processes that run
 // from this installation's folder: first as their windows' close button would (FileCat saves its workspace, or asks

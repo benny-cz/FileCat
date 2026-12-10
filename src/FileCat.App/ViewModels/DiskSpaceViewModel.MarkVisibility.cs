@@ -10,6 +10,7 @@ public sealed partial class DiskSpaceViewModel
     private AnalysisTree? _countTree;
     private ImmutableHashSet<ulong>? _countMarks;
     private string? _countScope;
+    private ImmutableArray<AnalysisTreeItem> _countRows = [];
     private bool _countRunning, _countAgain;
     private int _countGeneration;
     public AnalysisSelectionVisibility? MarkVisibility { get; private set; }
@@ -28,8 +29,8 @@ public sealed partial class DiskSpaceViewModel
     public void ScheduleMarkVisibility(bool retry = false)
     {
         if (_disposed) return;
-        if (!retry && ReferenceEquals(_countTree, Tree) && ReferenceEquals(_countMarks, Selection.Marks) && _countScope == Selection.Scope) return;
-        _countTree = Tree; _countMarks = Selection.Marks; _countScope = Selection.Scope; _countGeneration++;
+        if (!retry && ReferenceEquals(_countTree, Tree) && ReferenceEquals(_countMarks, Selection.Marks) && _countScope == Selection.Scope && _countRows.Equals(Rows)) return;
+        _countTree = Tree; _countMarks = Selection.Marks; _countScope = Selection.Scope; _countRows = Rows; _countGeneration++;
         MarkVisibility = null; ListedMarks = 0; MarkVisibilityError = null; _markCountCancel?.Cancel();
         if (_actualWork.HasUnconfirmedClose) { _countAgain = false; MarkVisibilityError = "Captured storage cleanup is unconfirmed."; return; }
         _countAgain = Tree is not null && Selection.Marks.Count != 0;
@@ -42,7 +43,7 @@ public sealed partial class DiskSpaceViewModel
         {
             while (_countAgain && !_disposed)
             {
-                _countAgain = false; var tree = _countTree!; var marks = _countMarks!; string scope = _countScope!; int generation = _countGeneration;
+                _countAgain = false; var tree = _countTree!; var marks = _countMarks!; string scope = _countScope!; var rows = _countRows; int generation = _countGeneration;
                 using var owner = _lease?.Retain();
                 using var cancel = CancellationTokenSource.CreateLinkedTokenSource(_selectionLifetime.Token); _markCountCancel = cancel;
                 try
@@ -50,7 +51,8 @@ public sealed partial class DiskSpaceViewModel
                     var result = await Task.Run(() =>
                     {
                         var counts = tree.ClassifyMarks(marks, scope, cancel.Token);
-                        int listed = tree.ChildrenOf(scope).Where(item => item.NodeId is { } id && marks.Contains(id)).Select(item => item.NodeId).Distinct().Count();
+                        // I-03: the table lists the rows of its open folders too.
+                        int listed = rows.Where(item => item.NodeId is { } id && marks.Contains(id)).Select(item => item.NodeId).Distinct().Count();
                         return (counts, listed);
                     }, cancel.Token);
                     cancel.Token.ThrowIfCancellationRequested(); if (_disposed || generation != _countGeneration) continue;

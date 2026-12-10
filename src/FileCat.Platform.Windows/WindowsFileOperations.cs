@@ -11,6 +11,7 @@ namespace FileCat.Platform.Windows;
 /// </summary>
 public partial class WindowsFileOperations : PortableFileOperations
 {
+    public override bool SupportsReviewedDirectoryCopy => true;
     private const string ZoneStream = ":Zone.Identifier";
     private const int MaxOriginMarkBytes = 64 * 1024;
 

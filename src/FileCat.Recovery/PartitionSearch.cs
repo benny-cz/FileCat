@@ -201,7 +201,11 @@ public static class PartitionSearch
     }
 
     /// <summary>"1 MiB" at a megabyte, else "sector 63": how partition tools say where partitions start.</summary>
-    internal static string Place(long offset) => offset % MiB == 0 ? $"{offset / MiB:N0} MiB" : $"sector {offset / Sector:N0}";
+    internal static string Place(long offset) => Place(offset, System.Globalization.CultureInfo.CurrentCulture);
+
+    /// <summary>The same place with numbers in <paramref name="numbers"/>' style.</summary>
+    internal static string Place(long offset, IFormatProvider numbers) => offset % MiB == 0
+        ? string.Create(numbers, $"{offset / MiB:N0} MiB") : string.Create(numbers, $"sector {offset / Sector:N0}");
 
     private static bool IsFat32(byte[] boot) => BinaryPrimitives.ReadUInt16LittleEndian(boot.AsSpan(22)) == 0;
 

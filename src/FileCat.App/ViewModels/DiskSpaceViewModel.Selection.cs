@@ -9,7 +9,7 @@ public sealed partial class DiskSpaceViewModel
     private Guid _tableAnchorSession;
     private long _tableAnchorEpoch;
     private string? _tableAnchorScope;
-    private AnalysisOrderedRows? _rangeOrderOwner;
+    private TableTree? _rangeOrderOwner;
     private ImmutableHashSet<ulong>? _rangeBaseline, _rangePublishedMarks;
 
     public void SetTableAnchor(string key)
@@ -19,7 +19,7 @@ public sealed partial class DiskSpaceViewModel
         _rangeOrderOwner = null; _rangeBaseline = _rangePublishedMarks = null;
     }
 
-    private void RebindTableRangeOrder(AnalysisTree tree, AnalysisOrderedRows next)
+    private void RebindTableRangeOrder(AnalysisTree tree, TableTree next)
     {
         if (_rangeOrderOwner is null || !ReferenceEquals(_rangeOrderOwner, _orderedRows) || Tree is not { } before ||
             before.Snapshot.Identity.SessionId != tree.Snapshot.Identity.SessionId || before.Snapshot.Identity.Epoch != tree.Snapshot.Identity.Epoch) return;

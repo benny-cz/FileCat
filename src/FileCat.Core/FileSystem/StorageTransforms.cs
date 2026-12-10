@@ -76,6 +76,23 @@ public interface IStorageObjectLease : IDisposable
     StorageObservation PrepareMutation(StorageAction action, CancellationToken ct);
     /// <summary>After durable intent and atomic job admission; no cancellation throw may bypass its postcondition.</summary>
     StorageMutationResult ApplyAdmitted(StorageAction action);
+    /// <summary>
+    /// The file bytes <paramref name="action"/> rewrites in this object, by the facts observed when it was admitted: its
+    /// data length when the action would change it, else 0 (a folder, an item already in that state, or one the action
+    /// leaves alone). Only the job's time estimate uses it, against <see cref="IStorageTransforms.StartScopeCount"/>.
+    /// </summary>
+    long RewrittenBytes(StorageAction action) => 0;
+}
+
+/// <summary>Where an adapter's advisory scope count goes: a time estimate's denominator, never an outcome.</summary>
+public interface IStorageScopeCountSink
+{
+    /// <summary>More of the scope was found: items, and the file bytes the action rewrites in them.</summary>
+    void Add(long items, long rewrittenBytes);
+    /// <summary>The count ended: <paramref name="complete"/> when every root was counted, false when it was abandoned.</summary>
+    void End(bool complete);
+    /// <summary>Called between listings: blocks while the job is paused, so a paused job leaves the drive alone.</summary>
+    void WaitWhilePaused(CancellationToken ct);
 }
 
 public interface IStorageTransforms
@@ -88,6 +105,14 @@ public interface IStorageTransforms
     StorageObservation InspectPinnedRoot(IStorageReviewLease root, StorageAction? action, CancellationToken ct) =>
         throw new NotSupportedException("Pinned-root reinspection is unavailable on this adapter.");
     IStorageTraversal OpenReviewedRoot(IStorageReviewLease root, StorageAction action, CancellationToken ct);
+    /// <summary>
+    /// Starts an advisory count of an approved scope beside the job's held walk: its items, and the file bytes the action
+    /// rewrites in them, as <see cref="IStorageObjectLease.RewrittenBytes"/> measures them. It reads directory listings
+    /// only, follows no reparse point and decides nothing; the held walk decides every outcome. Disposing the returned
+    /// owner stops the count and waits briefly for it. Null when this adapter does not count: the job then claims no time.
+    /// </summary>
+    IDisposable? StartScopeCount(IReadOnlyList<IStorageReviewLease> roots, StorageAction action, StorageScope scope,
+        IStorageScopeCountSink sink) => null;
 }
 
 /// <summary>No storage adapter: every action is unavailable, with the composition's specific reason when it gives one.</summary>

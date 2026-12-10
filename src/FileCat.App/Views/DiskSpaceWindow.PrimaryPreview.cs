@@ -27,12 +27,8 @@ public sealed partial class DiskSpaceWindow
 
     private static void UpdatePreviewButton(Button button, string? refusal)
     {
-        button.IsEnabled = refusal is null;
-        string help = refusal ?? "Show a bound, read-only preview of the first 16 KiB of the selected file.";
-        if (Equals(button.Tag, help)) return;
-        button.Tag = help;
-        ToolTip.SetTip(button, help);
-        AutomationProperties.SetHelpText(button, help);
+        // M-16: as every command, it says why it is unavailable.
+        Offer(button, refusal, "Show a bound, read-only preview of the first 16 KiB of the selected file.");
     }
 
     private async Task ShowPrimaryPreviewAsync(AnalysisIndexedAcquisition runtime, SessionIdentity identity, ulong path, CancellationToken lifetime)

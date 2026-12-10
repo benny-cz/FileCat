@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../FileCat.Core/FileCat.Core.csproj" />
+    <!-- A permanent deletion's count can be held in a folder while the terminal draws its progress (L-67). -->
+    <InternalsVisibleTo Include="FileCat.Terminal.Tests" />
+  </ItemGroup>
+</Project>

@@ -6,6 +6,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using FileCat.Core.FileSystem;
+using FileCat.Core.State;
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.App;
@@ -54,7 +55,7 @@ public static partial class SingleInstance
         var inspectedImages = new Dictionary<string, bool?>(StringComparer.OrdinalIgnoreCase);
         try
         {
-            var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "FileCat", "dotnet" };
+            var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "FileCat", "filecat-tui", "dotnet" };
             if (System.Reflection.Assembly.GetEntryAssembly() == typeof(SingleInstance).Assembly)
             {
                 using var current = Process.GetCurrentProcess();
@@ -178,9 +179,7 @@ public static partial class SingleInstance
         return IsFileCatAppHost(input);
     }
 
-    // Electron and native tooling apphosts commonly exceed 64 MiB. Keep a finite
-    // limit, but inspect mainstream executable sizes before declaring identity unknown.
-    internal const int RecoveryProcessImageReadLimit = 512 * 1024 * 1024;
+    internal const int RecoveryProcessImageReadLimit = FileCatProcessImage.ReadLimit;
 
     /// <summary>Linux: the state letter of a stat line (proc(5) field 3); null when the line cannot be read.</summary>
     internal static char? StateFromStat(string stat)
@@ -226,33 +225,7 @@ public static partial class SingleInstance
             System.Globalization.CultureInfo.InvariantCulture, out uint flags) ? (flags & 0x00200000) != 0 : null;
     }
 
-    internal static bool? IsFileCatAppHost(Stream input)
-    {
-        // Published apphosts bind this NUL-terminated relative assembly path even when the executable is renamed.
-        // Bound reads of other executables; an incomplete inspection remains unknown, never an absent process.
-        ReadOnlySpan<byte> binding = "FileCat.dll\0"u8;
-        const int limit = RecoveryProcessImageReadLimit;
-        if (input.CanSeek && input.Length > limit) return null;
-        byte[] buffer = new byte[8192 + binding.Length];
-        int carry = 0, total = 0;
-        while (total < limit)
-        {
-            int count = input.Read(buffer, carry, Math.Min(8192, limit - total));
-            if (count == 0) return false;
-            total += count;
-            var data = buffer.AsSpan(0, carry + count);
-            int start = 0, offset;
-            while ((offset = data[start..].IndexOf(binding)) >= 0)
-            {
-                offset += start;
-                if (offset == 0 && total == count || offset > 0 && data[offset - 1] is 0 or (byte)'/' or (byte)'\\') return true;
-                start = offset + 1;
-            }
-            carry = Math.Min(binding.Length, data.Length);
-            data[^carry..].CopyTo(buffer);
-        }
-        return input.ReadByte() < 0 ? false : null;
-    }
+    internal static bool? IsFileCatAppHost(Stream input) => FileCatProcessImage.IsFileCatAppHost(input);
 
     private static string BaseName(string? profile, string? dataRoot)
     {

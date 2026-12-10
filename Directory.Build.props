@@ -19,4 +19,8 @@
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
   </PropertyGroup>
+  <!-- Release-test-only barriers and trace checkpoints (dotnet publish -p:FileCatTestHooks=true); never a release. -->
+  <PropertyGroup Condition="'$(FileCatTestHooks)' == 'true'">
+    <DefineConstants>$(DefineConstants);FILECAT_TEST_HOOKS</DefineConstants>
+  </PropertyGroup>
 </Project>

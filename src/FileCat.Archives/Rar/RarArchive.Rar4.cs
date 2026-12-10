@@ -3,6 +3,7 @@
 
 using System.Buffers.Binary;
 using System.Text;
+using FileCat.Core.Archives;
 using FileCat.Core.Jobs;
 
 namespace FileCat.Archives.Rar;
@@ -228,15 +229,19 @@ internal sealed partial class RarArchive
         return modified;
     }
 
-    /// <summary>A RAR 1.5–4.x name: plain bytes (taken as UTF-8), or, with the Unicode flag, a byte name plus RAR's compact UTF-16 encoding.</summary>
+    /// <summary>
+    /// A RAR 1.5–4.x name: plain bytes, or, with the Unicode flag, a byte name plus RAR's compact UTF-16 encoding. WinRAR
+    /// writes plain bytes in the OEM code page (UTF-8 on Unix, and with the Unicode flag but no second part), so they are
+    /// read by <see cref="ArchiveLegacyNames"/>: UTF-8 where they are valid UTF-8, the OEM code page otherwise.
+    /// </summary>
     internal static string DecodeRar4Name(ReadOnlySpan<byte> bytes, bool unicode)
     {
         if (bytes.Length > RarLimits.MaxNameBytes) throw RarData.Corrupt("name too long");
         int nul = bytes.IndexOf((byte)0);
-        if (!unicode || nul < 0) return Encoding.UTF8.GetString(nul >= 0 ? bytes[..nul] : bytes);
+        if (!unicode || nul < 0) return ArchiveLegacyNames.Decode(nul >= 0 ? bytes[..nul] : bytes);
         var plain = bytes[..nul];
         var encoded = bytes[(nul + 1)..];
-        if (encoded.Length < 2) return Encoding.UTF8.GetString(plain);
+        if (encoded.Length < 2) return ArchiveLegacyNames.Decode(plain);
         int position = 0;
         int high = encoded[position++] << 8;
         int flags = encoded[position++];

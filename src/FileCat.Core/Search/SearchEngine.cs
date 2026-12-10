@@ -61,6 +61,9 @@ public sealed class SearchQuery
     /// </summary>
     public IArchiveMembers? Archives { get; init; }
 
+    /// <summary>Search from this already opened archive folder instead of walking filesystem roots.</summary>
+    public Location? ArchiveRoot { get; init; }
+
     /// <summary>Revalidates archive members already in a result set, independently of discovering more archives.</summary>
     public IArchiveResultLookup? ResultArchives { get; init; }
 
@@ -89,6 +92,8 @@ public sealed class SearchQuery
         if (CarriesHiddenData is not null) parts.Add(HiddenData.HiddenSearch.Label);
         var what = parts.Count == 0 ? "all items" : string.Join(", ", parts);
         if (WithinResults is { } within) return $"{what} within {within.Count:N0} earlier results";
+        if (ArchiveRoot is { } archiveRoot)
+            return $"{what} in {archiveRoot}{(Recursive ? "" : " (top level only)")}";
         return $"{what} in {string.Join("; ", Roots)}{(Recursive ? "" : " (top level only)")}{(Archives is not null && !HasContent ? ", inside archives too" : "")}";
     }
 }
@@ -112,13 +117,17 @@ public sealed record SearchRetryFolder(string Root, string Folder, int Depth);
 /// <summary>A line of a search's log (plan §11): skipped scope, provider warnings, and their original locations.</summary>
 public sealed record SearchLogEntry(SearchLogKind Kind, string Path, string? Detail = null, Location? Parent = null, string? Name = null)
 {
-    public string Describe() => Kind switch
+    public string Describe() => Describe(static path => path, static detail => detail);
+
+    /// <summary>The line with its path and its detail shown as <paramref name="path"/> and <paramref name="detail"/> show
+    /// them: a terminal escapes a path's names and a message each its own way.</summary>
+    public string Describe(Func<string, string> path, Func<string, string> detail) => Kind switch
     {
-        SearchLogKind.Inaccessible => $"Not searched (inaccessible): {Path}" + (Detail is null ? string.Empty : $" · {Detail}"),
-        SearchLogKind.Ignored => $"Not searched (on the ignore list): {Path}",
-        SearchLogKind.Skipped => $"Not searched (skipped while searching): {Path}",
-        SearchLogKind.Warning => $"Search warning: {Path}" + (Detail is null ? string.Empty : $" · {Detail}"),
-        _ => $"No longer exists (not searched): {Path}",
+        SearchLogKind.Inaccessible => $"Not searched (inaccessible): {path(Path)}" + (Detail is null ? string.Empty : $" · {detail(Detail)}"),
+        SearchLogKind.Ignored => $"Not searched (on the ignore list): {path(Path)}",
+        SearchLogKind.Skipped => $"Not searched (skipped while searching): {path(Path)}",
+        SearchLogKind.Warning => $"Search warning: {path(Path)}" + (Detail is null ? string.Empty : $" · {detail(Detail)}"),
+        _ => $"No longer exists (not searched): {path(Path)}",
     };
 }
 
@@ -273,6 +282,10 @@ public sealed class SearchSession
             else if (_query.WithinResults is { } within)
             {
                 Narrow(within, ct);
+            }
+            else if (_query.ArchiveRoot is { } archiveRoot)
+            {
+                SearchOpenedArchive(archiveRoot, ct);
             }
             else
             {
@@ -512,6 +525,58 @@ public sealed class SearchSession
     /// <summary>The most members one archive gives the search; a bigger one is searched that far and logged.</summary>
     internal const int MaxArchiveMembers = 200_000;
 
+    private void SearchOpenedArchive(Location folder, CancellationToken ct)
+    {
+        if (_query.Archives is not { } archives || _query.HasContent)
+        {
+            AddLog(SearchLogKind.Inaccessible, folder.ToString(), "Archive member contents cannot be searched here.");
+            return;
+        }
+        CurrentFolder = folder.ToString();
+        Interlocked.Increment(ref FoldersVisited);
+        int listed = 0;
+        var warnings = new HashSet<string>(StringComparer.Ordinal);
+        var visited = new HashSet<Location> { folder };
+        bool uncertain = false;
+        try
+        {
+            foreach (var member in archives.List(folder, _query.Recursive, issue =>
+            {
+                if (!uncertain) { uncertain = true; Interlocked.Increment(ref _unexaminedScopes); }
+                if (warnings.Count < MaxLog && warnings.Add(issue))
+                    AddLog(SearchLogKind.Warning, folder.ToString(), issue, folder);
+            }, ct))
+            {
+                ct.ThrowIfCancellationRequested();
+                if (++listed > MaxArchiveMembers)
+                {
+                    AddLog(SearchLogKind.Inaccessible, folder.ToString(),
+                        $"only its first {MaxArchiveMembers:N0} members were searched");
+                    break;
+                }
+                CurrentFolder = member.Parent.ToString();
+                if (visited.Add(member.Parent)) Interlocked.Increment(ref FoldersVisited);
+                if (_query.Recursive && member.Kind == EntryKind.Directory && !member.Flags.HasFlag(EntryFlags.Link))
+                {
+                    string childPath = member.Parent.Path.Length == 0 ? member.Name : member.Parent.Path + "/" + member.Name;
+                    if (visited.Add(member.Parent.WithPath(childPath))) Interlocked.Increment(ref FoldersVisited);
+                }
+                if (!MemberMatches(member)) continue;
+                string rootPath = folder.Path.TrimEnd('/');
+                string parentPath = member.Parent.Path;
+                string relative = rootPath.Length == 0 ? parentPath : parentPath == rootPath ? "" :
+                    parentPath.StartsWith(rootPath + "/", StringComparison.Ordinal) ? parentPath[(rootPath.Length + 1)..] : "";
+                _results.Add(member, relative.Replace('/', Path.DirectorySeparatorChar));
+                long matches = Interlocked.Increment(ref Matches);
+                if (matches < 50 || matches % 200 == 0) _results.NotifyChanged();
+            }
+        }
+        catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or NotSupportedException)
+        {
+            AddLog(SearchLogKind.Inaccessible, folder.ToString(), "the archive could not be read: " + ex.Message);
+        }
+    }
+
     /// <summary>
     /// An archive's members matched by name and by what they report (size, modification time, being a folder). They
     /// have no other attributes or creation times, so criteria on those leave them out.
@@ -658,7 +723,10 @@ public sealed class SearchSession
         }
         if (!isDir && _query.HasContent)
         {
-            Interlocked.Increment(ref FilesExamined);
+            // A link's target is never read for its text: links are not followed (the third review read a linked file's
+            // contents and counted it as searched).
+            if (OperatingSystem.IsWindows() ? (attributes & FileAttributes.ReparsePoint) != 0 && ReparseLinks.IsLink(info.FullName)
+                : info.LinkTarget is not null) return false;
             if ((attributes & (FileAttributes.Offline | (FileAttributes)0x440000)) != 0) return false; // never recall cloud files for a search
             if (!ContainsContent(info.FullName, ct)) return false;
         }
@@ -689,7 +757,11 @@ public sealed class SearchSession
     {
         try
         {
-            using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 1, FileOptions.SequentialScan);
+            // A pipe, socket or device holds no file content to search, and opening one could wait or drive it.
+            using var fs = SearchContentFile.Open(path, 1);
+            if (fs is null) return false;
+            // Counted only when its content is read: a pipe, socket or device was not searched.
+            Interlocked.Increment(ref FilesExamined);
             return _query.Bytes is { Length: > 0 } pattern ? ContainsBytes(fs, pattern, ct) : ContainsText(fs, ct);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

@@ -102,7 +102,7 @@ public sealed partial class MainViewModel
         long invocation = ++pending.Revision;
         bool IsAlive() => !tab.Listing.IsDisposed && pending.Revision == invocation;
         FileClipboard.Snapshot snapshot;
-        try { snapshot = await _fileClipboard.ReadAsync(clipboard, Services.Paths.TempDirectory); }
+        try { snapshot = await _fileClipboard.ReadAsync(clipboard, Services.Paths.TempDirectory, Services.Jobs); }
         catch (Exception ex) when (ex is InvalidOperationException or IOException or UnauthorizedAccessException or NotSupportedException or System.Runtime.InteropServices.COMException)
         {
             if (IsAlive()) Notify(ex.Message, true);
@@ -233,6 +233,9 @@ public sealed partial class MainViewModel
 
     private void OnVirtualClipboardCopyFinished(Job job)
     {
-        if (_virtualClipboardCopies.Remove(job, out var staging)) staging.Complete();
+        if (!_virtualClipboardCopies.Remove(job, out var staging)) return;
+        staging.Complete();
+        if (staging.CleanupDeferred)
+            Notify("The private clipboard copy remains staged because another FileCat session owns cleanup. It will be retried by the next owned stale-temp sweep.", true);
     }
 }

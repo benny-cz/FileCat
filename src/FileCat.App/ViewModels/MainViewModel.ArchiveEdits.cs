@@ -5,6 +5,7 @@ using FileCat.Core.Jobs;
 using FileCat.Core.Listing;
 using FileCat.Core.Resources;
 using Microsoft.Win32.SafeHandles;
+using SessionCommit = FileCat.Edits.EditCommitCustody<FileCat.Core.Jobs.Job, FileCat.Core.Edit.EditCommitCopy, FileCat.Core.Archives.ArchiveJobPassword>.Pending;
 
 namespace FileCat.App.ViewModels;
 
@@ -105,7 +106,8 @@ public sealed partial class MainViewModel
             () => Services.EditSessions.FindArchive(command.Target.Path, command.Target.Profile.Format, command.Target.Native.Version.Identity, selected.RawPath),
             (_, ct) => Services.Jobs.ReadReviewedArchive(command.Target, held => Services.EditSessions.CreateArchive(
                 new NativeEditSource(this, command.Target, held, selected.RawPath, command.Password), item.Name, ct), ct),
-            $"Extracting \"{item.Name}\" for an explicit archive edit…");
+            $"Extracting \"{item.Name}\" for an explicit archive edit…",
+            command.SignedCabinet ? "This cabinet is digitally signed. Committing your edit will remove its signature; FileCat asks before it does." : null);
     }
 
     private async Task CommitNativeArchiveSessionAsync(EditSessionRecord session, TabViewModel? origin)
@@ -123,6 +125,7 @@ public sealed partial class MainViewModel
             ArchiveWriteFormat.Gzip => FileCat.Archives.ArchiveKind.Gzip,
             ArchiveWriteFormat.Bzip2 => FileCat.Archives.ArchiveKind.Bzip2,
             ArchiveWriteFormat.Zstd => FileCat.Archives.ArchiveKind.Zstd,
+            ArchiveWriteFormat.Cab => FileCat.Archives.ArchiveKind.Cab,
             _ => throw new NotSupportedException("This archive edit profile is unavailable."),
         });
         using var command = await PrepareNativeArchiveCommandAsync(location, requestedProfile: session.ArchiveProfile);
@@ -157,7 +160,11 @@ public sealed partial class MainViewModel
         if (rebase && !await Dialogs.ConfirmAsync("The archive changed",
             $"The complete current archive was checked. \"{Formatters.SafeName(session.MemberDisplay)}\" still has the same bytes and metadata. Apply this edit to the current archive?",
             "Apply edit to the current archive")) return;
-        CheckSessionAction(); var copy = await PrepareEditCommitAsync(session);
+        if (command.SignedCabinet && await ReadEditStateAsync(session, CheckSessionAction) == EditState.Modified &&
+            !await Dialogs.ConfirmAsync("Commit into a signed cabinet", SignedCabinetChangeHint, "Commit")) return;
+        CheckSessionAction();
+        using var owner = Services.Jobs.BeginDirectMutation();
+        var copy = await PrepareEditCommitAsync(session);
         ArchiveJobPassword? readback = null; Job? admitted = null;
         try
         {
@@ -168,14 +175,14 @@ public sealed partial class MainViewModel
             var job = Services.Jobs.SubmitArchive(plan, command.TakePassword(), description: $"Commit \"{session.DisplayName}\" into \"{session.DisplayTarget}\"",
                 register: value =>
                 {
-                    admitted = value; _sessionCommits[value] = new SessionCommit(session, copy, readback);
+                    admitted = value; _sessionCommits.Register(value, session, copy, readback);
                 });
             readback = null;
             if (origin is not null) Track(job, origin);
         }
         catch
         {
-            if (admitted is not null) _sessionCommits.Remove(admitted);
+            if (admitted is not null) _sessionCommits.AbandonRegistration(admitted);
             readback?.Dispose(); copy.Dispose(); throw;
         }
     }
@@ -200,6 +207,7 @@ public sealed partial class MainViewModel
             "Reading the actual published member before updating the saved edit baseline.", ct =>
         {
             CheckSessionAction();
+            using var owner = Services.Jobs.BeginDirectMutation();
             return Services.Jobs.ReadReviewedArchive(reviewed, held => Services.EditSessions.CommittedArchive(
                 commit.Session, new NativeEditSource(this, reviewed, held, commit.Session.MemberPath, commit.ReadbackPassword), commit.Copy, published, ct), ct);
         });

@@ -59,8 +59,10 @@ internal sealed unsafe partial class RestrictedProcess : IDisposable
     internal void RequestCancellation() => Interlocked.Exchange(ref _cancellation, null)?.Dispose();
 
     public static RestrictedProcess Start(string executable, string arguments, bool lowIntegrity, long memoryLimitBytes,
-        bool inheritParentEnvironment = true, nint appContainerSid = 0, long cpuTimeTicks = 0)
+        bool inheritParentEnvironment = true, nint appContainerSid = 0, long cpuTimeTicks = 0, bool requireLowIntegrity = false)
     {
+        if (requireLowIntegrity && !lowIntegrity)
+            throw new ArgumentException("A strictly low-integrity helper must request a low-integrity token.");
         if (appContainerSid != 0 && (!lowIntegrity || inheritParentEnvironment))
             throw new ArgumentException("An archive AppContainer requires a restricted token and a clean environment.");
         nint job = CreateJob(memoryLimitBytes, cpuTimeTicks);
@@ -90,6 +92,8 @@ internal sealed unsafe partial class RestrictedProcess : IDisposable
                 appContainerSid, childError, childCancel) : null;
             if (pi is null)
             {
+                if (requireLowIntegrity)
+                    throw new Win32Exception("The trust helper could not start at low integrity. No ordinary-token fallback was started.");
                 if (appContainerSid != 0)
                 {
                     int error = Marshal.GetLastPInvokeError();

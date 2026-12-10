@@ -132,7 +132,7 @@ public sealed partial class DiskSpaceWindow
                 if (_disposed || !Model.CanApplyIndexedDeferredSelection(review)) return;
                 await _window.AddPreparedIndexedSessionAsync(token => review.Dataset.RetainAsync(token), review.View.Metric, null, review.View,
                     cancellation, services, historyNotice: Model.HistoryNotice,
-                    runtimeHandoff: () => Model.DetachRecordedResultOwner(review.Request), reviewedMarks: review.Selection);
+                    runtimeHandoff: () => Model.DetachRecordedResultOwner(review.Request), reviewedMarks: review.Selection, tabRole: "selection");
             }
             catch (Exception failure) when (IndexedExpectedError(failure))
             {

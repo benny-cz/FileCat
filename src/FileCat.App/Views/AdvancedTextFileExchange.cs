@@ -7,6 +7,8 @@ using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using FileCat.App.Services;
 using FileCat.App.ViewModels;
+using FileCat.Core.FileSystem;
+using FileCat.Core.Jobs;
 
 namespace FileCat.App.Views;
 
@@ -16,7 +18,7 @@ internal static class AdvancedTextFileExchange
     internal const int MaxBytes = 8 << 20;
     private static readonly UTF8Encoding Utf8 = new(false, true);
 
-    internal static void AddTo(StackPanel panel, TextBox raw, string subject)
+    internal static void AddTo(StackPanel panel, TextBox raw, string subject, JobManager? jobs = null)
     {
         var import = new Button { Content = $"Import {subject} text…" };
         var export = new Button { Content = $"Export {subject} text…" };
@@ -77,12 +79,17 @@ internal static class AdvancedTextFileExchange
                 }
                 if (File.Exists(path))
                 {
+                    if (OperatingSystem.IsLinux())
+                    {
+                        Report("This Linux export preserves existing files. Choose a new filename.");
+                        return;
+                    }
                     if (owner.DataContext is not MainViewModel vm ||
                         !await vm.Dialogs.ConfirmAsync("Replace text export?",
                             $"Replace {Formatters.SafeName(path)} with the current {subject} text?", "Replace file")) return;
                     if (!ReferenceEquals(TopLevel.GetTopLevel(export), owner)) return;
                 }
-                await WriteUtf8AtomicAsync(path, text);
+                await WriteUtf8AtomicAsync(path, text, jobs: jobs);
                 if (ReferenceEquals(TopLevel.GetTopLevel(export), owner))
                     Report($"Exported {subject} text to {Formatters.SafeName(path)}.");
             }
@@ -117,10 +124,14 @@ internal static class AdvancedTextFileExchange
         return Utf8.GetString(bytes, offset, count - offset);
     }
 
-    internal static async Task WriteUtf8AtomicAsync(string path, string text, CancellationToken cancellation = default)
+    internal static async Task WriteUtf8AtomicAsync(string path, string text, CancellationToken cancellation = default,
+        JobManager? jobs = null)
     {
         byte[] bytes = Utf8.GetBytes(text);
         if (bytes.Length > MaxBytes) throw new InvalidDataException("The text exceeds the 8 MiB file-exchange limit.");
+        cancellation.ThrowIfCancellationRequested();
+        using var owner = jobs?.BeginDirectMutation();
+        owner?.Verify();
         string target = Path.GetFullPath(path);
         if (OperatingSystem.IsWindows())
         {
@@ -128,6 +139,14 @@ internal static class AdvancedTextFileExchange
             // must not silently replace a Windows EFS destination.
             await Task.Run(() => FileCat.Platform.Windows.WindowsMetadataReportOutput.Save(target, text, () => { },
                 cancellation, includeBom: false, atomicOutput: true), cancellation);
+            owner?.Verify();
+            return;
+        }
+        if (OperatingSystem.IsLinux())
+        {
+            await Task.Run(() => LinuxReviewedTextOutput.SaveNewBytes(target, bytes,
+                () => owner?.Verify(), () => { }, cancellation), cancellation);
+            owner?.Verify();
             return;
         }
         string temp = Path.Combine(Path.GetDirectoryName(target)!, $".{Path.GetFileName(target)}.{Guid.NewGuid():N}.tmp");
@@ -135,7 +154,9 @@ internal static class AdvancedTextFileExchange
         {
             await File.WriteAllBytesAsync(temp, bytes, cancellation);
             cancellation.ThrowIfCancellationRequested();
+            owner?.Verify();
             File.Move(temp, target, true);
+            owner?.Verify();
         }
         finally
         {

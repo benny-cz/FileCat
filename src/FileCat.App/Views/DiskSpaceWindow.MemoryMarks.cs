@@ -24,11 +24,14 @@ public sealed partial class DiskSpaceWindow
         {
             AutomationProperties.SetAutomationId(_basket, "Captured selection summary");
             AutomationProperties.SetLiveSetting(_basket, AutomationLiveSetting.Polite);
-            _basketHost.Children.Add(_markMatches); _basketHost.Children.Add(_clearMemoryMarks); _basketHost.Children.Add(_reviewMarks);
+            // L-23: the selection model, said once where its counts show.
+            ToolTip.SetTip(_basket, new RichTip("Focus, marks and the review basket", detail: SelectionModelHelp));
+            AutomationProperties.SetHelpText(_basket, SelectionModelHelp);
+            _basketHost.Children.Add(_clearMemoryMarks); _basketHost.Children.Add(_reviewMarks);
             _basketHost.Children.Add(_openPanelResults);
             _basketHost.Children.Add(_reviewDuplicates); _basketHost.Children.Add(_reviewMemoryBasket); _basketHost.Children.Add(_reviewMemoryBasketActions); _basketHost.Children.Add(_retryMarkCounts);
-            ToolTip.SetTip(_markMatches, new RichTip("Capture matching files", detail: "Marks regular-file matches in the displayed scope and revision. Focus does not narrow this scope. Context folders, hidden aliases and future observations are excluded. At most 100,000 distinct paths can be marked."));
-            ToolTip.SetTip(_reviewMarks, new RichTip("Review captured marks", detail: "Inspect marked entries across locations and filters. Unmarking an entry leaves the independent review basket unchanged."));
+            ToolTip.SetTip(_markMatches, new RichTip("Mark matching files in this scope", detail: "Marks regular-file matches in the displayed scope and revision. Focus does not narrow this scope. Context folders, hidden aliases and future observations are excluded. At most 100,000 distinct paths can be marked."));
+            ToolTip.SetTip(_reviewMarks, new RichTip("Review marked entries", detail: "Inspect marked entries across locations and filters. Unmarking an entry leaves the independent review basket unchanged."));
             _markMatches.Click += async (_, _) => await Model.MarkMatchingFilesAsync();
             _clearMemoryMarks.Click += (_, _) => Model.ClearMarks();
             _reviewMarks.Click += async (_, _) => await ReviewMarksAsync();
@@ -46,23 +49,34 @@ public sealed partial class DiskSpaceWindow
             UpdatePreviewButton(_previewFile, PreviewRefusal(FocusedPreviewPath, Model.BranchRuntime));
             UpdateRevealButton(_revealInPanel, PanelRevealRefusal(Model.HistoryServices, Model.BranchRuntime, FocusedRevealPath));
             UpdateResultsButton(_openPanelResults, Model.HistoryServices, Math.Max(Model.Selection.Marks.Count, FocusedCleanupPath.HasValue ? 1 : 0));
-            _reviewMarks.IsEnabled = Model.Tree is not null && Model.Selection.Marks.Count != 0 && !_reviewingMarks;
-            _reviewMemoryBasket.IsEnabled = Model.Tree is not null && Model.Selection.Basket.Count != 0 && !_reviewingMarks;
-            _reviewMemoryBasketActions.IsEnabled = Model.Tree is not null && Model.Selection.Basket.Count != 0;
-            _reviewCleanup.IsEnabled = Model.Tree is not null && (Model.Selection.Marks.Count != 0 || FocusedCleanupPath.HasValue);
-            _reviewDuplicates.IsEnabled = _reviewMarks.IsEnabled;
-            _markMatches.IsEnabled = Model.Tree is not null && !Model.IsCapturingMatches;
-            _clearMemoryMarks.IsEnabled = Model.Selection.Marks.Count != 0 || Model.IsCapturingMatches;
+            // M-16: each disabled command says why.
+            string? noResults = Model.Tree is null ? "Wait until the first results are shown." : null;
+            string? marksRefusal = noResults ?? (Model.Selection.Marks.Count == 0 ? "Mark entries first." : _reviewingMarks ? "A review of the marks is open." : null);
+            string? basketRefusal = noResults ?? (Model.Selection.Basket.Count == 0 ? "The review basket is empty. Add entries to review first." : null);
+            Offer(_reviewMarks, marksRefusal);
+            Offer(_reviewMemoryBasket, basketRefusal ?? (_reviewingMarks ? "A review of the marks is open." : null));
+            Offer(_reviewMemoryBasketActions, basketRefusal);
+            Offer(_reviewCleanup, noResults ?? (Model.Selection.Marks.Count == 0 && !FocusedCleanupPath.HasValue ? "Mark entries, or select a real file or folder, first." : null));
+            Offer(_reviewDuplicates, marksRefusal);
+            Offer(_markMatches, noResults ?? (Model.IsCapturingMatches ? "Matching files are being marked." : null));
+            Offer(_clearMemoryMarks, Model.Selection.Marks.Count == 0 && !Model.IsCapturingMatches ? "Nothing is marked." : null);
             _retryMarkCounts.IsVisible = Model.MarkVisibilityError is not null;
-            string text = $"Review basket: {Model.Selection.Basket.Count:N0} references · expected free-space gain unknown · {Model.Selection.Marks.Count:N0} marked";
+            // L-23: the counts in the private-index view's words and order: marks, then the review basket, then where the
+            // marks are.
+            string text = SelectionCounts(Model.Selection.Marks.Count, Model.Selection.Basket.Count);
             if (Model.Selection.Marks.Count != 0)
             {
                 if (Model.MarkVisibility is { } counts)
-                    text += $" · {counts.InScope:N0} in this scope · {Model.ListedMarks:N0} in this table · {counts.Elsewhere:N0} elsewhere · {counts.HiddenByFilter:N0} marked items hidden by filters" +
+                    text += $" {counts.InScope:N0} in this scope · {Model.ListedMarks:N0} in this table · {counts.Elsewhere:N0} elsewhere · {counts.HiddenByFilter:N0} marked items hidden by filters" +
                         (counts.Missing == 0 ? "." : $" · {counts.Missing:N0} absent from this captured revision.");
-                else text += Model.MarkVisibilityError is { } error ? " · Mark scope counts unavailable: " + error : " · Counting marks in this scope and filter…";
+                else text += Model.MarkVisibilityError is { } error ? " Mark scope counts unavailable: " + error : " Counting marked entries in this scope and filter…";
             }
             if (_basket.Text != text) _basket.Text = text;
+            // H-01: the marks panel takes room only while something is marked, staged or being captured, or a scan
+            // offers its deferred selection; marking itself stays in the toolbar's Mark… menu.
+            bool setupOnly = Model.Phase == AnalysisPhase.Ready && Model.Tree is null;
+            _basketFooter.IsVisible = !setupOnly && (_deferredSelectionHost.IsVisible || Model.Tree is not null &&
+                (Model.Selection.Marks.Count != 0 || Model.Selection.Basket.Count != 0 || Model.IsCapturingMatches || Model.MarkVisibilityError is not null));
         }
         private sealed record MarkedEntry(ulong Id, string Label) { public override string ToString() => Label; }
         private async Task ReviewMarksAsync(bool basket = false)
@@ -123,8 +137,8 @@ public sealed partial class DiskSpaceWindow
                 {
                     var node = tree.Snapshot.Nodes.FirstOrDefault(node => node.Id == id);
                     if (node is null) return "This entry is absent from the captured revision. Its reference can be removed here.";
-                    return $"Captured entry {id} · {node.Kind} · location {AnalysisNames.Display(node.RootId, 64)}\n" + AnalysisNames.DisplayName(node, 512) +
-                        $"\nMetadata: {node.MetadataState} · " + (node.IncludedByPolicy ? "included by scan policy" : "excluded by scan policy") +
+                    return $"Captured entry {id} · {DiskSpaceViewModel.KindLabel(node.Kind)} · location {AnalysisNames.Display(node.RootId, 64)}\n" + AnalysisNames.DisplayName(node, 512) +
+                        $"\nMetadata: {DiskSpaceViewModel.MetadataLabel(node.MetadataState)} · " + (node.IncludedByPolicy ? "included by scan policy" : "excluded by scan policy") +
                         $"\nObservation revision {tree.Snapshot.Identity.Revision:N0}. This reference does not authorize filesystem actions.";
                 }
             }

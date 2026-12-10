@@ -20,7 +20,7 @@ namespace FileCat.App.Views;
 /// <summary>
 /// About FileCat (Help → About): who made it, what it runs on, and where it keeps its data, dressed in the current
 /// theme: Cyberpunk's circuitry, Psychedelic's drifting light, Steampunk's iron and glass behind the name, a text-mode
-/// box with a cat for DOS Commander, an accent glow for Classic, and nothing but clear text for High Contrast. The
+/// box with a cat for DOS Commander, an accent glow for Classic, and a solid band for High Contrast and Terminal. The
 /// details copy as plain text for a bug report.
 /// </summary>
 internal static class AboutDialog
@@ -204,7 +204,8 @@ internal static class AboutDialog
 
     private static Control Header(ThemePalette palette, string version, Image logoImage)
     {
-        var band = new Border { Height = 132, CornerRadius = new CornerRadius(6), ClipToBounds = true, BorderThickness = new Thickness(1), BorderBrush = Brush(palette.Border) };
+        var band = new Border { Height = 132, CornerRadius = new CornerRadius(palette.UseFlatChrome ? 0 : 6), ClipToBounds = true,
+            BorderThickness = new Thickness(1), BorderBrush = Brush(palette.Border) };
         var layers = new Grid();
         band.Child = layers;
         if (palette.Name == ThemePalette.DosCommander.Name)
@@ -213,9 +214,10 @@ internal static class AboutDialog
             layers.Children.Add(TextModeBox(palette, version));
             return band;
         }
+        bool solidBand = palette.UseFlatChrome || palette.Name == ThemePalette.HighContrast.Name;
         switch (palette.Effect)
         {
-            case ThemeEffect.None when palette.Name == ThemePalette.HighContrast.Name:
+            case ThemeEffect.None when solidBand:
                 band.Background = Brush(palette.Card);
                 break;
             case ThemeEffect.None:
@@ -278,7 +280,7 @@ internal static class AboutDialog
             TextWrapping = TextWrapping.Wrap,
         };
         // Muted gray on the accent glow reads at about 3.6:1 in Classic Dark: there the version keeps the text color.
-        if (palette.Effect != ThemeEffect.None || palette.Name == ThemePalette.HighContrast.Name) versionLine.Classes.Add("muted");
+        if (solidBand || palette.Effect != ThemeEffect.None) versionLine.Classes.Add("muted");
         words.Children.Add(versionLine);
         words.Children.Add(new TextBlock { Text = Tagline, TextWrapping = TextWrapping.Wrap, MaxWidth = 440 });
         // Over drifting light or riveted iron the words sit on a glass of the window's own color, so they stay readable.

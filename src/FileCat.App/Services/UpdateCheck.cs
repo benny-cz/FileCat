@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Reflection;
@@ -8,20 +9,47 @@ using FileCat.Core.State;
 namespace FileCat.App.Services;
 
 /// <summary>
-/// Automatic update check with a Settings opt-out: it only offers the release page and never downloads or installs.
+/// Automatic update check with a Settings opt-out: it reads one small file on FileCat's website, www.filecat.eu
+/// (docs/UPDATE_CHANNEL.md), and only offers the release page there; it never downloads or installs anything.
 /// Disabling it stops scheduled release checks. Explicit Help checks and requested remote locations can still connect.
 /// The request carries no identifier beyond the product version in the User-Agent.
 /// </summary>
 public static class UpdateCheck
 {
-    public const string LatestReleaseApi = "https://api.github.com/repos/benny-cz/FileCat/releases/latest";
-    public const string PreviewReleasesApi = "https://api.github.com/repos/benny-cz/FileCat/releases?per_page=10";
+    /// <summary>The website that answers the check and holds the pages it offers; no other host is asked or offered.</summary>
+    public const string Host = "www.filecat.eu";
 
-    /// <summary>The page offered when an answer names no page of FileCat's own releases.</summary>
-    public const string ReleasesPage = "https://github.com/benny-cz/FileCat/releases";
+    /// <summary>The newest stable release, read by a build whose version has no prerelease label.</summary>
+    public const string StableChannel = "https://www.filecat.eu/update/v1/stable.json";
 
-    /// <summary>The most of an answer read (a release's answer is a few kilobytes, its notes included).</summary>
-    internal const int MaxAnswerBytes = 4 << 20;
+    /// <summary>The newest release of any kind, read by a build whose version has a prerelease label.</summary>
+    public const string PreviewChannel = "https://www.filecat.eu/update/v1/preview.json";
+
+    /// <summary>The website's list of every release: offered when an answer names no page of a release there.</summary>
+    public const string ReleasesPage = "https://www.filecat.eu/releases/";
+
+    /// <summary>The one format this FileCat reads, as an answer's "schema" names it.</summary>
+    public const string Schema = "filecat-update/1";
+
+    /// <summary>
+    /// What any check that did not complete says: no answer, an error status (404 included), a redirect off the website,
+    /// too long an answer or too long a wait, or an answer that is not the documented file. It never says that no release
+    /// exists: a missing or unreadable answer says nothing about the releases.
+    /// </summary>
+    public const string CouldNotCheck =
+        "The update check could not be completed. FileCat's releases are listed at https://www.filecat.eu/releases/.";
+
+    /// <summary>The most of an answer read; the file is a few hundred bytes.</summary>
+    internal const int MaxAnswerBytes = 64 << 10;
+
+    /// <summary>Redirects followed, each only to an https address on <see cref="Host"/>.</summary>
+    internal const int MaxRedirects = 3;
+
+    /// <summary>
+    /// The whole check, headers and body. Proxy discovery can be slow on an otherwise reachable machine; the check runs in
+    /// the background, so that path has time to complete while the deadline stays finite.
+    /// </summary>
+    internal static readonly TimeSpan Deadline = TimeSpan.FromSeconds(20);
 
     public sealed record Result(bool Newer, string Current, string? Latest, string? Url, string? Error);
 
@@ -63,115 +91,158 @@ public static class UpdateCheck
         settings.CheckForUpdates && result is { Newer: true, Latest: not null, Url: not null } &&
         !string.Equals(settings.SkippedUpdateVersion, result.Latest, StringComparison.OrdinalIgnoreCase);
 
-    public static async Task<Result> CheckAsync(CancellationToken ct = default)
+    public static Task<Result> CheckAsync(CancellationToken ct = default)
     {
         var current = CurrentVersion;
-        var api = ReleaseApiFor(current);
-        bool preview = api == PreviewReleasesApi;
-        try
-        {
-            // ResponseHeadersRead ends HttpClient's request timeout at the headers. The linked
-            // token also bounds a stalled or trickling response body.
-            using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct);
-            // Proxy discovery can be slow on an otherwise reachable machine. It runs in the
-            // background, so allow that path time to complete while keeping a finite deadline.
-            deadline.CancelAfter(TimeSpan.FromSeconds(20));
-            using var http = new HttpClient { Timeout = Timeout.InfiniteTimeSpan };
-            http.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("FileCat", current));
-            http.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
-            using var response = await http.GetAsync(api, HttpCompletionOption.ResponseHeadersRead, deadline.Token);
-            if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
-                return new Result(false, current, null, null, preview ? "No release has been published yet." : "No stable release has been published yet.");
-            response.EnsureSuccessStatusCode();
-            if (response.Content.Headers.ContentLength > MaxAnswerBytes) return new Result(false, current, null, null, Unreadable);
-            await using var stream = await response.Content.ReadAsStreamAsync(deadline.Token);
-            using var answer = new MemoryStream();
-            var buffer = new byte[64 * 1024];
-            for (int n; (n = await stream.ReadAsync(buffer, deadline.Token)) > 0;)
-            {
-                if (answer.Length + n > MaxAnswerBytes) return new Result(false, current, null, null, Unreadable);
-                answer.Write(buffer, 0, n);
-            }
-            AppLog.Info("Update check completed.");
-            return preview ? InterpretPreview(current, answer.ToArray()) : Interpret(current, answer.ToArray());
-        }
-        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or IOException or JsonException or InvalidOperationException)
-        {
-            AppLog.Info("Update check failed: " + ex.GetType().Name);
-            return new Result(false, current, null, null, "The release information could not be retrieved (offline or blocked).");
-        }
+        return CheckAsync(current, new Uri(ChannelFor(current)), CreateHandler(), Deadline, ct);
     }
-
-    private const string Unreadable = "The release information could not be read.";
-
-    internal static string ReleaseApiFor(string current) =>
-        ReleaseVersion.TryParse(current, out _, out var preRelease) && preRelease is not null
-            ? PreviewReleasesApi : LatestReleaseApi;
 
     /// <summary>
-    /// What an answer says, believed only as far as it reads like FileCat's own (V23 B13): a tag that reads as a version,
-    /// and a page among FileCat's releases on GitHub; any other page is replaced by the releases page. The answer travels
-    /// over TLS from GitHub, but a proxy that inspects traffic, or a compromise there, must not get its text shown as a
-    /// version or its address (another site, or a local program) opened.
+    /// The transport: the system proxy as before, no cookies, no decompression, and no redirect followed by itself; the
+    /// check decides each redirect (<see cref="IsWebsiteAddress"/>).
     /// </summary>
-    internal static Result Interpret(string current, ReadOnlySpan<byte> json)
+    internal static SocketsHttpHandler CreateHandler() => new()
     {
-        string? tag, url;
-        try
-        {
-            var reader = new Utf8JsonReader(json);
-            using var doc = JsonDocument.ParseValue(ref reader);
-            if (doc.RootElement.ValueKind != JsonValueKind.Object) return new Result(false, current, null, null, Unreadable);
-            tag = doc.RootElement.TryGetProperty("tag_name", out var t) && t.ValueKind == JsonValueKind.String ? t.GetString() : null;
-            url = doc.RootElement.TryGetProperty("html_url", out var u) && u.ValueKind == JsonValueKind.String ? u.GetString() : null;
-        }
-        catch (JsonException) { return new Result(false, current, null, null, Unreadable); }
-        if (tag is null || !ReleaseVersion.IsReleaseTag(tag)) return new Result(false, current, null, null, Unreadable);
-        return new Result(ReleaseVersion.IsNewer(current, tag), current, tag.TrimStart('v', 'V'), IsOwnReleasePage(url) ? url : ReleasesPage, null);
-    }
+        AllowAutoRedirect = false,
+        UseCookies = false,
+        AutomaticDecompression = DecompressionMethods.None,
+    };
 
-    /// <summary>Preview builds can see published prereleases; GitHub's /latest endpoint excludes them.</summary>
-    internal static Result InterpretPreview(string current, ReadOnlySpan<byte> json)
+    /// <summary>
+    /// One check: a GET of <paramref name="channel"/>, following at most <see cref="MaxRedirects"/> redirects and only to
+    /// https addresses on the website, then at most <see cref="MaxAnswerBytes"/> of a success's body, all within
+    /// <paramref name="deadline"/>. Anything else ends the check unfinished, with <see cref="CouldNotCheck"/>.
+    /// </summary>
+    internal static async Task<Result> CheckAsync(string current, Uri channel, HttpMessageHandler handler, TimeSpan deadline,
+        CancellationToken ct)
     {
         try
         {
-            var reader = new Utf8JsonReader(json);
-            using var doc = JsonDocument.ParseValue(ref reader);
-            if (doc.RootElement.ValueKind != JsonValueKind.Array) return new Result(false, current, null, null, Unreadable);
-            string? bestTag = null, bestUrl = null;
-            bool published = false;
-            foreach (var release in doc.RootElement.EnumerateArray())
+            // ResponseHeadersRead ends HttpClient's own timeout at the headers, and it has none here: the linked token
+            // bounds the whole check, a stalled or trickling body included.
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            timeout.CancelAfter(deadline);
+            using var http = new HttpClient(handler, disposeHandler: true) { Timeout = Timeout.InfiniteTimeSpan };
+            var address = channel;
+            for (int redirects = 0; ; redirects++)
             {
-                if (release.ValueKind != JsonValueKind.Object ||
-                    !release.TryGetProperty("draft", out var draft) || draft.ValueKind != JsonValueKind.False ||
-                    !release.TryGetProperty("published_at", out var date) || date.ValueKind != JsonValueKind.String ||
-                    string.IsNullOrWhiteSpace(date.GetString())) continue;
-                published = true;
-                if (!release.TryGetProperty("tag_name", out var tagValue) || tagValue.ValueKind != JsonValueKind.String ||
-                    tagValue.GetString() is not { } tag || !ReleaseVersion.IsReleaseTag(tag)) continue;
-                if (bestTag is not null && !ReleaseVersion.IsNewer(bestTag, tag)) continue;
-                bestTag = tag;
-                bestUrl = release.TryGetProperty("html_url", out var urlValue) && urlValue.ValueKind == JsonValueKind.String
-                    ? urlValue.GetString() : null;
+                using var request = new HttpRequestMessage(HttpMethod.Get, address);
+                request.Headers.UserAgent.Add(new ProductInfoHeaderValue("FileCat", current));
+                request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+                using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
+                if (IsRedirect(response.StatusCode))
+                {
+                    if (redirects == MaxRedirects) return Unfinished(current, "too many redirects");
+                    if (response.Headers.Location is not { } location || !Uri.TryCreate(address, location, out var next) ||
+                        !IsWebsiteAddress(next))
+                        return Unfinished(current, "a redirect away from " + Host);
+                    address = next;
+                    continue;
+                }
+                if (!response.IsSuccessStatusCode) return Unfinished(current, "HTTP " + (int)response.StatusCode);
+                if (response.Content.Headers.ContentLength > MaxAnswerBytes) return Unfinished(current, "an answer over 64 KiB");
+                var answer = await ReadAnswerAsync(response.Content, timeout.Token);
+                if (answer is null) return Unfinished(current, "an answer over 64 KiB");
+                var result = Interpret(current, answer);
+                if (result.Latest is null) return Unfinished(current, "an answer that is not the update file");
+                AppLog.Info("Update check completed.");
+                return result;
             }
-            if (bestTag is null)
-                return new Result(false, current, null, null, published ? Unreadable : "No release has been published yet.");
-            // A source build has no release identity. A published preview must not be advertised as
-            // an upgrade merely because its SemVer identifier sorts after "dev"; nor should the
-            // manual check call this development build "the latest release".
-            if (ReleaseVersion.TryParse(current, out _, out var currentPre) &&
-                currentPre?.Split('.').Contains("dev", StringComparer.OrdinalIgnoreCase) == true)
-                return new Result(false, current, bestTag.TrimStart('v', 'V'), null,
-                    $"This is a development build ({current}); the latest published release is {bestTag.TrimStart('v', 'V')}.");
-            return new Result(ReleaseVersion.IsNewer(current, bestTag), current, bestTag.TrimStart('v', 'V'),
-                IsOwnReleasePage(bestUrl) ? bestUrl : ReleasesPage, null);
         }
-        catch (JsonException) { return new Result(false, current, null, null, Unreadable); }
+        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or IOException or InvalidOperationException)
+        {
+            return Unfinished(current, ex.GetType().Name);
+        }
     }
 
-    /// <summary>An https address of a page under github.com/benny-cz/FileCat/releases, nothing else.</summary>
-    internal static bool IsOwnReleasePage(string? url) =>
-        Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps && uri.IsDefaultPort &&
-        string.Equals(uri.Host, "github.com", StringComparison.OrdinalIgnoreCase) && uri.UserInfo.Length == 0 &&
-        uri.AbsolutePath.StartsWith("/benny-cz/FileCat/releases/", StringComparison.OrdinalIgnoreCase);
+    /// <summary>An answer's bytes, or null once it runs past <see cref="MaxAnswerBytes"/>.</summary>
+    private static async Task<byte[]?> ReadAnswerAsync(HttpContent content, CancellationToken ct)
+    {
+        await using var stream = await content.ReadAsStreamAsync(ct);
+        var buffer = new byte[MaxAnswerBytes + 1];
+        int length = 0;
+        for (int n; (n = await stream.ReadAsync(buffer.AsMemory(length), ct)) > 0;)
+            if ((length += n) > MaxAnswerBytes) return null;
+        return buffer[..length];
+    }
+
+    private static bool IsRedirect(HttpStatusCode status) => status is HttpStatusCode.MovedPermanently or HttpStatusCode.Found
+        or HttpStatusCode.SeeOther or HttpStatusCode.TemporaryRedirect or HttpStatusCode.PermanentRedirect;
+
+    /// <summary>The log names why, never the answer's own text; the user sees only <see cref="CouldNotCheck"/>.</summary>
+    private static Result Unfinished(string current, string why)
+    {
+        AppLog.Info("Update check failed: " + why);
+        return new Result(false, current, null, null, CouldNotCheck);
+    }
+
+    /// <summary>Which file a build reads: one whose version has a prerelease label reads preview.json, any other stable.json.</summary>
+    internal static string ChannelFor(string current) =>
+        ReleaseVersion.TryParse(current, out _, out var preRelease) && preRelease is not null ? PreviewChannel : StableChannel;
+
+    /// <summary>
+    /// A source build ("1.0.0-dev": a prerelease with a "dev" identifier) has no release identity. A published release must
+    /// not be advertised as its upgrade merely because its version sorts after "dev"; nor may the manual check call this
+    /// development build "the latest release".
+    /// </summary>
+    internal static bool IsDevelopmentBuild(string current) =>
+        ReleaseVersion.TryParse(current, out _, out var preRelease) &&
+        preRelease?.Split('.').Contains("dev", StringComparer.OrdinalIgnoreCase) == true;
+
+    private static readonly byte[] Utf8Bom = [0xEF, 0xBB, 0xBF];
+
+    /// <summary>
+    /// What an answer says, believed only as far as it is the documented file (V23 B13): exactly this schema, a version
+    /// that reads as one, and a page among the website's releases; any other page is replaced by the releases page. The
+    /// answer travels over TLS from the website, but a proxy that inspects traffic, or a compromise there, must not get its
+    /// text shown as a version or its address (another site, or a local program) opened. Unknown properties are ignored;
+    /// a repeated one, or anything after the object, makes the answer unreadable.
+    /// </summary>
+    internal static Result Interpret(string current, ReadOnlyMemory<byte> json)
+    {
+        string? version, page;
+        try
+        {
+            if (json.Span.StartsWith(Utf8Bom)) json = json[Utf8Bom.Length..];
+            using var doc = JsonDocument.Parse(json, new JsonDocumentOptions { AllowDuplicateProperties = false });
+            var root = doc.RootElement;
+            if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("schema", out var schema) ||
+                schema.ValueKind != JsonValueKind.String || !schema.ValueEquals(Schema))
+                return Unreadable(current);
+            version = StringProperty(root, "version");
+            page = StringProperty(root, "page");
+        }
+        // Invalid UTF-8 inside a string surfaces only when the string is read.
+        catch (Exception ex) when (ex is JsonException or InvalidOperationException) { return Unreadable(current); }
+        if (version is null || page is null || !IsPlainVersion(version)) return Unreadable(current);
+        if (IsDevelopmentBuild(current))
+            return new Result(false, current, version, null,
+                $"This is a development build ({current}); the latest published release is {version}.");
+        return new Result(ReleaseVersion.IsNewer(current, version), current, version, ReleasePage(page) ?? ReleasesPage, null);
+    }
+
+    private static Result Unreadable(string current) => new(false, current, null, null, CouldNotCheck);
+
+    private static string? StringProperty(JsonElement root, string name) =>
+        root.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
+
+    /// <summary>A version as the file writes it ("1.1.0", "1.2.0-preview.1"): a release tag without its "v", and no build metadata.</summary>
+    internal static bool IsPlainVersion(string version) =>
+        version.Length > 0 && char.IsAsciiDigit(version[0]) && ReleaseVersion.IsReleaseTag(version);
+
+    /// <summary>https on the default port, the website's own host, and no user name: where the check may go, redirects included.</summary>
+    internal static bool IsWebsiteAddress(Uri uri) =>
+        uri.IsAbsoluteUri && uri.Scheme == Uri.UriSchemeHttps && uri.IsDefaultPort && uri.UserInfo.Length == 0 &&
+        string.Equals(uri.Host, Host, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// The page an answer names, as an address on the website under /releases/, or null. Dot segments are already gone
+    /// ("%2e%2e" included), and the path must have no escapes left: a server may decode one ("..%2F") into a way out of
+    /// /releases/ that the address does not show. The page is handed on as .NET wrote it back, so the browser opens the
+    /// address that was checked.
+    /// </summary>
+    internal static string? ReleasePage(string? page) =>
+        Uri.TryCreate(page, UriKind.Absolute, out var uri) && IsWebsiteAddress(uri) &&
+        uri.AbsolutePath.StartsWith("/releases/", StringComparison.Ordinal) && !uri.AbsolutePath.Contains('%')
+            ? uri.AbsoluteUri : null;
 }

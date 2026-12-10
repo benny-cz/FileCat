@@ -180,8 +180,10 @@ public sealed partial class FileListControl : Control
     private IBrush _muted = Brushes.Gray, _dim = Brushes.Gray, _dir = Brushes.Black, _archive = Brushes.Brown, _exec = Brushes.Green, _link = Brushes.Blue;
     private IBrush _compressed = Brushes.Blue, _encrypted = Brushes.Green;
     private IBrush _markedText = Brushes.Red, _markedBg = Brushes.MistyRose, _focusBg = Brushes.LightBlue, _focusText = Brushes.Black;
+    private IBrush _focusMarkedText = Brushes.Red, _focusSecondary = Brushes.Gray;
     private IBrush _focusBorder = Brushes.Blue, _focusInactive = Brushes.Gray, _grid = Brushes.LightGray, _headerText = Brushes.Black;
     private IBrush _accent = Brushes.Blue, _error = Brushes.Red;
+    private IBrush? _columnRules;
 
     public FileListControl()
     {
@@ -629,6 +631,7 @@ public sealed partial class FileListControl : Control
         }
         else if (change.Property == PictureModeProperty)
         {
+            EndRightPress();
             CancelColumnResize(); // the pictures have no columns to drag
             ClearPictureThumbnails();
             _topRow = 0;
@@ -642,12 +645,14 @@ public sealed partial class FileListControl : Control
         }
         else if (change.Property == FontFamilyProperty || change.Property == FontSizeProperty || change.Property == ComfortableRowsProperty)
         {
+            EndRightPress();
             UpdateTypefaces();
             InvalidateMeasure();
             InvalidateVisual();
         }
         else if (change.Property == BoundsProperty)
         {
+            EndRightPress();
             // Resizing the panel changes its row capacity, not the user's chosen scroll position.
             ClampTop();
             UpdateScrollBar();
@@ -824,8 +829,8 @@ public sealed partial class FileListControl : Control
 
     private void ResolveBrushes()
     {
-        IBrush B(string key, IBrush fallback) =>
-            this.TryFindResource(key, ActualThemeVariant, out var v) && v is IBrush b ? b : fallback;
+        IBrush? Brush(string key) => this.TryFindResource(key, ActualThemeVariant, out var v) ? v as IBrush : null;
+        IBrush B(string key, IBrush fallback) => Brush(key) ?? fallback;
         _bg = B("FcPanel", Brushes.White);
         _bgInactive = B("FcPanelInactive", _bg);
         _header = B("FcHeader", Brushes.LightGray);
@@ -840,11 +845,15 @@ public sealed partial class FileListControl : Control
         _link = B("FcTextLink", _text);
         _markedText = B("FcTextMarked", Brushes.Red);
         _markedBg = B("FcMarkedBackground", Brushes.Transparent);
-        _focusBg = B("FcFocusBackground", Brushes.LightBlue);
-        _focusText = B("FcFocusText", _text);
+        _focusBg = Brush("FcListFocusBackground") ?? B("FcFocusBackground", Brushes.LightBlue);
+        var listFocusText = Brush("FcListFocusText");
+        _focusText = listFocusText ?? B("FcFocusText", _text);
+        _focusMarkedText = listFocusText ?? _markedText;
+        _focusSecondary = B("FcListFocusSecondary", _muted);
         _focusBorder = B("FcFocusBorder", Brushes.Blue);
         _focusInactive = B("FcFocusInactiveBorder", Brushes.Gray);
         _grid = B("FcGridLine", Brushes.LightGray);
+        _columnRules = Brush("FcListColumnRules");
         _headerText = B("FcHeaderText", _text);
         _accent = B("FcActiveAccent", Brushes.Blue);
         _error = B("FcError", Brushes.Red);
@@ -864,6 +873,7 @@ public sealed partial class FileListControl : Control
         if (!ReferenceEquals(sender, _listing)) return;
         if ((change & (ListingChange.Rows | ListingChange.Reset | ListingChange.RefreshRows)) != 0)
         {
+            EndRightPress();
             // A refresh creates a new entry store, but unchanged files keep the same
             // thumbnail key (item, size, modification time). Only navigation resets it.
             if ((change & ListingChange.Reset) != 0) ClearPictureThumbnails();
@@ -1207,6 +1217,7 @@ public sealed partial class FileListControl : Control
         long started = RenderTimed is null ? 0 : System.Diagnostics.Stopwatch.GetTimestamp();
         long allocated = started == 0 ? 0 : GC.GetAllocatedBytesForCurrentThread();
         RenderCore(dc);
+        RenderSelectionBox(dc);
         if (started != 0) RenderTimed?.Invoke(System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds, GC.GetAllocatedBytesForCurrentThread() - allocated);
     }
 
@@ -1240,9 +1251,17 @@ public sealed partial class FileListControl : Control
         if (listing is null) return;
         EnsureCacheStore();
         int count = listing.VisibleCount;
-        using (dc.PushClip(new Rect(0, _headerHeight, contentWidth,
-                   Math.Max(0, bounds.Height - _headerHeight - (_hbar.IsVisible ? HorizontalBarHeight : 0)))))
+        double bodyHeight = Math.Max(0, bounds.Height - _headerHeight - (_hbar.IsVisible ? HorizontalBarHeight : 0));
+        using (dc.PushClip(new Rect(0, _headerHeight, contentWidth, bodyHeight)))
         {
+            if (_columnRules is { } rules)
+                for (int i = 1; i < _columns.Length; i++)
+                {
+                    double x = _columnX[i] - _horizontalOffset;
+                    if (x > 0 && x < contentWidth)
+                        dc.FillRectangle(rules, new Rect(x, _headerHeight, 1, bodyHeight));
+                }
+
             int cap = DrawnItemCapacity;
             // Scrolling must not keep every page it passed: a few pages of cells, so cached text dies young (GC).
             if (_textCache.Count > cap * _columns.Length * 3) ClearTextCache();
@@ -1288,7 +1307,7 @@ public sealed partial class FileListControl : Control
     /// keeps too, its icon being dimmed instead; then hidden, folder, archive, and program colors.
     /// </summary>
     internal IBrush NameBrush(in EntryData e, bool marked, bool cursor) =>
-        marked ? _markedText
+        marked ? (cursor ? _focusMarkedText : _markedText)
         : cursor ? _focusText
         : e.Has(EntryFlags.Unavailable) ? _dim
         : e.Has(EntryFlags.Encrypted) ? _encrypted
@@ -1300,25 +1319,27 @@ public sealed partial class FileListControl : Control
         : _text;
 
     /// <summary>
-    /// A metadata cell's color: a value still being read, or a quiet one (Reparse type's "none"), recedes into the muted
-    /// color; a quiet value keeps the marked and active-cursor colors, which carry its row's state.
+    /// Pending values use secondary ink, also on the active cursor. Quiet values keep the marked and active-cursor
+    /// colors when they carry the row's state.
     /// </summary>
     internal IBrush MetadataBrush(in MetadataCellPresentation cell, IBrush rowBrush, bool marked, bool cursor) =>
-        cell.State == Core.Metadata.MetadataState.Pending || cell.Quiet && !marked && !cursor ? _muted : rowBrush;
+        cell.State == Core.Metadata.MetadataState.Pending ? (cursor ? _focusSecondary : _muted)
+        : cell.Quiet && !marked && !cursor ? _muted : rowBrush;
 
     private void RenderRow(DrawingContext dc, ListingModel listing, int row, double y, double width, bool focused, bool active, bool inCloudRoot)
     {
         var e = listing.GetVisible(row);
         int storeIndex = listing.GetStoreIndex(row);
         bool marked = listing.IsMarked(storeIndex);
+        bool cursor = focused && active;
         var rowRect = new Rect(0, y, width, _rowHeight);
 
         if (marked) dc.FillRectangle(_markedBg, rowRect);
-        if (focused && active) dc.FillRectangle(_focusBg, rowRect);
-        if (marked) dc.FillRectangle(_markedText, new Rect(0, y + 1, 3, _rowHeight - 2));
+        if (cursor) dc.FillRectangle(_focusBg, rowRect);
+        if (marked) dc.FillRectangle(cursor ? _focusMarkedText : _markedText, new Rect(0, y + 1, 3, _rowHeight - 2));
 
-        IBrush textBrush = NameBrush(e, marked, focused && active);
-        int style = marked ? 1 : focused && active ? 2 : ReferenceEquals(textBrush, _dim) ? 3 : ReferenceEquals(textBrush, _dir) ? 4
+        IBrush textBrush = NameBrush(e, marked, cursor);
+        int style = marked ? (cursor ? 9 : 1) : cursor ? 2 : ReferenceEquals(textBrush, _dim) ? 3 : ReferenceEquals(textBrush, _dir) ? 4
             : ReferenceEquals(textBrush, _archive) ? 5 : ReferenceEquals(textBrush, _exec) ? 6
             : ReferenceEquals(textBrush, _compressed) ? 7 : ReferenceEquals(textBrush, _encrypted) ? 8 : 0;
         var typeface = marked ? _boldTypeface : _typeface;
@@ -1355,7 +1376,8 @@ public sealed partial class FileListControl : Control
                 var icons = Tab?.Services.Icons;
                 GitStatusKind git = _gitStatuses?.ForName(e.Name) ?? GitStatusKind.None;
                 // A Git state is FileCat's own mark: an installed overlay (TortoiseGit's) drawn at 16 pixels hardly reads.
-                var shellOverlay = _gitStatuses is null || git != GitStatusKind.None ? null : icons?.ShellOverlayIcon(e, Tab!.Location, git);
+                var shellOverlay = _gitStatuses is not { TrackedOnly: false } || git != GitStatusKind.None
+                    ? null : icons?.ShellOverlayIcon(e, Tab!.Location, git);
                 var icon = shellOverlay ?? icons?.GetIcon(e, Tab!.Location);
                 if (icon is not null)
                 {
@@ -1388,7 +1410,7 @@ public sealed partial class FileListControl : Control
                 bool pending = cell.State == Core.Metadata.MetadataState.Pending;
                 var mtext = Formatters.SafeName(cell.Text);
                 if (mtext.Length == 0) continue;
-                using var mft = MakeText(mtext, MetadataBrush(cell, textBrush, marked, focused && active), typeface, avail);
+                using var mft = MakeText(mtext, MetadataBrush(cell, textBrush, marked, cursor), typeface, avail);
                 double mx = c.RightAlign ? colX + colW - Padding - mft.Width : textX;
                 mft.Draw(dc, new Point(mx, y + (_rowHeight - mft.Height) / 2));
                 _renderedCells[(row, i)] = new RenderedCell(storeIndex, e.Name, e.Kind, mtext, mft.IsTruncated, cell.Detail, cell.NeedsExplanation, pending, cell.DetailLines);
@@ -1574,6 +1596,7 @@ public sealed partial class FileListControl : Control
         _pressArgs = null;
         _pressedRow = -1;
         ClearNameClick();
+        EndRightPress();
     }
 
     protected override void OnGotFocus(FocusChangedEventArgs e)
@@ -1586,11 +1609,7 @@ public sealed partial class FileListControl : Control
     {
         _anchorStore = null;
         _anchorStoreIndex = -1;
-        _extendState = null;
-        _dragStart = null;
-        _pressArgs = null;
-        _pressedRow = -1;
-        ClearNameClick();
+        EndInputGesture();
     }
 
     private void ClearNameClick()
@@ -1647,15 +1666,13 @@ public sealed partial class FileListControl : Control
 
     private int RowAt(Point p)
     {
+        if (!IsInListBody(p)) return -1;
         if (PictureMode)
         {
-            if (p.Y < 0 || p.Y >= Bounds.Height || p.X < 0 || p.X >= _horizontalViewport) return -1;
             int pictureRow = _topRow + (int)(p.Y / PictureTileHeight) * _pictureColumns +
                       Math.Min(_pictureColumns - 1, (int)(p.X / Math.Max(1, PictureTileWidth)));
             return _listing is not null && pictureRow < _listing.VisibleCount ? pictureRow : -1;
         }
-        if (p.Y < _headerHeight || p.Y >= Bounds.Height - (_hbar.IsVisible ? HorizontalBarHeight : 0) ||
-            p.X < 0 || p.X >= _horizontalViewport) return -1;
         int row = _topRow + (int)((p.Y - _headerHeight) / _rowHeight);
         return _listing is not null && row < _listing.VisibleCount ? row : -1;
     }
@@ -1702,9 +1719,9 @@ public sealed partial class FileListControl : Control
     protected override void OnPointerPressed(PointerPressedEventArgs e)
     {
         base.OnPointerPressed(e);
-        // A border is being dragged: a press meanwhile (a pen's barrel button, a finger) neither takes the drag over nor
+        // A drag is in progress: a press meanwhile (a pen's barrel button, a finger) neither takes the drag over nor
         // starts another gesture. (Another button of the same mouse arrives as a move, not a press.)
-        if (_resizingColumn >= 0)
+        if (_resizingColumn >= 0 || _rightPress is not null)
         {
             e.Handled = true;
             return;
@@ -1750,32 +1767,20 @@ public sealed partial class FileListControl : Control
             e.Handled = true;
             return;
         }
+        if (point.Properties.IsRightButtonPressed)
+        {
+            ClearNameClick();
+            if (IsInListBody(pos)) BeginRightPress(e, pos, row);
+            e.Handled = true;
+            return;
+        }
         if (row < 0)
         {
             ClearNameClick();
-            if (point.Properties.IsRightButtonPressed && pos.X >= 0 && pos.X < _horizontalViewport &&
-                pos.Y >= (PictureMode ? 0 : _headerHeight) && pos.Y < Bounds.Height - (_hbar.IsVisible ? HorizontalBarHeight : 0))
-            {
-                ContextWithShift = (e.KeyModifiers & KeyModifiers.Shift) != 0;
-                BackgroundContextRequested?.Invoke(this, pos);
-            }
             e.Handled = true;
             return;
         }
         var mods = e.KeyModifiers;
-        if (point.Properties.IsRightButtonPressed)
-        {
-            ClearNameClick();
-            if (!_listing.IsVisibleMarked(row))
-            {
-                _listing.UnmarkEverything();
-                _listing.SetFocus(row);
-            }
-            ContextWithShift = (mods & KeyModifiers.Shift) != 0;
-            ContextMenuRequested?.Invoke(this, (pos, _listing.GetStoreIndex(row)));
-            e.Handled = true;
-            return;
-        }
         // macOS uses Command for additive selection; a physical Control-click is
         // commonly converted into a context click before it reaches this control.
         if ((mods & KeyModifiers.Control) != 0 ||
@@ -1828,6 +1833,17 @@ public sealed partial class FileListControl : Control
     protected override void OnPointerMoved(PointerEventArgs e)
     {
         base.OnPointerMoved(e);
+        if (_rightPress is { } rightPress)
+        {
+            if (!ReferenceEquals(e.Pointer, rightPress.Pointer)) return;
+            var point = e.GetCurrentPoint(this);
+            if (point.Properties.IsRightButtonPressed) MoveRightPress(rightPress, point.Position);
+            else if (point.Properties.PointerUpdateKind == PointerUpdateKind.RightButtonReleased)
+                ReleaseRightPress(rightPress, point.Position);
+            else EndRightPress();
+            e.Handled = true;
+            return;
+        }
         var pos = e.GetPosition(this);
         if (_resizingColumn >= 0)
         {
@@ -1845,7 +1861,7 @@ public sealed partial class FileListControl : Control
         UpdateTip(pos);
         if (_dragStart is { } start && e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
         {
-            if (Math.Abs(pos.X - start.X) > 6 || Math.Abs(pos.Y - start.Y) > 6)
+            if (PassedDragThreshold(start, pos))
             {
                 _dragStart = null;
                 ClearNameClick();
@@ -1899,7 +1915,8 @@ public sealed partial class FileListControl : Control
             var entry = listing.GetVisible(row);
             if ((overIcon || overCell) && entry.Kind == EntryKind.File && Tab is { HasSidecars: true } tab)
                 tip = tab.VerificationTip(entry, listing.GetStoreIndex(row));
-            if (overIcon && GitStatusLabel(_gitStatuses?.ForName(entry.Name) ?? GitStatusKind.None) is { } gitLabel)
+            if (overIcon && GitStatusLabel(_gitStatuses?.ForName(entry.Name) ?? GitStatusKind.None,
+                    _gitStatuses?.TrackedOnly == true && entry.Kind == EntryKind.Directory) is { } gitLabel)
                 tip = tip is null ? gitLabel : tip + "\n" + gitLabel;
             if (tip is null && _renderedCells.TryGetValue((row, col), out var cell) &&
                 cell.StoreIndex == listing.GetStoreIndex(row) && cell.Name == entry.Name && cell.Kind == entry.Kind &&
@@ -2044,6 +2061,13 @@ public sealed partial class FileListControl : Control
     protected override void OnPointerReleased(PointerReleasedEventArgs e)
     {
         base.OnPointerReleased(e);
+        if (_rightPress is { } rightPress && ReferenceEquals(e.Pointer, rightPress.Pointer))
+        {
+            e.Handled = true;
+            var point = e.GetCurrentPoint(this);
+            if (!point.Properties.IsRightButtonPressed) ReleaseRightPress(rightPress, point.Position);
+            return;
+        }
         if (_dragStart is not null && _listing is { } listing && _pressedRow >= 0 &&
             ReferenceEquals(_nameClickStore, listing.Store) &&
             _nameClickStoreIndex == listing.GetStoreIndex(_pressedRow) &&
@@ -2109,6 +2133,7 @@ public sealed partial class FileListControl : Control
     protected override void OnPointerCaptureLost(PointerCaptureLostEventArgs e)
     {
         base.OnPointerCaptureLost(e);
+        if (ReferenceEquals(e.Pointer, _rightPress?.Pointer)) EndRightPress();
         // Another window or control took the pointer mid-drag: the drag ends as a release would end it.
         if (_resizingColumn < 0 || !ReferenceEquals(e.Pointer, _resizePointer)) return;
         _resizePointer = null;
@@ -2290,11 +2315,30 @@ public sealed partial class FileListControl : Control
         if (listing.IsPartial) return "Listing incomplete. " + Formatters.SafeName(listing.Issues.LastOrDefault() ?? "Only part of this location is shown.") + " Use Refresh to try again.";
         if (listing.IsRefreshing) return "Refreshing. " + Formatters.SafeName(listing.LoadingProgress ?? "Current items remain available.");
         if (listing.LastRefreshError is { } error) return "Refresh failed. " + Formatters.SafeName(ListingModel.DescribeError(error)) + " Previously listed items are shown. Use Refresh to try again.";
-        if (listing.VisibleCount <= (listing.HasParentRow ? 1 : 0))
-            return listing.Filter is not null ? "No items match the filter. Clear the filter to show other items."
-                : !listing.ShowHidden && listing.TotalCount > 0 ? "All items are hidden. Enable Show hidden items to display them."
-                : "Empty location.";
-        return $"{listing.VisibleCount:N0} visible rows, {listing.TotalCount:N0} items.";
+        string status = listing.VisibleCount > (listing.HasParentRow ? 1 : 0)
+            ? $"{listing.VisibleCount:N0} visible rows, {listing.TotalCount:N0} items."
+            : listing.Filter is not null ? "No items match the filter. Clear the filter to show other items."
+            : !listing.ShowHidden && listing.TotalCount > 0 ? "All items are hidden. Enable Show hidden items to display them."
+            : "Empty location.";
+        return listing.Issues.Count == 0 && listing.Notes.Count > 0 ? WithListingNotes(status, listing.Notes) : status;
+    }
+
+    private static string WithListingNotes(string status, IReadOnlyList<string> notes)
+    {
+        const int limit = 1024, maxNotes = 4;
+        var shown = new List<string>(maxNotes + 1);
+        int added = 0;
+        for (int i = 0; i < Math.Min(maxNotes, notes.Count); i++)
+        {
+            string escaped = Formatters.SafeName(notes[i]);
+            int more = notes.Count - i - 1;
+            int remainder = more == 0 ? 0 : 1 + Core.Archives.Cab.CabTexts.MoreNotes(more).Length;
+            if (added + 1 + escaped.Length + remainder > limit) break;
+            shown.Add(escaped);
+            added += 1 + escaped.Length;
+        }
+        if (shown.Count < notes.Count) shown.Add(Core.Archives.Cab.CabTexts.MoreNotes(notes.Count - shown.Count));
+        return status + " " + string.Join(" ", shown);
     }
 
     internal string DescribeListHelp()
@@ -2362,8 +2406,9 @@ public sealed partial class FileListControl : Control
         return details;
     }
 
-    internal static string? GitStatusLabel(GitStatusKind status) => status switch
+    internal static string? GitStatusLabel(GitStatusKind status, bool trackedOnlyDirectory = false) => status switch
     {
+        GitStatusKind.Clean when trackedOnlyDirectory => "Git tracked files clean",
         GitStatusKind.Clean => "Git clean",
         GitStatusKind.Untracked => "Git untracked",
         GitStatusKind.Added => "Git added",
@@ -2385,7 +2430,8 @@ public sealed partial class FileListControl : Control
         if (e.Modified > 0 && e.Kind != EntryKind.Parent) details += ", modified " + Formatters.Date(e);
         // Parent navigation can never be marked, so its mark state is not described.
         var marked = e.Kind == EntryKind.Parent ? string.Empty : listing.IsMarked(storeIndex) ? ", marked" : ", not marked";
-        var git = GitStatusLabel(_gitStatuses?.ForName(e.Name) ?? GitStatusKind.None) is { } gitLabel
+        var git = GitStatusLabel(_gitStatuses?.ForName(e.Name) ?? GitStatusKind.None,
+            _gitStatuses?.TrackedOnly == true && e.Kind == EntryKind.Directory) is { } gitLabel
             ? ", " + gitLabel : string.Empty;
         details += ItemWarnings(e, Tab?.Location, IsInCloudRoot(Tab));
         if (Tab is { } owner && e.Tag is ResultTag) details += ", location: " + ItemLocation(owner, e);

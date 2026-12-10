@@ -33,7 +33,7 @@ public sealed partial class DiskSpaceWindow
             if (_disposed) return;
             _recountMarks.IsVisible = _visibilityError is not null;
             _recountMarks.IsEnabled = !_actualWork.HasUnconfirmedClose;
-            string prefix = $"{_selection.Marks.Count:N0} marked · {_selection.Basket.Count:N0} in review basket.";
+            string prefix = SelectionCounts(_selection.Marks.Count, _selection.Basket.Count);
             if (_selection.Marks.Count == 0) { _selectionSummary.Text = prefix; return; }
             if (_markVisibility is not { } counts)
             { _selectionSummary.Text = prefix + (_visibilityError is null ? " Counting marked entries in this scope and filter…" : " Mark scope counts unavailable: " + _visibilityError); return; }

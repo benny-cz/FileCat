@@ -14,9 +14,12 @@ internal static class WindowsMetadataReportOutput
     private const int WriteChunkSize = 64 * 1024;
 
     internal static string? Save(string path, string text, Action directOutputStarted, CancellationToken ct,
-        Action? afterCommit = null, Action? beforeCommit = null, bool includeBom = true, bool atomicOutput = false)
+        Action? afterCommit = null, Action? beforeCommit = null, bool includeBom = true, bool atomicOutput = false,
+        bool allowReplace = true)
     {
         ct.ThrowIfCancellationRequested();
+        if (!allowReplace && !atomicOutput)
+            throw new ArgumentException("A no-replace report must use atomic output.", nameof(atomicOutput));
         var contents = Encoding.UTF8.GetBytes(text);
         bool ordinary = StoragePaths.IsOrdinaryLocalPath(path);
         bool unc = PathUtil.IsUncPath(path) || path.StartsWith(@"\\?\UNC\", StringComparison.OrdinalIgnoreCase);
@@ -59,6 +62,7 @@ internal static class WindowsMetadataReportOutput
         }
         if (atomicOutput && status >= 0) status = NameCollision;
         if (status != NameCollision) throw Error(status, "Create the report file");
+        if (!allowReplace) throw new IOException("A file already occupies the selected report name. Choose a new name.");
 
         ct.ThrowIfCancellationRequested();
         using var expected = OpenOrThrow(null, native, ReadAttributes | Synchronize, ShareAll, Open, NoFollowFile, "Inspect the existing report destination");

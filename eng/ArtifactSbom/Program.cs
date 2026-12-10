@@ -22,7 +22,8 @@ try
     string sourceCommit = args[5];
     string output = Path.GetFullPath(args[7]);
     var supportedRids = new HashSet<string>(["win-x64", "win-arm64", "linux-x64", "linux-arm64", "osx-arm64"], StringComparer.Ordinal);
-    var supportedKinds = new HashSet<string>(["setup-payload", "portable", "fdd", "tar", "deb", "appimage", "macos-app"], StringComparer.Ordinal);
+    var supportedKinds = new HashSet<string>(["setup-payload", "portable", "fdd", "tar", "deb", "appimage", "macos-app",
+        "terminal-tar", "terminal-deb", "terminal-zip"], StringComparer.Ordinal);
     if (!Directory.Exists(payload) || (new DirectoryInfo(payload).Attributes & FileAttributes.ReparsePoint) != 0)
         throw new InvalidDataException("Payload must be an existing non-linked directory.");
     if (!File.Exists(noticeIndexPath) || (File.GetAttributes(noticeIndexPath) & FileAttributes.ReparsePoint) != 0)
@@ -280,6 +281,14 @@ try
         int slash = file.Path.LastIndexOf('/');
         string folder = slash < 0 ? "" : file.Path[..slash], name = file.Path[(slash + 1)..];
         string appDll = (rid.StartsWith("win-", StringComparison.Ordinal) && name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? name[..^4] : name) + ".dll";
+        // A renamed launcher (the terminal's filecat-tui, bound to FileCat.dll) names its app where the template has its
+        // placeholder; the relation below still compares every byte with the template bound to that app.
+        if (!payloadFiles.ContainsKey(JoinLogical(folder, appDll)))
+            foreach (AppHostInfo host in appHostPacks.Where(host => host.RID == rid).OrderBy(host => host.Version, StringComparer.Ordinal))
+            {
+                if (!templates.TryGetValue(host, out byte[]? template)) templates[host] = template = AppHostTemplate(host, noticeHashes);
+                if (AppHost.BoundName(template, shipped) is { } bound) { appDll = bound; break; }
+            }
         if (!payloadFiles.TryGetValue(JoinLogical(folder, appDll), out FileRecord? dll) || dll.IsLink)
             throw new InvalidDataException($"{file.Path} carries the .NET apphost's binding check, but its app {appDll} is not beside it.");
         byte[] dllBytes = File.ReadAllBytes(Path.Combine(payload, dll.Path.Replace('/', Path.DirectorySeparatorChar)));

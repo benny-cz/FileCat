@@ -7,6 +7,7 @@ namespace FileCat.App.ViewModels;
 public sealed partial class DiskSpaceViewModel
 {
     private string? _capturedPreviewNotice;
+    private WeakReference<AnalysisIndexedAcquisition>? _transferredPanelRuntime;
     internal bool IsIndexedRuntimePreview => !_disposed && _acquisition?.IndexedStorage == true && _session is { UsesMemoryFallback: false };
     private bool FinishedWithoutRecordedResult => _session is { Completion.IsCompletedSuccessfully: true, DatasetDescriptor: null };
     private string RecordedResultFailure => (_session?.ScratchLimitReached switch
@@ -78,6 +79,7 @@ public sealed partial class DiskSpaceViewModel
             ObjectDisposedException.ThrowIf(model._disposed, model);
             model._capturedOwner = preview; model._observation = preview.Snapshot;
             model._capturedVolumeCapacities = _session.VolumeCapacities;
+            model._transferredPanelRuntime = new(Acquisition);
             model._acquisition = null; model._session = null; model.Dirty = false;
             model.Phase = preview.Snapshot.Phase is AnalysisPhase.Scanning or AnalysisPhase.Refreshing or AnalysisPhase.Paused or AnalysisPhase.Pausing or AnalysisPhase.Ready
                 ? AnalysisPhase.Stopped : preview.Snapshot.Phase;
@@ -92,6 +94,7 @@ public sealed partial class DiskSpaceViewModel
             if (_model._disposed) return false; // The prepared view must close the moved owner.
             _model._capturedOwner?.Dispose(); _model._capturedOwner = _capturedOwner; _model._observation = _observation;
             _model._acquisition = Acquisition; _model._session = _session; _model.Phase = _phase;
+            _model._transferredPanelRuntime = null;
             _model._capturedPreviewNotice = _notice;
             _model._capturedVolumeCapacities = _capacities;
             return true;

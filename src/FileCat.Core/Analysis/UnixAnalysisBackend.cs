@@ -99,7 +99,7 @@ public sealed unsafe partial class UnixAnalysisBackend : IAnalysisBackend, IAnal
             var current = Stat(fd);
             if (!Same(directory, current)) throw new AnalysisSourceChangedException();
             nint nativeStream = FdOpenDir(fd);
-            if (nativeStream == 0) throw new IOException("Directory enumeration is unavailable.");
+            if (nativeStream == 0) throw new IOException("Directory enumeration is unavailable.") { HResult = Marshal.GetLastPInvokeError() };
             stream = _handleLeases[fd].TransferToDirectory(nativeStream);
             _handleLeases[fd] = stream;
             fd = -1; // ownership transferred to DIR*
@@ -113,7 +113,7 @@ public sealed unsafe partial class UnixAnalysisBackend : IAnalysisBackend, IAnal
                 {
                     int error = Marshal.GetLastPInvokeError();
                     if (error is 0 or 1 or 13) prompt.Answered(); // the end, or refused (EPERM, EACCES)
-                    if (error != 0) throw new IOException("Directory enumeration did not finish.");
+                    if (error != 0) throw new IOException("Directory enumeration did not finish.") { HResult = error };
                     break;
                 }
                 prompt.Answered(); // the first read returned: any question has been answered
@@ -351,12 +351,13 @@ public sealed unsafe partial class UnixAnalysisBackend : IAnalysisBackend, IAnal
     private static AnalysisKind Kind(ushort mode) => (mode & 0xF000) switch { 0x8000 => AnalysisKind.File, 0x4000 => AnalysisKind.Directory, 0xA000 => AnalysisKind.Link, _ => AnalysisKind.Special };
     private static AnalysisKind DirectoryEntryKind(byte type) => type switch
     { 0 => AnalysisKind.Unknown, 4 => AnalysisKind.Directory, 8 => AnalysisKind.File, 10 => AnalysisKind.Link, _ => AnalysisKind.Special };
+    // I-01: each keeps its errno as its HResult, as .NET does for I/O errors on Unix, so the unread item says why.
     private AnalysisEntryUnavailableException OpenError(int error) => error switch
     {
-        18 => new(MeasurementState.Excluded, "source-mount-boundary"), // EXDEV from NO_XDEV, including file bind mounts
-        2 or 20 => new(MeasurementState.Changed, "entry-changed-before-observation"),
-        _ when error == (_mac ? 62 : 40) || error == (_mac ? 70 : 116) => new(MeasurementState.Changed, "entry-changed-before-observation"),
-        _ => new(MeasurementState.Failed, "entry-metadata-unavailable")
+        18 => new(MeasurementState.Excluded, "source-mount-boundary") { HResult = error }, // EXDEV from NO_XDEV, including file bind mounts
+        2 or 20 => new(MeasurementState.Changed, "entry-changed-before-observation") { HResult = error },
+        _ when error == (_mac ? 62 : 40) || error == (_mac ? 70 : 116) => new(MeasurementState.Changed, "entry-changed-before-observation") { HResult = error },
+        _ => new(MeasurementState.Failed, "entry-metadata-unavailable") { HResult = error }
     };
     AnalysisVolumeCapacity? IAnalysisVolumeBackend.ReadVolumeCapacity(CancellationToken cancellation)
     {

@@ -121,7 +121,8 @@ public sealed partial class MainViewModel
                 case CommandIds.Refresh:
                     Services.PrincipalNames.Invalidate();
                     Services.Metadata.Invalidate();
-                    if (location.Scheme == Schemes.Recovery) Services.Recovery.Forget(location);
+                    // Off the UI thread: the provider's lock waits while a scan in another tab runs.
+                    if (location.Scheme == Schemes.Recovery) await Task.Run(() => Services.Recovery.Forget(location));
                     tab.Refresh();
                     break;
                 case CommandIds.OpenTerminal when location.IsFileSystem:

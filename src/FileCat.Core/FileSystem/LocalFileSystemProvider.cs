@@ -85,6 +85,9 @@ public class LocalFileSystemProvider : ResourceProvider
 
     public override string GetDeviceKey(Location location) => PathUtil.GetDeviceKey(location.Path);
 
+    /// <summary>The local file systems' facts and exact-name lookups for name equivalence (C-02).</summary>
+    public override Compare.IFolderNameFacts? NameFacts => LocalFolderNameFacts.Instance;
+
     public override LocationCapabilities GetCapabilities(Location location) =>
         LocationCapabilities.Enumerate | LocationCapabilities.CreateDirectory | LocationCapabilities.CreateFile |
         LocationCapabilities.Delete | LocationCapabilities.Rename | LocationCapabilities.TransferTarget |
@@ -114,6 +117,10 @@ public class LocalFileSystemProvider : ResourceProvider
         // macOS can ask the person whether FileCat may read this folder, inside the open or the first read (I685).
         using var prompt = SystemPrompts.ReadingFolder(location.Path);
         bool asking = prompt.Kind is not null;
+        // A name that is not valid UTF-8 reads as U+FFFD and cannot be addressed exactly (two such names can alias a third,
+        // genuine U+FFFD name). It is left out before any of its metadata is read, and the listing says how many were:
+        // one such name no longer hides the whole folder.
+        int ambiguous = 0;
         try
         {
             // The folder is opened here, so a refusal to list it comes before any entry.
@@ -125,6 +132,13 @@ public class LocalFileSystemProvider : ResourceProvider
                     return entry;
                 }, ListOptions)
                 : new FileSystemEnumerable<EntryData>(location.Path, ToEntry, ListOptions);
+            if (!PathUtil.IsWindows)
+                enumerable.ShouldIncludePredicate = (ref FileSystemEntry fe) =>
+                {
+                    if (!fe.FileName.Contains('\uFFFD')) return true;
+                    ambiguous++;
+                    return false;
+                };
         }
         catch (UnauthorizedAccessException ex)
         {
@@ -169,8 +183,16 @@ public class LocalFileSystemProvider : ResourceProvider
             }
         }
         if (n > 0) sink.AddBatch(batch.AsSpan(0, n));
+        if (ambiguous > 0) sink.ReportNamesLeftOut(ambiguous, AmbiguousNamesLeftOut(ambiguous));
         return Task.CompletedTask;
     }
+
+    /// <summary>The listing issue for names left out because they are not valid UTF-8 or contain U+FFFD.</summary>
+    public static string AmbiguousNamesLeftOut(int count) => count == 1
+        ? "1 name not listed: not valid UTF-8 (or U+FFFD), so FileCat cannot address it exactly; " +
+            "rename it with a byte-preserving tool such as convmv to see it."
+        : $"{count:N0} names not listed: not valid UTF-8 (or U+FFFD), so FileCat cannot address them exactly; " +
+            "rename them with a byte-preserving tool such as convmv to see them.";
 
     /// <summary>
     /// The folder <paramref name="path"/> leads to when it is a link that denies listing itself while that folder lists;
@@ -210,6 +232,8 @@ public class LocalFileSystemProvider : ResourceProvider
         }
     }
 
+    private static readonly long UnknownTimeTicks = DateTime.FromFileTimeUtc(0).Ticks;
+
     internal static EntryData ToEntry(ref FileSystemEntry fe)
     {
         string name = fe.FileName.ToString();
@@ -217,17 +241,21 @@ public class LocalFileSystemProvider : ResourceProvider
         // reading that metadata: two invalid byte names can alias a third, valid U+FFFD file.
         PathUtil.RefuseAmbiguousUnixName(name);
         var attrs = fe.Attributes;
+        // An entry whose status cannot be read (its folder lists names but denies search) reports the FILETIME epoch and a
+        // zero length: both are unknown, not 1601 and empty.
+        long modified = fe.LastWriteTimeUtc.UtcTicks;
+        bool unknown = modified == UnknownTimeTicks;
         var e = new EntryData
         {
             Name = name,
             Kind = fe.IsDirectory ? EntryKind.Directory : EntryKind.File,
-            Size = fe.IsDirectory ? -1 : fe.Length,
-            Modified = fe.LastWriteTimeUtc.UtcTicks,
+            Size = fe.IsDirectory || unknown ? -1 : fe.Length,
+            Modified = unknown ? 0 : modified,
             // Not .NET's on Linux, which is the earlier of the modification and status change times: the birth time,
             // when the list asks for it (IEnumerationSink.IncludeBirthTimes), else unknown.
             Created = OperatingSystem.IsLinux() ? 0 : fe.CreationTimeUtc.UtcTicks,
             Attributes = (uint)attrs,
-            Flags = MapFlags(attrs),
+            Flags = MapFlags(attrs) | (!OperatingSystem.IsWindows() && name.StartsWith('.') ? EntryFlags.Hidden : EntryFlags.None),
         };
         return e;
     }

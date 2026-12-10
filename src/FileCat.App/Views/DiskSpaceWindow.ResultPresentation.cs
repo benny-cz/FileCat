@@ -8,6 +8,7 @@ using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Markup.Xaml.MarkupExtensions;
 using Avalonia.Media;
+using Avalonia.Threading;
 using FileCat.App.Controls;
 using FileCat.App.ViewModels;
 using FileCat.Core.Analysis;
@@ -106,8 +107,10 @@ public sealed partial class DiskSpaceWindow
             _warning = new(_coverage);
             _warning.SetWarning(true);
             Children.Add(_name);
-            Children.Add(_amount);
+            // I-11 (plan §2.2): an outcome such as "Folder contents were not read" comes above the amount it qualifies, in
+            // every inspector, as the copied text has it.
             Children.Add(_warning);
+            Children.Add(_amount);
             Children.Add(_details);
             Children.Add(_notes);
             Show(null, default, "Choose an entry in either chart or the table.");
@@ -141,42 +144,114 @@ public sealed partial class DiskSpaceWindow
         }
     }
 
-    private sealed class AnalysisActions : StackPanel
-    {
-        private readonly ToggleButton _trigger = new() { Content = "Analysis actions" };
-        public WrapPanel Commands { get; } = new() { ItemSpacing = 7, LineSpacing = 5, IsVisible = false };
+    /// <summary>The "Analysis actions ▾" menu of the approved plan (M-01).</summary>
+    private sealed class AnalysisActions() : AnalysisCommandMenu("Analysis actions",
+        "Saved analyses, comparisons, imports, exports, history, candidate recipes and resource limits.");
 
-        public AnalysisActions()
+    /// <summary>
+    /// A labeled menu button (M-01). Its items mirror the buttons and check boxes kept in <see cref="Commands"/>, a panel
+    /// that is never shown: every command keeps its own wiring, enabled state and help, and the menu is rebuilt each
+    /// time it opens. Choosing an item, or closing the menu, gives the keyboard back to the button.
+    /// </summary>
+    internal class AnalysisCommandMenu : Button
+    {
+        protected override Type StyleKeyOverride => typeof(Button);
+        private readonly MenuFlyout _menu = new() { Placement = PlacementMode.BottomEdgeAlignedLeft };
+        public WrapPanel Commands { get; } = new();
+        internal string Label { get; }
+
+        public AnalysisCommandMenu(string label, string help)
         {
-            Spacing = 5;
-            var help = "Show or hide saved analyses, output, history and other analysis commands.";
-            ToolTip.SetTip(_trigger, new RichTip("Analysis actions", detail: help));
-            AutomationProperties.SetHelpText(_trigger, help);
-            Children.Add(_trigger);
-            Children.Add(Commands);
-            _trigger.IsCheckedChanged += (_, _) => Commands.IsVisible = _trigger.IsChecked == true;
-            AddHandler(KeyDownEvent, (_, args) =>
+            Label = label;
+            Content = label + " ▾";
+            AutomationProperties.SetName(this, label);
+            AutomationProperties.SetHelpText(this, help);
+            ToolTip.SetTip(this, new RichTip(label, detail: help));
+            Flyout = _menu;
+            _menu.Opening += (_, _) => Rebuild();
+            // A menu closed by Esc, by its own items or by the program gives the keyboard back here; one dismissed by a
+            // press elsewhere leaves it where that press put it.
+            _menu.Opened += (_, _) =>
             {
-                if (args.Key != Key.Escape || !Commands.IsVisible) return;
-                Dismiss();
-                args.Handled = true;
-            }, RoutingStrategies.Tunnel);
+                _pointerDismissed = false; _watched = TopLevel.GetTopLevel(this);
+                _watched?.AddHandler(PointerPressedEvent, NotePointerPress, RoutingStrategies.Tunnel, handledEventsToo: true);
+            };
+            _menu.Closed += (_, _) =>
+            {
+                _watched?.RemoveHandler(PointerPressedEvent, NotePointerPress); _watched = null;
+                if (_pointerDismissed) return;
+                Dispatcher.UIThread.Post(() => { if (IsEffectivelyVisible && IsEffectivelyEnabled) Focus(NavigationMethod.Tab); }, DispatcherPriority.Input);
+            };
         }
 
-        public void Collapse() => Dismiss();
+        private TopLevel? _watched;
+        private bool _pointerDismissed;
+        private void NotePointerPress(object? sender, PointerPressedEventArgs e) => _pointerDismissed = true;
 
-        private void Dismiss()
+        public void Collapse() => _menu.Hide();
+        internal bool IsMenuOpen => _menu.IsOpen;
+
+        /// <summary>The shown command with this caption, or null when the menu does not offer it now.</summary>
+        internal Control? MenuCommand(string caption) => Commands.Children.Select(Inner)
+            .FirstOrDefault(command => command is { IsVisible: true } && Caption(command) == caption);
+
+        /// <summary>The captions the menu shows now, in order.</summary>
+        internal IReadOnlyList<string> Captions => Commands.Children.Where(child => child.IsVisible).Select(Inner)
+            .Where(command => command is { IsVisible: true }).Select(command => Caption(command!)).ToArray();
+
+        private static Control? Inner(Control child) => child is Border { Child: Control inner } ? inner : child;
+        private static string Caption(Control command) => (command as ContentControl)?.Content as string ?? AutomationProperties.GetName(command) ?? "";
+
+        private void Rebuild() => _menu.ItemsSource = Commands.Children.Select(child => Mirror(child, () => { _menu.Hide(); Focus(NavigationMethod.Tab); }))
+            .OfType<MenuItem>().ToList();
+
+        /// <summary>
+        /// A menu item that runs a shown command exactly as its button or check box would (M-01, M-12), with the same
+        /// caption, enabled state and help; null for a hidden command. <paramref name="chosen"/> runs first (closing the
+        /// menu and placing the keyboard), the command once the menu has gone, so a dialog it opens returns the
+        /// keyboard there.
+        /// </summary>
+        internal static MenuItem? Mirror(Control child, Action chosen)
         {
-            if (Commands.IsKeyboardFocusWithin) _trigger.Focus();
-            _trigger.IsChecked = false;
+            if (!child.IsVisible || Inner(child) is not { IsVisible: true } command) return null;
+            var item = new MenuItem { Header = Caption(command), IsEnabled = command.IsEffectivelyEnabled };
+            if (AutomationProperties.GetHelpText(command) is { Length: > 0 } help)
+            { ToolTip.SetTip(item, help); ToolTip.SetShowOnDisabled(item, true); }
+            if (command is CheckBox box)
+            {
+                item.ToggleType = MenuItemToggleType.CheckBox; item.IsChecked = box.IsChecked == true;
+                item.Click += (_, _) => { chosen(); box.IsChecked = box.IsChecked != true; };
+            }
+            else if (command is Button button)
+                item.Click += (_, _) =>
+                {
+                    chosen();
+                    Dispatcher.UIThread.Post(() => { if (button.IsEffectivelyEnabled) button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); });
+                };
+            else return null;
+            return item;
         }
     }
 
-    private Button CoverageDetails(Func<string?> details) => ActionButton("Coverage details", async () =>
+    /// <summary>
+    /// The Coverage details link. Below its summary it may list what the scan could not read (M-05); an item's action
+    /// ends the dialog with the work to do, which runs once the dialog has closed.
+    /// </summary>
+    private Button CoverageDetails(Func<string?> details, Func<DialogCloser, Control?>? unread = null,
+        Func<DialogCloser, Task<Control?>>? unreadAsync = null) => ActionButton("Coverage details", async () =>
     {
-        if (details() is not { Length: > 0 } text || _dialogs.IsOpen) return;
-        await _dialogs.ShowCustomAsync("Coverage details", new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap },
-            [new("Close coverage details", true, IsDefault: true, IsCancel: true)]);
+        if (_dialogs.IsOpen) return;
+        var closer = new DialogCloser();
+        // The private-index view reads its unread items from the recorded issues when the details open.
+        string? text = details(); var items = unread?.Invoke(closer) ?? (unreadAsync is null ? null : await unreadAsync(closer));
+        if (_dialogs.IsOpen) return;
+        if (text is not { Length: > 0 } && items is null) return;
+        var summary = new TextBlock { Text = text ?? "", TextWrapping = TextWrapping.Wrap };
+        Control content = items is null ? summary : new StackPanel { Spacing = 14, Children = { summary, items } };
+        // L-05: an information dialog closes with the standard "Close".
+        if (await _dialogs.ShowCustomAsync("Coverage details", content,
+            [new("Close", true, IsDefault: true, IsCancel: true)], closer: closer) is Func<Task> next)
+            await next();
     }, "Read measurement coverage, scan boundaries, issues and storage information.");
 
     private static string CoverageHeadline(NamespaceCoverage coverage, AnalysisFreshness freshness, bool compact = false)

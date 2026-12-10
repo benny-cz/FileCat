@@ -14,16 +14,21 @@ public sealed record ArchiveTransformInput
     /// time (ZIP's DOS field) use it; the worker never consults time-zone data of its own.
     /// </summary>
     public int LocalOffsetMinutes { get; }
+    /// <summary>Read-only, hidden, system and archive bits observed on the captured file; null keeps source bits on an edit commit.</summary>
+    public int? DosAttributes { get; }
     public ArchiveTransformInput(int id, long length, string sha256, DateTimeOffset modified, int mode = 0x1a4)
         : this(id, length, sha256, (ArchiveTimestamp)modified, mode) { }
-    public ArchiveTransformInput(int id, long length, string sha256, ArchiveTimestamp modified, int mode = 0x1a4, int? localOffsetMinutes = null)
+    public ArchiveTransformInput(int id, long length, string sha256, ArchiveTimestamp modified, int mode = 0x1a4,
+        int? localOffsetMinutes = null, int? dosAttributes = null)
     {
         ArchiveWritePolicy.ValidateDigest(sha256);
         int offset = localOffsetMinutes ?? ArchiveLocalClock.OffsetMinutes(modified);
         if (id <= 0 || length is < 0 or > ArchiveWritePolicy.MaxPayloadBytes || (mode & ~0x1ff) != 0 || !ArchiveLocalClock.Valid(offset) ||
+            dosAttributes is < 0 or > 0x27 || (dosAttributes.GetValueOrDefault() & ~0x27) != 0 ||
             length == 0 && sha256 != "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855")
             throw ArchiveManifestMember.Invalid();
         Id = id; Length = length; Sha256 = sha256; ModifiedTimestamp = modified; Mode = mode; LocalOffsetMinutes = offset;
+        DosAttributes = dosAttributes;
     }
 }
 

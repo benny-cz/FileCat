@@ -377,15 +377,40 @@ public sealed partial class MainViewModel
             }
             if ((criteria & CompareCriteria.Content) != 0) Notify("Comparing contents…");
             var io = new ComparisonIo(Services.Io, Services.Providers);
-            var result = await Task.Run(() => DirectoryCompare.CompareAsync(leftEntries, rightEntries, criteria, tol, async (ln, rn) =>
+            // The name checks (C-02) run on each folder's device worker, as its listing did, and both panels say how far
+            // they have come: on a share with many one-sided names they take minutes (C2 review).
+            bool finished = false;
+            string? checking = null;
+            var names = NameEquivalence.For(Services.Providers, checks => Avalonia.Threading.Dispatcher.UIThread.Post(() =>
             {
-                try
+                if (finished || !Current() || stop.IsCancellationRequested || checks.Done >= checks.Total) return;
+                checking = $"Checking names: {checks.Done:N0} of {checks.Total:N0}";
+                left.ComparisonLabel = right.ComparisonLabel = checking;
+            }));
+            DirectoryCompareResult result;
+            try
+            {
+                result = await Task.Run(() => DirectoryCompare.CompareAsync(leftEntries, rightEntries, criteria, tol, async (ln, rn) =>
                 {
-                    return await io.ContentEqualAsync(lp.GetItemRef(lloc, leftEntries.First(e => e.Name == ln)),
-                        rp.GetItemRef(rloc, rightEntries.First(e => e.Name == rn)), stop.Token);
+                    try
+                    {
+                        return await io.ContentEqualAsync(lp.GetItemRef(lloc, leftEntries.First(e => e.Name == ln)),
+                            rp.GetItemRef(rloc, rightEntries.First(e => e.Name == rn)), stop.Token);
+                    }
+                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or NotSupportedException) { return null; }
+                }, stop.Token, new ComparedFolders(lloc, rloc, names), io));
+            }
+            finally
+            {
+                // A stopped compare takes its progress away, as a finished one does before it shows what it found: a stop
+                // throws, and the label stayed until the panel was left (C2 review).
+                finished = true;
+                if (checking is not null)
+                {
+                    if (left.ComparisonLabel == checking) left.ComparisonLabel = null;
+                    if (right.ComparisonLabel == checking) right.ComparisonLabel = null;
                 }
-                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or NotSupportedException) { return null; }
-            }, stop.Token, caseInsensitiveNames: OperatingSystem.IsWindows() && lloc.IsFileSystem && rloc.IsFileSystem));
+            }
             if (!Current() || stop.IsCancellationRequested) return;
             left.Listing.UnmarkEverything();
             right.Listing.UnmarkEverything();
@@ -420,7 +445,9 @@ public sealed partial class MainViewModel
         if ((criteria & CompareCriteria.Size) != 0) how.Add("size");
         if ((criteria & CompareCriteria.Time) != 0) how.Add($"time ±{tolerance.TotalSeconds:0.#} s");
         if ((criteria & CompareCriteria.Content) != 0) how.Add("content");
-        bool caseInsensitive = OperatingSystem.IsWindows() && lloc.IsFileSystem && rloc.IsFileSystem;
+        // Names pair as each folder decides, with lookups (C-02); the window shows how far they have come.
+        Views.DirectoryDiffWindow? window = null;
+        var names = NameEquivalence.For(Services.Providers, checks => window?.ShowNameChecks(checks));
         var lcaps = Services.Providers.For(lloc).GetCapabilities(lloc);
         var rcaps = Services.Providers.For(rloc).GetCapabilities(rloc);
         static bool Writable(Location l, LocationCapabilities c) => l.IsFileSystem && (c & LocationCapabilities.TransferTarget) != 0;
@@ -438,7 +465,10 @@ public sealed partial class MainViewModel
                 var b = await Services.Io.Run(Services.Providers.For(rloc).GetDeviceKey(rloc), Core.Threading.IoPriority.Normal, _ =>
                 { ct.ThrowIfCancellationRequested(); return files.GetFinalPath(rloc.Path); });
                 if (!current() || ct.IsCancellationRequested) return;
-                overlap = string.IsNullOrWhiteSpace(a) || string.IsNullOrWhiteSpace(b) ? unknown : SyncPlanner.Overlap(lloc.Path, rloc.Path, p => p == lloc.Path ? a : b);
+                // Identity, off the UI thread, finds the same folder under another path, such as a bind mount.
+                overlap = string.IsNullOrWhiteSpace(a) || string.IsNullOrWhiteSpace(b) ? unknown
+                    : await Services.Io.Run(Services.Providers.For(rloc).GetDeviceKey(rloc), Core.Threading.IoPriority.Normal, _ =>
+                    { ct.ThrowIfCancellationRequested(); return SyncPlanner.Overlap(lloc.Path, rloc.Path, p => p == lloc.Path ? a : b, files.GetFileIdentity); });
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException) { overlap = unknown; }
         }
@@ -446,14 +476,14 @@ public sealed partial class MainViewModel
         // Where files cannot be replaced bound to what was compared, the plan keeps them rather than a step refusing later.
         bool Replaces(Location l) => l.IsFileSystem && Services.Platform.FileOperations.CanReplaceReviewed(l.Path);
         var sync = overlap is not null ? null : new Views.SyncContext(leftName, rightName, Writable(lloc, lcaps), Writable(rloc, rcaps),
-            (lcaps & LocationCapabilities.Recycle) != 0, (rcaps & LocationCapabilities.Recycle) != 0, OperatingSystem.IsWindows(),
+            (lcaps & LocationCapabilities.Recycle) != 0, (rcaps & LocationCapabilities.Recycle) != 0,
             (items, sourceIsLeft, permanent) => StartSync(items, sourceIsLeft, permanent, lloc, rloc), Replaces(lloc), Replaces(rloc));
-        Views.DirectoryDiffWindow.StartAsync(leftName, rightName,
+        window = Views.DirectoryDiffWindow.StartAsync(leftName, rightName,
             $"Compared by {string.Join(", ", how)}; folders on one side are listed once; links to folders are not followed." +
             (overlap is null ? "" : $" Synchronize is not offered. {overlap}"),
             // Without a synchronization to offer, nothing is reviewed for a Mirror's removals.
-            (progress, ct) => Task.Run(() => TreeCompare.CompareAsync(Services.Providers, lloc, rloc, criteria, tolerance, caseInsensitive, ct, progress,
-                new ComparisonIo(Services.Io, Services.Providers), Services.Platform.FileOperations, reviewRemovals: sync is not null)),
+            (progress, ct) => Task.Run(() => TreeCompare.CompareAsync(Services.Providers, lloc, rloc, criteria, tolerance, ct, progress,
+                new ComparisonIo(Services.Io, Services.Providers), Services.Platform.FileOperations, reviewRemovals: sync is not null, names: names)),
             (entries, leftSide) =>
             {
                 var set = Services.ResultSets.Create($"{(leftSide ? "Left" : "Right")} differences: {Path.GetFileName((leftSide ? leftName : rightName).TrimEnd('\\', '/'))}",
@@ -505,6 +535,14 @@ public sealed partial class MainViewModel
 
     // ---- Archives ----------------------------------------------------------------------------------------------
 
+    /// <summary>The host search of Ctrl+PgDn (cabinets inside a program or package); a test replaces it to observe
+    /// that the search is cancelled with its preparation.</summary>
+    internal Func<string, CancellationToken, bool> ContainsCabinetsProbe { get; set; } =
+        FileCat.Archives.ArchiveFormats.ContainsCabinets;
+
+    private bool IsUnpackArchive(ItemRef item) => item.FileSystemPath is { } path && !item.IsContainer &&
+        (Services.Archives.IsContainer(Path.GetFileName(path)) || Services.Zip.IsContainer(Path.GetFileName(path)));
+
     /// <summary>
     /// Ctrl+PgDn on a file that is not a known archive: open it by its signature, as ZIP (e.g. .docx, .apk) or as one of
     /// the read-only formats (a TAR, 7z, RAR, compressed file, or disc image under another name).
@@ -521,20 +559,41 @@ public sealed partial class MainViewModel
         try
         {
             var provider = Services.Providers.For(item.Parent);
-            var destination = await Services.Io.Run(provider.GetDeviceKey(item.Parent), Core.Threading.IoPriority.Interactive, _ =>
+            // The search stops when the preparation does (the listing changes, the tab closes) or the app shuts down (review
+            // E-04). Only the work sees the stop: the command still awaits its running call until that returns, so an ended
+            // preparation keeps the call it started until then and publishes nothing late (MetadataPreparationTests).
+            using var stop = CancellationTokenSource.CreateLinkedTokenSource(scope.Stop.Token, Services.Io.StoppingToken);
+            var result = await Services.Io.Run(provider.GetDeviceKey(item.Parent), Core.Threading.IoPriority.Interactive, ct =>
             {
+                using var search = CancellationTokenSource.CreateLinkedTokenSource(ct, stop.Token);
                 Check();
                 using var source = provider.OpenContent(item) ?? throw new NotSupportedException("This item has no readable content.");
                 using var stream = new SignatureStream(source, Check);
                 Span<byte> sig = stackalloc byte[4];
-                if (stream.ReadAtLeast(sig, 4, throwOnEndOfStream: false) == 4 && sig[0] == 'P' && sig[1] == 'K') return ZipProvider.ForFile(path);
+                if (stream.ReadAtLeast(sig, 4, throwOnEndOfStream: false) == 4 && sig[0] == 'P' && sig[1] == 'K')
+                    return (Destination: (Location?)ZipProvider.ForFile(path), Notice: (string?)null);
                 var kind = FileCat.Archives.ArchiveFormats.BySignature(stream);
-                return kind is null ? null : FileCat.Archives.ArchiveProvider.ForFile(path, kind);
+                if (kind == FileCat.Archives.ArchiveKind.EmbeddedCabinets)
+                {
+                    try
+                    {
+                        if (!ContainsCabinetsProbe(path, search.Token))
+                            return (Destination: (Location?)null,
+                                Notice: (string?)FileCat.Core.Archives.Cab.CabTexts.NoCabinetInside(Path.GetFileName(path)));
+                    }
+                    catch (InvalidDataException ex)
+                    {
+                        return (Destination: (Location?)null, Notice: (string?)ex.Message);
+                    }
+                }
+                return (Destination: kind is null ? null : FileCat.Archives.ArchiveProvider.ForFile(path, kind),
+                    Notice: (string?)null);
             });
             // Stale preparation neither navigates nor reports a late failure.
             if (!Current()) return true;
-            if (destination is null) return false;
-            tab.Navigate(destination);
+            if (result.Notice is { } notice) { Notify(notice); return true; }
+            if (result.Destination is null) return false;
+            tab.Navigate(result.Destination);
             return true;
         }
         catch (OperationCanceledException) { return true; }
@@ -550,7 +609,9 @@ public sealed partial class MainViewModel
         var tab = ActiveTab;
         var sel = tab?.Listing.GetSelection();
         if (tab is null || sel is null || sel.Count == 0) return;
-        var archives = sel.Where(s => s.FileSystemPath is { } p && !s.IsContainer).Select(s => s.FileSystemPath!).ToList();
+        List<string> archives;
+        try { archives = sel.Where(IsUnpackArchive).Select(s => s.FileSystemPath!).ToList(); }
+        finally { (sel as SelectionSnapshot)?.Release(); }
         if (archives.Count == 0)
         {
             Notify("Focus or mark archives to unpack.");
@@ -572,18 +633,19 @@ public sealed partial class MainViewModel
             var provider = Services.Providers.For(root);
             List<ItemRef> members;
             List<string> warnings;
+            List<string> notes;
             try
             {
                 // The approved archive paths and destination belong to this operation, independently of tab changes.
                 // Share bounded device workers with listings and viewers; retain the wait while an active call returns.
-                (members, warnings) = await Services.Io.Run(provider.GetDeviceKey(root), Core.Threading.IoPriority.Normal, _ =>
+                (members, warnings, notes) = await Services.Io.Run(provider.GetDeviceKey(root), Core.Threading.IoPriority.Normal, _ =>
                 {
                     if (Services.Io.IsStopped) throw new OperationCanceledException("Archive admission stopped.");
                     var list = new List<EntryData>();
                     var sink = new CollectSink(list);
                     provider.EnumerateAsync(root, sink, CancellationToken.None).GetAwaiter().GetResult();
                     if (Services.Io.IsStopped) throw new OperationCanceledException("Archive admission stopped.");
-                    return (list.Select(e => provider.GetItemRef(root, e)).ToList(), sink.Issues);
+                    return (list.Select(e => provider.GetItemRef(root, e)).ToList(), sink.Issues, sink.Notes);
                 });
             }
             catch (OperationCanceledException) when (Services.Io.IsStopped) { return; }
@@ -595,7 +657,9 @@ public sealed partial class MainViewModel
             if (Services.Io.IsStopped) return;
             if (members.Count == 0)
             {
-                Notify($"\"{Path.GetFileName(archive)}\" has no members to extract." + (warnings.Count == 0 ? "" : " " + string.Join(" ", warnings)), warnings.Count > 0);
+                string notice = warnings.Count == 0 && notes.Count > 0 ? string.Join(" ", notes)
+                    : $"\"{Path.GetFileName(archive)}\" has no members to extract." + (warnings.Count == 0 ? "" : " " + string.Join(" ", warnings));
+                Notify(notice, warnings.Count > 0);
                 continue;
             }
             if (warnings.Count > 0 && !await Dialogs.ConfirmAsync("Archive warnings",
@@ -612,12 +676,14 @@ public sealed partial class MainViewModel
     private sealed class CollectSink(List<EntryData> list) : IEnumerationSink
     {
         public List<string> Issues { get; } = [];
+        public List<string> Notes { get; } = [];
         public void AddBatch(ReadOnlySpan<EntryData> entries)
         {
             foreach (var e in entries) list.Add(e);
         }
 
         public void ReportIssue(string message) => Issues.Add(message);
+        public void ReportNote(string message) => Notes.Add(message);
     }
 
     // ---- Quick view --------------------------------------------------------------------------------------------

@@ -14,6 +14,7 @@ namespace FileCat.App;
 public partial class App : Application
 {
     public static StartupOptions StartupOptions { get; set; } = new();
+    internal static DesktopAdmission? StartupAdmission { get; set; }
 
     /// <summary>
     /// Set only by the never-shipped archive qualification host (tests/FileCat.ArchiveQualificationHost) through
@@ -26,12 +27,19 @@ public partial class App : Application
 
     public override void OnFrameworkInitializationCompleted()
     {
+        try { CompleteFrameworkInitialization(); }
+        finally { StartupAdmission?.ReleaseStartupClaim(); }
+    }
+
+    private void CompleteFrameworkInitialization()
+    {
         PlatformFactory.WindowsFactory = () => new Platform.Windows.WindowsPlatform();
         bool benchmark = StartupOptions.BenchmarkCount > 0;
         // The TV-01 benchmark runs on isolated, temporary state with synthetic listings.
         string? benchmarkRoot = benchmark ? Path.Combine(Path.GetTempPath(), "FileCat-benchmark-" + Guid.NewGuid().ToString("N")) : null;
         var services = QualificationServices?.Invoke(StartupOptions) ?? AppServices.Initialize(StartupOptions.Profile, benchmarkRoot,
-            StartupOptions.DataRoot, StartupOptions.AnalysisScratchParent);
+            StartupOptions.DataRoot, StartupOptions.AnalysisScratchParent, StartupAdmission?.MutationOwner);
+        if (StartupAdmission is { } admission) services.EnterDeviceScan = admission.TryEnterScan;
         string syntheticRoot = Path.Combine(benchmarkRoot ?? services.Paths.TempDirectory, "synthetic");
         if (benchmark)
         {
@@ -55,6 +63,16 @@ public partial class App : Application
         services.Icons.Native = NativeIconSource.TryCreate(services.Shell, () => services.AllowedShellPictures) ?? MacIconSource.TryCreate() ?? FreedesktopIconSource.TryCreate();
 
         var vm = new MainViewModel(services);
+        WorkspaceAutosaveSlot? workspaceSlot = null;
+        string? workspaceSlotWarning = null;
+        bool requireWorkspaceSlot = !benchmark && !ProcessAuthority.IsElevatedOrRoot;
+        if (requireWorkspaceSlot)
+        {
+            try { workspaceSlot = WorkspaceAutosaveSlot.Open(services.Paths); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)
+            { workspaceSlotWarning = "Workspace autosave is paused because its private local slot could not be claimed: " + Formatters.SafeName(ex.Message); }
+        }
+        vm.ConfigureWorkspaceAutosave(workspaceSlot, requireWorkspaceSlot);
         // A newer FileCat's layout is neither used nor saved over, even when the user resets the layout (plan §19.1).
         WorkspaceState? state = vm.LoadSavedWorkspace(reset: StartupOptions.ResetLayout);
 
@@ -64,6 +82,9 @@ public partial class App : Application
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             var window = new MainWindow(vm, vm.LoadStartupWindowPlacement(state, StartupOptions.ResetLayout));
+#if FILECAT_TEST_HOOKS
+            TraceHooks.Attach(vm, window);
+#endif
             // Periodic autosave keeps the layout recoverable even after a hard crash (plan §19.2).
             var autosave = new DispatcherTimer(TimeSpan.FromSeconds(60), DispatcherPriority.Background, (_, _) => vm.SaveWorkspace(null));
             autosave.Start();
@@ -81,6 +102,10 @@ public partial class App : Application
             try
             {
                 vm.Initialize(remembered?.State ?? state);
+                if (workspaceSlotWarning is not null) vm.Notify(workspaceSlotWarning, true);
+                else if (workspaceSlot is { IsPrimary: false })
+                    vm.Notify("Another FileCat session owns the usual workspace autosave. This window saves its layout as named workspace '" +
+                        Path.GetFileNameWithoutExtension(workspaceSlot.WorkspacePath) + "' so it can be opened later.");
                 if (remembered is not null)
                 {
                     if (remembered.Skipped > 0)
@@ -115,6 +140,7 @@ public partial class App : Application
                 // Sign-out or a forced exit: running jobs stop at their next safe boundary and journal the rest.
                 vm.StopJobsForExit(TimeSpan.FromSeconds(3));
                 services.Dispose();
+                workspaceSlot?.Dispose();
                 if (benchmarkRoot is not null)
                 {
                     try { Directory.Delete(benchmarkRoot, recursive: true); }

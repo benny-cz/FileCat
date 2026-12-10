@@ -182,7 +182,12 @@ public static class DuplicateFinder
         ct.ThrowIfCancellationRequested();
         try
         {
-            using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 81920, FileOptions.SequentialScan);
+            using var stream = SearchContentFile.Open(path, 81920);
+            if (stream is null)
+            {
+                lock (unreadable) unreadable.Add(path);
+                return null;
+            }
             using var sha = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
             var buffer = new byte[81920];
             long left = limit;

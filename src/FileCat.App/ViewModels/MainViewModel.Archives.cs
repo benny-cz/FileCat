@@ -4,7 +4,10 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using FileCat.App.Services;
 using FileCat.App.Views;
+using FileCat.Interactions;
+using FileCat.Archives;
 using FileCat.Core.Archives;
+using FileCat.Core.Archives.Cab;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
 using FileCat.Core.Listing;
@@ -297,7 +300,7 @@ public sealed partial class MainViewModel
             {
                 answer = await Dialogs.ShowCustomAsync(dialog.ExistingTarget ? "Add to archive" : "Create archive", body,
                     [new DialogButton("Cancel", "cancel", IsCancel: true), new DialogButton(dialog.ExistingTarget ? "Continue" : "Pack", "pack", IsDefault: true)],
-                    dialog.InitialFocus, canConfirm: () => dialog.CanConfirm);
+                    dialog.InitialFocus, canConfirm: () => dialog.CanConfirm, behavior: new DialogBehavior { DismissOnBackdrop = false });
             }
             finally { body.Child = null; }
             if (answer as string != "pack" || dialog.Selection is not { } choice || Services.Io.IsStopped) return;
@@ -318,15 +321,21 @@ public sealed partial class MainViewModel
             {
                 if (choice.Format.Format != ArchiveWriteFormat.Zip)
                 {
-                    if (!Services.Jobs.CanReviewArchive(new(choice.Path, null, [], Profile: choice.Profile)))
+                    bool cab = choice.Format.Format == ArchiveWriteFormat.Cab;
+                    var reviewProfile = cab ? ArchiveWriteProfile.ForCab(ArchiveCabMethod.Preserve, level: 3) : choice.Profile;
+                    if (!Services.Jobs.CanReviewArchive(new(choice.Path, null, [], Profile: reviewProfile)))
                     { dialog.ShowProblem("That filename already exists. Choose a new filename; the existing file will be kept."); continue; }
                     ArchiveJobPassword? existingPassword = null;
                     try
                     {
                         dialog.MarkExistingTarget();
                         var existingChoice = dialog.Selection ?? throw new ArgumentException("Review the existing archive's password.");
-                        existingPassword = dialog.CopyPassword();
-                        var reviewed = await ReviewArchiveTargetAsync(choice.Path, existingChoice.Profile!, existingPassword);
+                        var readAnswer = ProviderPromptGate.Ask(new ProviderSecretRequest(ProviderSecretKind.ArchiveReadPassword, choice.Path),
+                            userInitiated: true, synchronousOwnerThread: false, () => !Services.Io.IsStopped,
+                            dialog.CopyPassword, (ArchiveJobPassword?)null);
+                        if (!readAnswer.Presented) return;
+                        existingPassword = readAnswer.Value;
+                        var reviewed = await ReviewArchiveTargetAsync(choice.Path, cab ? reviewProfile! : existingChoice.Profile!, existingPassword);
                         if (reviewed is null || Services.Io.IsStopped) return;
                         if (choice.Format.IsStandalone)
                         {
@@ -342,8 +351,12 @@ public sealed partial class MainViewModel
                             dialog.CompleteTransfer();
                             return;
                         }
-                        if (!await Dialogs.ConfirmAsync("Add to this archive",
-                            $"Add {selected.Value.Summary} to {Path.GetFileName(choice.Path)}? The complete archive is rebuilt and verified before saving. Existing names are reviewed in the job.", "Add")) return;
+                        string question = cab
+                            ? $"Add {selected.Value.Summary} to “{CabTexts.ShortName(Path.GetFileName(choice.Path))}”? The files are compressed the way this cabinet already is; the method and level chosen in the dialog are not used. The complete cabinet is rebuilt and verified before saving. Existing names are reviewed in the job."
+                            : $"Add {selected.Value.Summary} to {Path.GetFileName(choice.Path)}? The complete archive is rebuilt and verified before saving. Existing names are reviewed in the job.";
+                        if (cab && ArchiveCabFeatures.CarriesSignature(reviewed.Assessment.Manifest.Features))
+                            question += " This cabinet is digitally signed. The change removes its signature; the job asks you to confirm that before it rebuilds the cabinet.";
+                        if (!await Dialogs.ConfirmAsync("Add to this archive", question, "Add")) return;
                         if (Services.Io.IsStopped) return;
                         if (reviewed.Profile.Encryption.Mode == ArchiveEncryptionMode.None) { existingPassword?.Dispose(); existingPassword = null; }
                         var additions = items.Select(item => new ArchiveChange(item.IsContainer ? ArchiveChangeKind.AddFolder : ArchiveChangeKind.AddFile,
@@ -358,15 +371,19 @@ public sealed partial class MainViewModel
                     catch (Exception error) when (error is IOException or UnauthorizedAccessException or NotSupportedException or ArgumentException or System.ComponentModel.Win32Exception)
                     {
                         if (Services.Io.IsStopped) return;
-                        dialog.ShowProblem("Cannot update this archive: " + Formatters.SafeName(error.Message) +
-                            " If it is password protected, enter its existing password and try again.");
+                        dialog.ShowProblem(choice.Format.Format == ArchiveWriteFormat.Cab
+                            ? "Cannot update this archive: " + (error is ArchiveWriteException write && ArchiveWriteMessages.Attached(write) is { } attached
+                                ? attached : Formatters.SafeName(error.Message))
+                            : "Cannot update this archive: " + Formatters.SafeName(error.Message) +
+                                " If it is password protected, enter its existing password and try again.");
                         continue;
                     }
                     finally { existingPassword?.Dispose(); }
                 }
                 // Plan §11.2 step 5: an existing ZIP is changed only after an explicit "Add to this archive", never silently.
                 if (!await Dialogs.ConfirmAsync("Add to this archive",
-                    $"{Path.GetFileName(choice.Path)} already exists. Add {selected.Value.Summary} to it? Choose Cancel to pick another filename; the existing archive is kept.",
+                    $"{Path.GetFileName(choice.Path)} already exists. Add {selected.Value.Summary} to it? " +
+                    "New files use Deflate at the normal compression level. Choose Cancel to pick another filename.",
                     "Add")) continue;
                 if (Services.Io.IsStopped) return;
                 await AddToArchiveTransferAsync(JobKind.Copy, items, ZipProvider.ForFile(choice.Path), new TransferOptions(),
@@ -388,12 +405,19 @@ public sealed partial class MainViewModel
                 return;
             }
             var plan = new ArchivePlan(choice.Path, null, changes, Profile: choice.Profile);
-            if (!Services.Jobs.ArchiveAvailability(plan).Available)
-            { dialog.ShowProblem("Writing this format is unavailable here. Choose another format or location."); continue; }
+            if (Services.Jobs.ArchiveAvailability(plan) is { Available: false } refused)
+            {
+                dialog.ShowProblem(refused.Reason ?? "Writing this format is unavailable here. Choose another format or location.");
+                continue;
+            }
             ArchiveJobPassword? password = null;
             try
             {
-                password = dialog.TakePassword();
+                var writeAnswer = ProviderPromptGate.Ask(new ProviderSecretRequest(ProviderSecretKind.ArchiveWritePassword, choice.Path),
+                    userInitiated: true, synchronousOwnerThread: false, () => !Services.Io.IsStopped,
+                    dialog.TakePassword, (ArchiveJobPassword?)null);
+                if (!writeAnswer.Presented) return;
+                password = writeAnswer.Value;
                 Services.Jobs.SubmitArchive(plan, password, description: description, register: job =>
                 {
                     if (originLocation is not null) _jobOrigins[job] = (origin, originLocation);
@@ -408,7 +432,7 @@ public sealed partial class MainViewModel
         }
     }
 
-    /// <summary>Test archive: decompress every member of the selected ZIPs (or the open archive) and compare checksums.</summary>
+    /// <summary>Test the selected ZIP and CAB files or the archive open in the panel.</summary>
     private void TestArchives()
     {
         var tab = ActiveTab;
@@ -418,25 +442,81 @@ public sealed partial class MainViewModel
             SubmitTest([ItemRef.ForFileSystemPath(archive, EntryKind.File)]);
             return;
         }
-        var sel = SourceSelection();
-        if (sel is null) return;
-        List<ItemRef> zips;
-        try { zips = sel.Value.Items.Where(i => i.FileSystemPath is { } p && !i.IsContainer &&
-                                              Services.Providers.TryGet(Schemes.Zip, out var z) && z is ZipProvider zp && zp.IsContainer(i.Name)).ToList(); } finally { ItemSources.Release(sel.Value.Items); }
-        if (zips.Count == 0)
+        if (tab?.Location is { Scheme: Schemes.Archive, Container: { } container } location &&
+            ArchiveFormats.KindOf(location.Session, Path.GetFileName(container.Path)) == ArchiveKind.Cab)
         {
-            Notify("Select ZIP archives (or open one) to test them.", true);
+            if (container.IsFileSystem)
+                SubmitTest([ItemRef.ForFileSystemPath(container.Path, EntryKind.File)], Schemes.Archive);
+            else
+                Notify(CabTexts.TestNested, true);
             return;
         }
-        SubmitTest(zips);
+        var selection = tab?.Listing.GetSelection(includeHiddenMarks: true);
+        if (selection is null)
+        {
+            Notify(CabTexts.SelectToTest, true);
+            return;
+        }
+        List<ItemRef> zips, cabinets;
+        bool nestedCabinet;
+        try
+        {
+            Services.Providers.TryGet(Schemes.Zip, out var zip);
+            Services.Providers.TryGet(Schemes.Archive, out var archive);
+            (zips, cabinets, nestedCabinet) = TestSelection(selection, archive as IArchiveTester, zip as ZipProvider);
+        }
+        finally { ItemSources.Release(selection); }
+        if (zips.Count == 0 && cabinets.Count == 0)
+        {
+            Notify(nestedCabinet ? CabTexts.TestNested : CabTexts.SelectToTest, true);
+            return;
+        }
+        if (zips.Count != 0) SubmitTest(zips);
+        if (cabinets.Count != 0) SubmitTest(cabinets, Schemes.Archive);
     }
 
-    private void SubmitTest(IReadOnlyList<ItemRef> archives)
+    /// <summary>
+    /// What Test does with a selection: the ZIP files and the cabinets it tests by their file-system paths, and whether
+    /// a cabinet in it is inside another archive or file (<see cref="IsNestedCabinet"/>), which explains an empty result
+    /// with CAB-T-14 instead of CAB-T-10.
+    /// </summary>
+    internal static (List<ItemRef> Zips, List<ItemRef> Cabinets, bool NestedCabinet) TestSelection(IEnumerable<ItemRef> selection,
+        IArchiveTester? tester, ZipProvider? zip)
+    {
+        var zips = new List<ItemRef>();
+        var cabinets = new List<ItemRef>();
+        bool nested = false;
+        foreach (var item in selection)
+        {
+            if (item.Kind != EntryKind.File) continue;
+            if (item.FileSystemPath is not { } path)
+            {
+                nested |= IsNestedCabinet(item, tester);
+                continue;
+            }
+            if (tester is not null && tester.CanTest(path)) cabinets.Add(item);
+            else if (zip is not null && zip.IsContainer(item.Name)) zips.Add(item);
+        }
+        return (zips, cabinets, nested);
+    }
+
+    /// <summary>
+    /// Whether a selected file is a cabinet inside an archive, a program's host listing or a file's hidden data (an
+    /// alternate data stream named <c>x.cab</c>), which Test explains with CAB-T-14, "inside another archive or file"
+    /// (plan §3.1, §5.2.8; CABS question 5). A cabinet on a remote panel, a device or in the Recycle Bin is in no other
+    /// file: it gets CAB-T-10 like any selection without a testable file (CABE EF-02).
+    /// </summary>
+    internal static bool IsNestedCabinet(ItemRef item, IArchiveTester? tester) =>
+        item.Kind == EntryKind.File && item.FileSystemPath is null &&
+        (item.Parent.Scheme is Schemes.Archive or Schemes.Zip or Schemes.HiddenData) && tester is not null && tester.CanTest(item.Name);
+
+    private void SubmitTest(IReadOnlyList<ItemRef> archives, string? testerScheme = null)
     {
         var job = Services.Jobs.Submit(new JobRequest
         {
             Kind = JobKind.ArchiveTest,
             Sources = archives,
+            ArchiveTestProviderScheme = testerScheme,
             Description = archives.Count == 1 ? $"Test \"{archives[0].Name}\"" : $"Test {archives.Count:N0} archives",
         });
         if (ActiveTab is { } tab) Track(job, tab);
@@ -464,12 +544,12 @@ public sealed partial class MainViewModel
     {
         try
         {
-            string text = await Services.Io.Run(PathUtil.GetDeviceKey(items[0].FileSystemPath!), Core.Threading.IoPriority.Background, token =>
+            PackEstimateResult result = await Services.Io.Run(PathUtil.GetDeviceKey(items[0].FileSystemPath!), Core.Threading.IoPriority.Background, token =>
             {
                 using var both = CancellationTokenSource.CreateLinkedTokenSource(ct, token);
                 return PackEstimate.Measure(items.Select(item => (item.FileSystemPath!, item.IsContainer)).ToArray(), folder, both.Token);
             }, ct);
-            if (!ct.IsCancellationRequested) dialog.ShowEstimate(text);
+            if (!ct.IsCancellationRequested) dialog.SetEstimate(result);
         }
         catch (Exception error) when (error is OperationCanceledException or IOException or UnauthorizedAccessException)
         { if (!ct.IsCancellationRequested) dialog.ShowEstimate("The size of the selection could not be checked."); }

@@ -80,6 +80,13 @@ public interface ISftpChannel : IDisposable
     RemoteStat? Stat(string path);
 
     /// <summary>
+    /// What answers to exactly <paramref name="path"/>, with a link reported as itself and the name sent as it is (SFTP
+    /// LSTAT, no REALPATH first): the lookup of name equivalence (C-02). Null when nothing does. May be called from several
+    /// threads at once. A channel without such a request answers with <see cref="Stat"/>.
+    /// </summary>
+    RemoteStat? LookupExact(string path, CancellationToken ct) => Stat(path);
+
+    /// <summary>
     /// What reading <paramref name="path"/> would see now (links followed), to tell whether content changed; null when no
     /// content is there. SFTP asks the server's own stat of the exact path, one request (release issue I42), where
     /// <see cref="Stat"/> has SSH.NET resolve the path first.

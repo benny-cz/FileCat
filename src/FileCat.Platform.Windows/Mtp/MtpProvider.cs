@@ -11,7 +11,16 @@ public sealed record MtpDeviceTag(string DeviceId, string Manufacturer) : IDispl
 }
 
 /// <summary>An object as listed: its device object ID (valid for this connection).</summary>
-public sealed record MtpObjectTag(string ObjectId, bool IsStorage);
+public sealed record MtpObjectTag(string ObjectId, bool IsStorage) : IProviderSourceIdentity
+{
+    public string SourceIdentity => ObjectId;
+}
+
+/// <summary>Capture the current device folder by object ID before presenting a terminal write review.</summary>
+public interface IMtpMutationDestination
+{
+    string CaptureDestinationIdentity(Location folder, LocationCapabilities needed, CancellationToken ct);
+}
 
 /// <summary>
 /// Phones, cameras, and players over MTP through Windows Portable Devices (P8). Locations name folders by path from
@@ -20,7 +29,7 @@ public sealed record MtpObjectTag(string ObjectId, bool IsStorage);
 /// a slash in their name, or sharing a name with a sibling, are shown but not acted on, since a path could not name them
 /// unambiguously.
 /// </summary>
-public sealed class MtpProvider : ResourceProvider
+public sealed class MtpProvider : ResourceProvider, ISelectedSourceReview, IMtpMutationDestination
 {
     private readonly ConcurrentDictionary<string, DeviceState> _devices = new(StringComparer.Ordinal);
 
@@ -91,11 +100,12 @@ public sealed class MtpProvider : ResourceProvider
     /// <summary>
     /// Inside a storage FileCat offers what the device can do there: reading always; creating, renaming and deleting as far
     /// as the device's driver lists them (an iPhone's lists deleting only) and the storage allows (a write-protected card
-    /// is read-only). The device level lists storages only.
+    /// is read-only). The device level can read its storages as folder roots but cannot write to them.
     /// </summary>
     public override LocationCapabilities GetCapabilities(Location location)
     {
-        if (IsDeviceList(location) || location.Path.Length == 0) return LocationCapabilities.Enumerate;
+        if (IsDeviceList(location)) return LocationCapabilities.Enumerate;
+        if (location.Path.Length == 0) return LocationCapabilities.Enumerate | LocationCapabilities.ReadContent;
         var (device, storage) = Allowed(location);
         return Offered(device, storage);
     }
@@ -235,6 +245,34 @@ public sealed class MtpProvider : ResourceProvider
         if (batch.Count > 0) sink.AddBatch(batch.ToArray());
     }, ct);
 
+    /// <summary>Bind the selected rows to the same device objects and named parent path before a reviewed download.</summary>
+    public bool MatchesSelectedSources(IReadOnlyList<ItemRef> items, CancellationToken ct)
+    {
+        if (items.Count == 0 || items.Any(item => item.Parent.Scheme != Scheme ||
+            item.Parent.Session is null || string.IsNullOrEmpty(item.ProviderSourceIdentity) ||
+            item.Flags.HasFlag(EntryFlags.Unavailable))) return false;
+        foreach (var parent in items.Select(item => item.Parent).Distinct())
+        {
+            ct.ThrowIfCancellationRequested();
+            var session = Session(parent.Session!);
+            string current = Wpd.DeviceObjectId;
+            if (parent.Path.Length > 0)
+            {
+                foreach (string part in parent.Path.Split('/', StringSplitOptions.RemoveEmptyEntries))
+                {
+                    ct.ThrowIfCancellationRequested();
+                    var matching = session.Children(current, ct).Where(child => child.Name == part && child.IsFolder).ToArray();
+                    if (matching.Length != 1) return false;
+                    current = matching[0].Id;
+                }
+            }
+            // Resolve may remember a folder from the old listing. A newly substituted folder at the same path
+            // must force a fresh review even when its children happen to have matching names and sizes.
+            if (!StringComparer.Ordinal.Equals(current, Resolve(parent))) return false;
+        }
+        return SelectedSourceReview.Matches(this, items, ct);
+    }
+
     private static string Join(string folder, string name) => folder.Length == 0 ? name : folder + "/" + name;
 
     /// <summary>The object ID of a folder location, looked up by name from the storages down (and remembered).</summary>
@@ -266,6 +304,68 @@ public sealed class MtpProvider : ResourceProvider
             id = found;
         }
         return id;
+    }
+
+    /// <summary>Walk the named folder chain afresh; a cached path alone cannot authorize a device write.</summary>
+    public string CaptureDestinationIdentity(Location folder, LocationCapabilities needed, CancellationToken ct)
+    {
+        if (folder.Scheme != Schemes.Mtp || folder.Session is null || folder.Path.Length == 0)
+            throw new IOException("Open a storage or a folder inside it before changing the device.");
+        var session = Session(folder.Session);
+        // A reconnect may change a card's access. Re-read the storage list instead of trusting an earlier panel visit.
+        var storages = session.Children(Wpd.DeviceObjectId, ct);
+        var state = State(folder.Session);
+        lock (state.Lock)
+        {
+            state.Access.Clear();
+            Remember(state, storages);
+        }
+        if ((GetCapabilities(folder) & needed) != needed)
+            throw new IOException(ExplainUnavailable(folder, needed));
+        string id = Wpd.DeviceObjectId;
+        string path = string.Empty;
+        var observed = new List<(string Path, string Id)>();
+        foreach (var part in folder.Path.Split('/'))
+        {
+            ct.ThrowIfCancellationRequested();
+            if (part.Length == 0) throw new IOException("The device folder path is incomplete.");
+            var matches = (path.Length == 0 ? storages : session.Children(id, ct))
+                .Where(child => child.IsFolder && child.Name == part).ToArray();
+            if (matches.Length != 1)
+                throw new IOException($"The device folder \"{part}\" changed or cannot be distinguished. Refresh and review it again.");
+            id = matches[0].Id;
+            path = Join(path, part);
+            observed.Add((path, id));
+        }
+        ct.ThrowIfCancellationRequested();
+        if (!NamedParentChainMatches(folder, id, session.Get))
+            throw new IOException("The device folder changed while it was being reviewed. Refresh and review it again.");
+        // The worker's subsequent Find/Resolve must use the exact chain just validated, not an earlier listing's IDs.
+        lock (state.Lock)
+            foreach (var (part, objectId) in observed) state.Ids[part] = objectId;
+        return id;
+    }
+
+    internal bool MatchesDestinationIdentity(Location folder, string identity, LocationCapabilities needed, CancellationToken ct)
+    {
+        try
+        {
+            return StringComparer.Ordinal.Equals(CaptureDestinationIdentity(folder, needed, ct), identity);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or DirectoryNotFoundException)
+        { return false; }
+    }
+
+    /// <summary>A cheap per-file guard after the job's full fresh destination walk.</summary>
+    internal bool MatchesBoundDestinationIdentity(Location folder, string identity, LocationCapabilities needed)
+    {
+        try
+        {
+            if ((GetCapabilities(folder) & needed) != needed) return false;
+            return NamedParentChainMatches(folder, identity, Session(folder.Session!).Get);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        { return false; }
     }
 
     /// <summary>The object of an item in a folder location, or null when it is not there.</summary>
@@ -320,10 +420,55 @@ public sealed class MtpProvider : ResourceProvider
         return parent.WithPath(Join(parent.Path, entry.Name));
     }
 
+    /// <summary>A selected folder must still be the same object under the same named device path before walking it.</summary>
+    public override Location? GetChildLocation(ItemRef item)
+    {
+        if (item.Kind != EntryKind.Directory || item.Flags.HasFlag(EntryFlags.Unavailable) ||
+            item.Parent.Scheme != Scheme || string.IsNullOrEmpty(item.ProviderSourceIdentity)) return null;
+        try
+        {
+            if (!ParentPathCurrent(item.Parent) || Find(item.Parent, item.Name) is not { IsFolder: true } folder ||
+                !StringComparer.Ordinal.Equals(folder.Id, item.ProviderSourceIdentity)) return null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        { return null; }
+        if (item.Parent.Path.Split('/').Length >= 64) return null;
+        return item.Parent.WithPath(Join(item.Parent.Path, item.Name));
+    }
+
+    private bool ParentPathCurrent(Location parent)
+    {
+        if (parent.Session is null) return false;
+        var session = Session(parent.Session);
+        return NamedParentChainMatches(parent, Resolve(parent), session.Get);
+    }
+
+    /// <summary>Check the named ancestors by object ID without re-listing a potentially large photo folder per file.</summary>
+    internal static bool NamedParentChainMatches(Location parent, string parentId, Func<string, PortableObject?> get)
+    {
+        if (parent.Session is null) return false;
+        if (parent.Path.Length == 0) return parentId == Wpd.DeviceObjectId;
+        string[] names = parent.Path.Split('/');
+        if (names.Length > 64 || names.Any(name => name.Length == 0)) return false;
+        string id = parentId;
+        for (int i = names.Length - 1; i >= 0; i--)
+        {
+            if (get(id) is not { IsFolder: true, ParentId: { } ancestor } folder ||
+                !StringComparer.Ordinal.Equals(folder.Name, names[i])) return false;
+            id = ancestor;
+        }
+        return id == Wpd.DeviceObjectId;
+    }
+
     public override IContentSource? OpenContent(ItemRef item)
     {
         var obj = Find(item.Parent, item.Name) ?? throw new FileNotFoundException("The file is no longer on the device.");
         if (obj.IsFolder) throw new IOException("This is a folder.");
+        if (item.ProviderSourceIdentity is { } identity &&
+            (!ParentPathCurrent(item.Parent) || !StringComparer.Ordinal.Equals(identity, obj.Id) ||
+             item.Size >= 0 && item.Size != obj.Size ||
+             item.Modified > 0 && item.Modified != obj.ModifiedUtc.Ticks))
+            throw new IOException("The selected device file changed. Refresh the device panel and review it again.");
         return new MtpContentSource(Session(item.Parent.Session!), obj);
     }
 

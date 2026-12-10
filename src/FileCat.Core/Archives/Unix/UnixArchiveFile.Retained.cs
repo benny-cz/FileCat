@@ -70,7 +70,10 @@ internal sealed partial class UnixArchiveFile
         try { modified = new(metadata.Native.Modified.Seconds, checked((int)metadata.Native.Modified.Nanoseconds)); }
         catch (ArchiveWriteException ex) when (ex.Reason == ArchiveWriteReason.UnsupportedFeature) { } // Out of the admitted UTC range.
         return new(version, parent.Identity.ToString(), KnownName, metadata.Digest, metadata.Origin, modified,
-            (int)(metadata.Native.Mode & 0x1ff)); // New members capture ordinary bits; full native mode remains in the review digest.
+            (int)(metadata.Native.Mode & 0x1ff))
+        {
+            DosAttributes = 0x20 | ((metadata.Native.Mode & 0x80) == 0 ? 0x01 : 0),
+        }; // New members capture ordinary bits; full native mode remains in the review digest.
     }
     string IArchiveRetainedArtifact.ReviewCreation(ArchiveArtifactReservation reservation, CancellationToken ct)
     {

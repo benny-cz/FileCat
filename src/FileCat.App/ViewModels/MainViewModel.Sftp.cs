@@ -3,6 +3,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
+using FileCat.Interactions;
 using FileCat.App.Services;
 using FileCat.Core.Diagnostics;
 using FileCat.Core.Jobs;
@@ -23,33 +24,43 @@ public sealed partial class MainViewModel
     private sealed class WindowInteraction(MainViewModel vm) : IRemoteInteraction
     {
         public HostKeyDecision DecideHostKey(RemoteProfile profile, HostKeyCheck check) =>
-            OnUi(() => vm.DecideHostKeyAsync(profile, check), HostKeyDecision.Reject);
+            OnUi(new ProviderTrustRequest(ProviderTrustKind.SshHostKey, profile.Display, Changed: check.Status == HostKeyStatus.Changed),
+                () => vm.DecideHostKeyAsync(profile, check), HostKeyDecision.Reject);
 
         public SecretAnswer? AskSecret(RemoteProfile profile, SecretRequest request) =>
-            OnUi(() => vm.AskSecretAsync(profile, request), null);
+            OnUi(new ProviderSecretRequest(request.Passphrase ? ProviderSecretKind.SshKeyPassphrase : ProviderSecretKind.RemotePassword,
+                    profile.Display, Retry: request.Retry, CanSave: request.CanSave),
+                () => vm.AskSecretAsync(profile, request), null);
 
         public IReadOnlyList<string>? AnswerPrompts(RemoteProfile profile, string instruction, IReadOnlyList<(string Prompt, bool Echo)> prompts) =>
-            OnUi(() => vm.AnswerPromptsAsync(profile, instruction, prompts), null);
+            OnUi(new ProviderSecretRequest(ProviderSecretKind.KeyboardInteractive, profile.Display),
+                () => vm.AnswerPromptsAsync(profile, instruction, prompts), null);
 
         public HostKeyDecision DecideCertificate(RemoteProfile profile, FileCat.Remote.Ftp.CertificateCheck check) =>
-            OnUi(() => vm.DecideCertificateAsync(profile, check), HostKeyDecision.Reject);
+            OnUi(new ProviderTrustRequest(ProviderTrustKind.TlsCertificate, profile.Display,
+                    Changed: check.Status == FileCat.Remote.Ftp.CertificateStatus.Changed),
+                () => vm.DecideCertificateAsync(profile, check), HostKeyDecision.Reject);
 
-        public bool AllowUnencrypted(RemoteProfile profile) => OnUi(() => vm.AllowUnencryptedAsync(profile), false);
+        public bool AllowUnencrypted(RemoteProfile profile) =>
+            OnUi(new ProviderTrustRequest(ProviderTrustKind.UnencryptedFtp, profile.Display),
+                () => vm.AllowUnencryptedAsync(profile), false);
 
         public void Inform(RemoteProfile profile, string message) => Dispatcher.UIThread.Post(() => vm.Notify(message, isError: true));
 
-        private T OnUi<T>(Func<Task<T>> ask, T refused)
+        private T OnUi<T>(ProviderPromptRequest request, Func<Task<T>> ask, T refused)
         {
-            // Tabs restored at startup reconnect silently when they can, but never open questions nobody asked for.
-            if (vm.QuietConnect)
+            // Tabs restored at startup never open questions nobody asked for. A stopped host or a question arriving
+            // on the UI thread cannot borrow that thread to wait for its own dialog.
+            var answer = ProviderPromptGate.Ask(request, !vm.QuietConnect, Dispatcher.UIThread.CheckAccess(),
+                () => !vm.Services.Io.IsStopped,
+                () => Dispatcher.UIThread.InvokeAsync(ask).GetAwaiter().GetResult(), refused);
+            if (answer.Disposition == ProviderPromptDisposition.Deferred)
                 throw new PromptDeferredException("Not connected yet: FileCat asks for server keys and passwords only after you start working. Press Ctrl+R to connect.");
-            // Blocking the UI thread for its own dialog would hang it: such a request is refused (and is a bug).
-            if (Dispatcher.UIThread.CheckAccess())
+            if (!answer.Presented && Dispatcher.UIThread.CheckAccess())
             {
                 AppLog.Warn("A connection question was asked on the UI thread and refused.");
-                return refused;
             }
-            return Dispatcher.UIThread.InvokeAsync(ask).GetAwaiter().GetResult();
+            return answer.Value;
         }
     }
 

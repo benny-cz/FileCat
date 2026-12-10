@@ -1,6 +1,7 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:fc="using:FileCat.App.Controls">
+        xmlns:fc="using:FileCat.App.Controls"
+        xmlns:services="using:FileCat.App.Services">
   <!-- All colors come from semantic Fc* tokens supplied by ThemeManager (plan §18.2). -->
 
   <Style Selector="Window">
@@ -12,8 +13,9 @@
 
   <Style Selector="Border.panel">
     <Setter Property="Background" Value="{DynamicResource FcPanel}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource FcBorder}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource FcPanelFrameBorder}" />
     <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{DynamicResource FcPanelFrameCornerRadius}" />
   </Style>
   <!-- Where F5 and F6 go: the target's frame is in the target color (the active panel's is thicker, in the active color) -->
   <Style Selector="Border.panel.target">
@@ -21,6 +23,7 @@
   </Style>
   <Style Selector="Border.panel.active">
     <Setter Property="BorderBrush" Value="{DynamicResource FcActiveAccent}" />
+    <Setter Property="BorderThickness" Value="2" />
   </Style>
 
   <Style Selector="TextBlock.muted">
@@ -42,7 +45,7 @@
     <Setter Property="Foreground" Value="{DynamicResource FcTextMuted}" />
     <Setter Property="Padding" Value="{DynamicResource FcTabPadding}" />
     <Setter Property="Margin" Value="0,0,1,0" />
-    <Setter Property="CornerRadius" Value="4,4,0,0" />
+    <Setter Property="CornerRadius" Value="{DynamicResource FcPanelTabCornerRadius}" />
     <Setter Property="BorderThickness" Value="0,0,0,2" />
     <Setter Property="BorderBrush" Value="Transparent" />
     <Setter Property="MinHeight" Value="{DynamicResource FcTabHeight}" />
@@ -166,7 +169,7 @@
     <Setter Property="VerticalAlignment" Value="Center" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
     <Setter Property="HorizontalContentAlignment" Value="Center" />
-    <Setter Property="CornerRadius" Value="3" />
+    <Setter Property="CornerRadius" Value="{DynamicResource FcSmallCornerRadius}" />
     <Setter Property="FontSize" Value="{DynamicResource FcRoleFontSize}" />
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="BorderThickness" Value="1" />
@@ -190,7 +193,7 @@
 
   <!-- Role badges (non-color cue: text) -->
   <Style Selector="Border.badge">
-    <Setter Property="CornerRadius" Value="3" />
+    <Setter Property="CornerRadius" Value="{DynamicResource FcSmallCornerRadius}" />
     <Setter Property="Padding" Value="6,1" />
     <Setter Property="Margin" Value="4,2" />
     <Setter Property="VerticalAlignment" Value="Center" />
@@ -207,6 +210,7 @@
        resources, so a theme change recolors every panel's number at once, as it does the TARGET chip (I663). -->
   <Style Selector="Border.panelNumber">
     <Setter Property="Background" Value="{DynamicResource FcHeader}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource FcSmallCornerRadius}" />
   </Style>
   <Style Selector="Border.panelNumber > TextBlock">
     <Setter Property="Foreground" Value="{DynamicResource FcTextMuted}" />
@@ -222,6 +226,12 @@
   <Style Selector="Border.status">
     <Setter Property="Background" Value="{DynamicResource FcStatusBackground}" />
     <Setter Property="Padding" Value="{DynamicResource FcStatusPadding}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource FcGridLine}" />
+    <Setter Property="BorderThickness" Value="{DynamicResource FcStatusBorderThickness}" />
+  </Style>
+  <Style Selector="TextBlock.commandPrompt">
+    <Setter Property="Foreground" Value="{DynamicResource FcCommandPromptForeground}" />
+    <Setter Property="FontWeight" Value="{DynamicResource FcCommandPromptWeight}" />
   </Style>
   <!-- Where a dragged tab goes: a bar in the accent between two tabs. -->
   <Style Selector="Border.tabDropMarker">
@@ -245,11 +255,11 @@
   </Style>
   <Style Selector="Button.fkey">
     <Setter Property="Background" Value="{DynamicResource FcKeyBarBackground}" />
-    <Setter Property="Padding" Value="4,2" />
+    <Setter Property="Padding" Value="{DynamicResource FcFunctionKeyPadding}" />
     <Setter Property="Margin" Value="1,0" />
     <Setter Property="HorizontalAlignment" Value="Stretch" />
-    <Setter Property="HorizontalContentAlignment" Value="Left" />
-    <Setter Property="CornerRadius" Value="2" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="CornerRadius" Value="{DynamicResource FcFunctionKeyCornerRadius}" />
     <Setter Property="Focusable" Value="False" />
     <Setter Property="MinHeight" Value="{DynamicResource FcFKeyHeight}" />
   </Style>
@@ -261,7 +271,9 @@
     <Setter Property="Opacity" Value="0.72" />
   </Style>
   <Style Selector="TextBlock.fkeynum">
-    <Setter Property="Foreground" Value="{DynamicResource FcKeyBarKey}" />
+    <Setter Property="Foreground" Value="{DynamicResource FcFunctionKeyLegendForeground}" />
+    <Setter Property="Background" Value="{DynamicResource FcFunctionKeyLegendBackground}" />
+    <Setter Property="Padding" Value="{DynamicResource FcFunctionKeyLegendPadding}" />
     <Setter Property="FontWeight" Value="Bold" />
     <Setter Property="Margin" Value="0,0,4,0" />
   </Style>
@@ -277,7 +289,7 @@
     <Setter Property="Background" Value="{DynamicResource FcCard}" />
     <Setter Property="BorderBrush" Value="{DynamicResource FcBorder}" />
     <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="CornerRadius" Value="{DynamicResource FcDialogCardCornerRadius}" />
     <Setter Property="BoxShadow" Value="0 8 32 0 #50000000" />
   </Style>
   <Style Selector="Border.dialogHeader">
@@ -297,14 +309,14 @@
     <Setter Property="Background" Value="{DynamicResource FcHeader}" />
     <Setter Property="BorderBrush" Value="{DynamicResource FcActiveAccent}" />
     <Setter Property="BorderThickness" Value="3,0,0,0" />
-    <Setter Property="CornerRadius" Value="3" />
+    <Setter Property="CornerRadius" Value="{DynamicResource FcSmallCornerRadius}" />
     <Setter Property="Padding" Value="12,9" />
   </Style>
   <Style Selector="Border.reviewWarnings">
     <Setter Property="Background" Value="{DynamicResource FcHeader}" />
     <Setter Property="BorderBrush" Value="{DynamicResource FcWarning}" />
     <Setter Property="BorderThickness" Value="3,0,0,0" />
-    <Setter Property="CornerRadius" Value="3" />
+    <Setter Property="CornerRadius" Value="{DynamicResource FcSmallCornerRadius}" />
     <Setter Property="Padding" Value="12,9" />
   </Style>
   <Style Selector="Border.reviewActionCard">
@@ -525,7 +537,7 @@
     <Setter Property="Background" Value="{DynamicResource FcCard}" />
     <Setter Property="BorderBrush" Value="{DynamicResource FcBorder}" />
     <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="CornerRadius" Value="6" />
+    <Setter Property="CornerRadius" Value="{DynamicResource FcPopupCornerRadius}" />
     <Setter Property="Padding" Value="12,6" />
     <Setter Property="BoxShadow" Value="0 4 16 0 #40000000" />
   </Style>
@@ -538,7 +550,7 @@
     <Setter Property="Background" Value="{DynamicResource FcCard}" />
     <Setter Property="BorderBrush" Value="{DynamicResource FcFocusBorder}" />
     <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="CornerRadius" Value="3" />
+    <Setter Property="CornerRadius" Value="{DynamicResource FcSmallCornerRadius}" />
     <Setter Property="Padding" Value="5,0" />
     <Setter Property="Margin" Value="-5,-1" />
   </Style>
@@ -559,10 +571,35 @@
     <Setter Property="MinHeight" Value="{DynamicResource FcDialogTabHeight}" />
     <Setter Property="Padding" Value="{DynamicResource FcDialogTabPadding}" />
   </Style>
+  <!-- Disk usage tabs (L-04): drawn as the panels' tabs are (Button.tab), not as Fluent's underlined page links. -->
+  <Style Selector="TabItem.analysisTab">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource FcTextMuted}" />
+    <Setter Property="BorderThickness" Value="0,0,0,2" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="CornerRadius" Value="{DynamicResource FcPanelTabCornerRadius}" />
+    <Setter Property="FontWeight" Value="Normal" />
+  </Style>
+  <Style Selector="TabItem.analysisTab:selected">
+    <Setter Property="Background" Value="{DynamicResource FcPanel}" />
+    <Setter Property="Foreground" Value="{DynamicResource FcText}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource FcActiveAccent}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector="TabItem.analysisTab /template/ Border#PART_SelectedPipe">
+    <Setter Property="IsVisible" Value="False" />
+  </Style>
+  <Style Selector="TabItem.analysisTab:pointerover /template/ Border#PART_LayoutRoot">
+    <Setter Property="Background" Value="{DynamicResource FcFocusBackground}" />
+    <Setter Property="TextElement.Foreground" Value="{DynamicResource FcText}" />
+  </Style>
 
   <Style Selector="Menu">
     <!-- Transparent in most themes: the window (or a theme's stained glass) shows through. -->
     <Setter Property="Background" Value="{DynamicResource FcMenuBackground}" />
+  </Style>
+  <Style Selector="MenuItem">
+    <Setter Property="FontFamily" Value="{ReflectionBinding Path=^, Source={x:Static services:ThemeManager.MenuFont}}" />
   </Style>
 
   <!-- The toolbar (D-49): flat icon buttons that show a frame when pointed at, and thin rules between the groups. -->
@@ -579,9 +616,12 @@
     <Setter Property="BorderBrush" Value="Transparent" />
     <Setter Property="Padding" Value="{DynamicResource FcToolbarPadding}" />
     <Setter Property="Margin" Value="1" />
-    <Setter Property="CornerRadius" Value="3" />
+    <Setter Property="CornerRadius" Value="{DynamicResource FcSmallCornerRadius}" />
     <Setter Property="MinWidth" Value="0" />
     <Setter Property="MinHeight" Value="{DynamicResource FcToolbarHeight}" />
+  </Style>
+  <Style Selector="Image.toolbarCaptionIcon">
+    <Setter Property="IsVisible" Value="{DynamicResource FcToolbarCaptionIconVisible}" />
   </Style>
   <Style Selector="Button.toolbar:pointerover /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource FcFocusBackground}" />
@@ -597,7 +637,7 @@
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="BorderBrush" Value="Transparent" />
-    <Setter Property="CornerRadius" Value="3" />
+    <Setter Property="CornerRadius" Value="{DynamicResource FcSmallCornerRadius}" />
     <Setter Property="Margin" Value="0,1,2,1" />
     <Setter Property="Padding" Value="3,0" />
     <Setter Property="MinWidth" Value="0" />
@@ -620,7 +660,7 @@
     <Setter Property="BorderBrush" Value="Transparent" />
     <Setter Property="Padding" Value="{DynamicResource FcDrivePadding}" />
     <Setter Property="Margin" Value="0,0,1,0" />
-    <Setter Property="CornerRadius" Value="3" />
+    <Setter Property="CornerRadius" Value="{DynamicResource FcSmallCornerRadius}" />
     <Setter Property="MinWidth" Value="0" />
     <Setter Property="MinHeight" Value="{DynamicResource FcDriveHeight}" />
     <Setter Property="FontSize" Value="{DynamicResource FcDriveFontSize}" />
@@ -665,7 +705,7 @@
     <Setter Property="Foreground" Value="{DynamicResource FcText}" />
     <Setter Property="BorderBrush" Value="{DynamicResource FcBorder}" />
     <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="CornerRadius" Value="6" />
+    <Setter Property="CornerRadius" Value="{DynamicResource FcPopupCornerRadius}" />
     <Setter Property="Padding" Value="10,7" />
     <Setter Property="MaxWidth" Value="420" />
     <Setter Property="FontFamily" Value="{DynamicResource FcFontFamily}" />

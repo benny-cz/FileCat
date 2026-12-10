@@ -1,6 +1,8 @@
 using System.Collections.Immutable;
 using System.Text.Json;
+using FileCat.Core.Archives.Unix;
 using FileCat.Core.Content;
+using FileCat.Core.FileSystem;
 
 namespace FileCat.Platform.Windows;
 
@@ -47,6 +49,18 @@ public static class HexPatchExport
             return review.Ranges.Count;
         }
         if (review.NeedsEfsConsent) return review.PublishBound(Write, ct);
+        if (OperatingSystem.IsLinux())
+        {
+            LinuxReviewedTextOutput.SaveNewStage(review.Destination, output =>
+            {
+                using var stream = new FileStream(UnixArchiveNative.Duplicate(output), FileAccess.Write,
+                    bufferSize: 64 * 1024, isAsync: false);
+                Write(stream);
+                stream.Flush(flushToDisk: true);
+            }, () => ct.ThrowIfCancellationRequested(), () => { }, ct, review.ReviewedDestination,
+                () => { ct.ThrowIfCancellationRequested(); review.RequireSourceProtection(); });
+            return review.Ranges.Count;
+        }
         bool created = false;
         try
         {

@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Security.Principal;
 using FileCat.Core.Jobs;
 using FileCat.Core.Resources;
 using Microsoft.Win32;
@@ -32,7 +33,7 @@ public static class RegistryChangeRunner
             RegistryAction.SetValue => SetValue(change, log),
             RegistryAction.DeleteValue => DeleteValue(change, log),
             RegistryAction.CreateKey => CreateKey(change, log, ct),
-            RegistryAction.RenameKey => RenameKey(change, log),
+            RegistryAction.RenameKey => RenameKey(change, log, ct),
             RegistryAction.CopyValue => CopyValue(change, log, removeSource: false),
             RegistryAction.RenameValue => CopyValue(change, log, removeSource: true),
             RegistryAction.CopyKey => CopyKey(change, log, checkpoint, ct),
@@ -60,6 +61,23 @@ public static class RegistryChangeRunner
     }
 
     private static Location Child(Location key, string name) => key.WithPath(key.Path.Length == 0 ? name : key.Path + "\\" + name);
+
+    /// <summary>Conservatively refuses copying a subtree into itself, including HKCU/HKU current-user aliases.</summary>
+    public static bool CopyTargetWithinSource(Location sourceParent, string name, Location targetParent)
+    {
+        string Canonical(string path)
+        {
+            if (!path.Equals("HKCU", StringComparison.OrdinalIgnoreCase) &&
+                !path.StartsWith("HKCU\\", StringComparison.OrdinalIgnoreCase)) return path;
+            string sid = WindowsIdentity.GetCurrent().User?.Value ??
+                throw new InvalidOperationException("The current Registry user identity is unavailable.");
+            return "HKU\\" + sid + path[4..];
+        }
+        string source = Canonical(Child(sourceParent, name).Path);
+        string target = Canonical(targetParent.Path);
+        return target.Equals(source, StringComparison.OrdinalIgnoreCase) ||
+            target.StartsWith(source + "\\", StringComparison.OrdinalIgnoreCase);
+    }
 
     private static RegistryChange? SetValue(RegistryChange c, IRegistryStepLog log)
     {
@@ -99,9 +117,13 @@ public static class RegistryChangeRunner
             TreeDigest: RegistryTree.Digest(RegistryTree.Scan(Child(c.Key, c.Name), ct)));
     }
 
-    private static RegistryChange? RenameKey(RegistryChange c, IRegistryStepLog log)
+    private static RegistryChange? RenameKey(RegistryChange c, IRegistryStepLog log, CancellationToken ct)
     {
         if (c.TargetName is null) throw new ArgumentException("The new key name is missing.");
+        if (c.TreeDigest is { } digest &&
+            !string.Equals(digest, RegistryTree.Digest(RegistryTree.Scan(Child(c.Key, c.Name), ct)),
+                StringComparison.Ordinal))
+            throw new RegistryConflictException("The key subtree changed since confirmation. Review its scope again.");
         using var parent = WindowsRegistryProvider.Open(c.Key, writable: true);
         if (RegistryRaw.SubKeyExists(parent, c.TargetName)) throw new RegistryConflictException("The destination key already exists.");
         // The key is opened as itself, checked and renamed through that one handle: renamed by name, a link put in its
@@ -112,7 +134,8 @@ public static class RegistryChangeRunner
         RegistryRaw.RenameOpenKey(key, c.TargetName);
         if (!RegistryRaw.SubKeyExists(parent, c.TargetName)) throw new IOException("Rename result could not be verified.");
         log.Done(step, StepOutcome.Committed);
-        return new RegistryChange(RegistryAction.RenameKey, c.Key, c.TargetName, TargetName: c.Name);
+        return new RegistryChange(RegistryAction.RenameKey, c.Key, c.TargetName, TargetName: c.Name,
+            TreeDigest: c.TreeDigest);
     }
 
     private static RegistryChange? CopyValue(RegistryChange c, IRegistryStepLog log, bool removeSource)
@@ -148,6 +171,8 @@ public static class RegistryChangeRunner
     private static RegistryChange? CopyKey(RegistryChange c, IRegistryStepLog log, Action checkpoint, CancellationToken ct)
     {
         if (c.TargetKey is null || c.TargetName is null) throw new ArgumentException("A destination key and name are required.");
+        if (CopyTargetWithinSource(c.Key, c.Name, c.TargetKey))
+            throw new RegistryConflictException("The destination is inside the source subtree. Choose a separate Registry key.");
         var sourceRoot = Child(c.Key, c.Name);
         var snapshot = RegistryTree.Scan(sourceRoot, ct);
         if (snapshot.LinkCount > 0) throw new NotSupportedException("This subtree contains Registry links. It was not copied; links are never traversed implicitly.");

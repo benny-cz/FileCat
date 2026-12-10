@@ -903,7 +903,7 @@ public static partial class PeInspector
         string? text = value.ReadSerializedString();
         string type = md.GetString(name);
         if (type.EndsWith("Attribute", StringComparison.Ordinal)) type = type[..^"Attribute".Length];
-        return text is null ? null : (Printable(type), Printable(text.Length > 512 ? text[..512] + "…" : text));
+        return text is null ? null : (Printable(type), Printable(text.Length > 512 ? text[..512] + "..." : text));
     }
 
     // ---- Debug, load configuration, TLS, relocations ------------------------------------------------------------------
@@ -1123,7 +1123,7 @@ public static partial class PeInspector
         return Printable(Encoding.ASCII.GetString(end < 0 ? bytes : bytes[..end]));
     }
 
-    private static string Printable(string s) => new(s.Select(c => char.IsControl(c) ? '?' : c).ToArray());
+    internal static string Printable(string s) => new(s.Select(c => char.IsControl(c) ? '?' : c).ToArray());
 
     /// <summary>A byte, or 0 past the end: an optional header may be shorter than its fields (a damaged size, a cut file).</summary>
     private static byte U8(ReadOnlySpan<byte> b, int at) => at >= 0 && at < b.Length ? b[at] : (byte)0;

@@ -14,10 +14,16 @@ public sealed partial class DiskSpaceWindow
     private sealed partial class SessionView
     {
         private readonly Button _save, _openSaved, _compare;
-        private bool _persistenceBusy;
+        private CommandFocus? _commandFocus;
+        /// <summary>A save, open, compare or export of this tab is running; its command gets the keyboard back after it (M-22).</summary>
+        private bool _persistenceBusy
+        {
+            get => field;
+            set { if (field == value) return; field = value; (_commandFocus ??= new(this)).Busy(value); }
+        }
         private sealed record SavedChoice(string Name, AnalysisSavedEntry? Entry, AnalysisPendingDeletion? Pending = null, AnalysisPendingReplacement? Replacement = null)
         {
-            public override string ToString() => AnalysisNames.Display(Name, 240) + (Replacement is not null ? " · replacement pending · review remaining versions" : Pending is not null ? " · pending removal · " + (Pending.PayloadPresent ? "saved file present" : "saved file absent") : Entry is null ? " · unindexed" : " · " + Entry.SavedUtc.ToLocalTime().ToString("g") + " · " + Entry.Bytes.ToString("N0") + " bytes" + (Entry.Coverage == NamespaceCoverage.CompleteUnderPolicy ? "" : " · partial"));
+            public override string ToString() => AnalysisNames.Display(Name, 240) + (Replacement is not null ? " · replacement pending · review remaining versions" : Pending is not null ? " · pending removal · " + (Pending.PayloadPresent ? "saved file present" : "saved file absent") : Entry is null ? " · unindexed" : " · " + Entry.SavedUtc.ToLocalTime().ToString("g") + " · " + DiskSpaceViewModel.Bytes((UInt128)Math.Max(0L, Entry.Bytes)) + (Entry.Coverage == NamespaceCoverage.CompleteUnderPolicy ? "" : " · partial"));
         }
 
         private async Task SaveAsync()
@@ -28,19 +34,22 @@ public sealed partial class DiskSpaceWindow
             try
             {
                 using var revision = Model.CaptureDisplayedRevision();
-                var name = new TextBox { Text = "Analysis " + DateTime.Now.ToString("yyyy-MM-dd HHmmss", System.Globalization.CultureInfo.InvariantCulture) + ".fcdsa", PlaceholderText = "Analysis name.fcdsa", MaxLength = 120 };
+                var name = new TextBox { Text = "Analysis " + DiskSpaceViewModel.FileStamp(DateTime.Now) + ".fcdsa", PlaceholderText = "Analysis name.fcdsa", MaxLength = 120 };
                 AutomationProperties.SetName(name, "Inventory filename");
                 var error = new TextBlock { TextWrapping = TextWrapping.Wrap };
                 var body = new StackPanel { Spacing = 8, Children =
                 {
                     new TextBlock { Text = "Save the entire captured inventory, including paths, identities and observed metadata. File contents are excluded. The display filter does not limit this save.", TextWrapping = TextWrapping.Wrap },
-                    new TextBlock { Text = "Saved analyses folder: " + AnalysisNames.Display(Model.SavedDirectory ?? "") + "\nObserved " + revision.Snapshot.Identity.StartedUtc.ToString("u") + " – " + revision.Snapshot.Identity.ObservedUtc.ToString("u") + ". " + (revision.Snapshot.Coverage == NamespaceCoverage.CompleteUnderPolicy ? "Traversal complete under the captured policy." : "Partial observations remain partial.") + " The live scan can continue.", TextWrapping = TextWrapping.Wrap },
+                    new TextBlock { Text = "Saved analyses folder: " + AnalysisNames.Display(Model.SavedDirectory ?? "") + "\nObserved " + DiskSpaceViewModel.LocalInterval(revision.Snapshot.Identity.StartedUtc, revision.Snapshot.Identity.ObservedUtc) + ". " + (revision.Snapshot.Coverage == NamespaceCoverage.CompleteUnderPolicy ? "Traversal complete under the captured policy." : "Partial observations remain partial.") + " The live scan can continue.", TextWrapping = TextWrapping.Wrap },
                     name, error
                 } };
                 name.TextChanged += (_, _) => error.Text = string.IsNullOrEmpty(name.Text) ? "" : InventoryNameError(name.Text);
                 AutomationProperties.SetLiveSetting(error, Avalonia.Automation.AutomationLiveSetting.Assertive);
+                WatchEnter(name);
                 var result = await _window._dialogs.ShowCustomAsync("Save named analysis", body,
                     [new DialogButton("Cancel", false, IsDefault: true, IsCancel: true), new DialogButton("Save new inventory", true) { IsAvailable = () => InventoryNameError(name.Text) is null }], name);
+                // M-21: Cancel stays the default, but a name ended with Enter is told that nothing was saved.
+                if (result is not true && !_disposed && EnterPressed(name) && !string.IsNullOrWhiteSpace(name.Text)) Model.SetStatus(NotSavedByEnter);
                 if (result is not true || _disposed) return;
                 var existing = await WithInventoryProgress("Checking inventory name", token => Model.FindSavedReplacementAsync(name.Text!, token));
                 if (_disposed) return;
@@ -118,7 +127,7 @@ public sealed partial class DiskSpaceWindow
                 } };
                 if (captured is not null)
                 {
-                    body.Children.Insert(1, new TextBlock { Text = "Current metric: " + ComparisonMetric(metric) + " · observed " + captured.Snapshot.Identity.StartedUtc.ToString("u") + " – " + captured.Snapshot.Identity.ObservedUtc.ToString("u") + ". " + (captured.Snapshot.Coverage == NamespaceCoverage.CompleteUnderPolicy ? "Captured traversal complete under policy." : "Captured observations are partial."), TextWrapping = TextWrapping.Wrap });
+                    body.Children.Insert(1, new TextBlock { Text = "Current metric: " + ComparisonMetric(metric) + " · observed " + DiskSpaceViewModel.LocalInterval(captured.Snapshot.Identity.StartedUtc, captured.Snapshot.Identity.ObservedUtc) + ". " + (captured.Snapshot.Coverage == NamespaceCoverage.CompleteUnderPolicy ? "Captured traversal complete under policy." : "Captured observations are partial."), TextWrapping = TextWrapping.Wrap });
                     body.Children.Insert(2, mapRoots);
                 }
                 SavedChoice? SelectedChoice() => choices.SelectedItem is SavedChoice selected && selected.Name == name.Text ? selected : null;

@@ -105,24 +105,9 @@ internal static class PermissionOperationReport
             ? $"{outcome}. {DescendantsUnverified}" : outcome;
     }
 
-    internal static string Describe(PermissionVerdict verdict) => verdict switch
-    {
-        PermissionVerdict.Verified => "Verified changed",
-        PermissionVerdict.AlreadyMatching => "Already matched",
-        PermissionVerdict.AppliedWithFolderDrift => "Applied while the folder changed",
-        PermissionVerdict.Partial => "Partially applied",
-        PermissionVerdict.FailedBeforeChange => "Failed before change",
-        PermissionVerdict.Conflict => "Reviewed state changed",
-        PermissionVerdict.Uncertain => "Outcome uncertain",
-        PermissionVerdict.Skipped => "Skipped",
-        _ => "Unattempted"
-    };
+    /// <summary>A verdict in words, shared with the terminal (<see cref="PermissionWords"/>).</summary>
+    internal static string Describe(PermissionVerdict verdict) => PermissionWords.Verdict(verdict);
 
-    private static string Verification(PermissionVerification verification, bool propagation) => verification switch
-    {
-        PermissionVerification.SameObject => propagation ? "same root read back" : "same object read back",
-        PermissionVerification.ServerPath => "server path read back",
-        PermissionVerification.Unavailable => "read-back unavailable",
-        _ => "no call dispatched"
-    };
+    private static string Verification(PermissionVerification verification, bool propagation) =>
+        PermissionWords.Verification(verification, propagation);
 }

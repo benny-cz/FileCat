@@ -3,6 +3,16 @@ using FileCat.Core.Jobs;
 
 namespace FileCat.Platform.Windows;
 
+/// <summary>Registers the existing Registry job executor for Windows hosts that do not construct WindowsPlatform.</summary>
+public static class WindowsRegistryJobs
+{
+    public static void Register()
+    {
+        if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException();
+        JobExecutors.ExtraExecutors[JobKind.Registry] = (job, _, _, journal) => new RegistryExecutor(job, journal);
+    }
+}
+
 /// <summary>
 /// One narrow, captured Registry plan per job. Every step records intent before mutating; each committed change
 /// leaves a guarded inverse for undo. A plan stops at its first failed change unless its steps are independent (undo).

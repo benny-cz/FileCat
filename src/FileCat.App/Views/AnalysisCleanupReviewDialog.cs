@@ -21,6 +21,7 @@ public sealed partial class DiskSpaceWindow
     private static class AnalysisCleanupReviewDialog
     {
         private const int PageSize = 32;
+        internal const string ShowInResultsCaption = "Show selection in results";
 
         private sealed record Entry(ulong Id, AnalysisPathMetadata? Path, string Label)
         {
@@ -32,14 +33,22 @@ public sealed partial class DiskSpaceWindow
             public override string ToString() => Label;
         }
 
-        internal static async Task<bool> ShowAsync(IDialogService dialogs, ImmutableHashSet<ulong> paths, string selection, AnalysisVerb verb, bool basket,
+        /// <summary>
+        /// The review's outcome: keep the files, choose a copy destination, or (L-22) show the reviewed entries in a results tab,
+        /// where the panels' own commands review what this analyzer cannot do itself.
+        /// </summary>
+        internal enum Outcome { Keep, ChooseCopy, ShowInResults }
+
+        /// <param name="resultsRefusal">Why the entries cannot be shown in a results tab, or null when they can (L-22).</param>
+        internal static async Task<Outcome> ShowAsync(IDialogService dialogs, ImmutableHashSet<ulong> paths, string selection, AnalysisVerb verb, bool basket,
             SessionIdentity identity, ImmutableArray<RootBinding> roots, AnalysisOrigin origin, AnalysisTaint taint, AnalysisPhase phase,
             NamespaceCoverage coverage, AnalysisFreshness freshness, bool hasRuntimeContext,
             Func<ulong, CancellationToken, Task<AnalysisPathMetadata?>> findPath,
             Func<ulong, CancellationToken, Task<AnalysisPathMetadata>> readPath,
             Func<AnalysisPathMetadata, CancellationToken, Task<AnalysisCleanupReviewEvidence>> readEvidence,
             Func<CancellationToken, Task<AnalysisSelectionVisibility>> classify,
-            Func<CancellationToken, Task<AnalysisCleanupTotals>> summarize, string? copyRefusal, CancellationToken lifetime)
+            Func<CancellationToken, Task<AnalysisCleanupTotals>> summarize, string? copyRefusal, CancellationToken lifetime,
+            string? resultsRefusal = null)
         {
             var ids = paths.Order().ToArray();
             var locations = roots.ToDictionary(location => location.Id, StringComparer.Ordinal);
@@ -106,7 +115,8 @@ public sealed partial class DiskSpaceWindow
                 }
             };
             var selectionScope = ReadingLabel("Secondary");
-            selectionScope.Text = $"{selection} · {ids.Length:N0} {(ids.Length == 1 ? "path" : "paths")} · 0 included · {ids.Length:N0} kept";
+            // L-22: the selection and its size; no "0 included · N kept" counter, as the review has no control that includes an entry.
+            selectionScope.Text = $"{selection} · {ids.Length:N0} {(ids.Length == 1 ? "path" : "paths")}";
             var selectionReading = new StackPanel { Spacing = 4, Children = { selectionScope, selectionTotals, measuredDetails, visibility } };
             if (coverage != NamespaceCoverage.CompleteUnderPolicy)
             {
@@ -153,9 +163,15 @@ public sealed partial class DiskSpaceWindow
             };
 
             string title = verb == AnalysisVerb.Copy ? "Review copy" : verb == AnalysisVerb.Move ? "Review move" : "Review cleanup";
-            var completion = dialogs.ShowCustomAsync(title, body,
-                [new("Cancel / Keep files", false, IsDefault: true, IsCancel: true),
-                 new(choices[initialChoice].Confirmation, true) { Presentation = confirm, IsAvailable = CanChooseCopyFolder }],
+            // L-22: where the analyzer cannot act itself, the entries open in a results tab, where the panels' commands (Delete,
+            // Copy, Move) review the live files; that is the review's way on rather than a dead end.
+            DialogButton[] buttons = resultsRefusal is null
+                ? [new("Cancel / Keep files", false, IsDefault: true, IsCancel: true),
+                   new(ShowInResultsCaption, Outcome.ShowInResults),
+                   new(choices[initialChoice].Confirmation, true) { Presentation = confirm, IsAvailable = CanChooseCopyFolder }]
+                : [new("Cancel / Keep files", false, IsDefault: true, IsCancel: true),
+                   new(choices[initialChoice].Confirmation, true) { Presentation = confirm, IsAvailable = CanChooseCopyFolder }];
+            var completion = dialogs.ShowCustomAsync(title, body, buttons,
                 closer: closer, resizable: true, behavior: new DialogBehavior { SizeKey = "analysis.cleanup-review" });
             pageWork = LoadPageAsync(0);
             var countsWork = ReadVisibilityAsync();
@@ -168,7 +184,9 @@ public sealed partial class DiskSpaceWindow
                 await Task.WhenAll(pageWork, detailWork, countsWork, totalsWork);
             }
             if (unconfirmed is not null) throw unconfirmed;
-            return selected is true && CanChooseCopyFolder() && !lifetime.IsCancellationRequested;
+            if (lifetime.IsCancellationRequested) return Outcome.Keep;
+            if (selected is Outcome.ShowInResults) return Outcome.ShowInResults;
+            return selected is true && CanChooseCopyFolder() ? Outcome.ChooseCopy : Outcome.Keep;
 
             bool CanChooseCopyFolder() => action.SelectedItem is ActionChoice { Verb: AnalysisVerb.Copy } &&
                 binding.Length == 0 && copyRefusal is null && !lifetime.IsCancellationRequested;
@@ -181,7 +199,8 @@ public sealed partial class DiskSpaceWindow
                     : choice.Verb == AnalysisVerb.Copy && copyRefusal is not null ? copyRefusal : capabilities.For(choice.Verb).Reason;
                 actionStatus.SetWarning(!choose);
                 availability.Text = (offered.Length == 1 ? choice.Label + ". " : "") +
-                    (binding.Length == 0 ? "" : binding + " ") + reason;
+                    (binding.Length == 0 ? "" : binding + " ") + reason +
+                    (choose || resultsRefusal is not null ? "" : " " + ShowInResultsCaption + " opens these entries in a results tab, where the panels' commands review the live files.");
                 spaceEffect.Text = choice.SpaceEffect;
                 confirm.Update(new(choose ? "Choose copy destination…" : choice.Confirmation, HelpText: reason));
             }
@@ -320,7 +339,10 @@ public sealed partial class DiskSpaceWindow
             var lines = new List<string>();
             var details = new List<string>();
             if (totals.MeasuredFiles > 0)
-                lines.Add($"Recorded file size · {Bytes(totals.LogicalBytes)} across {totals.MeasuredFiles:N0} measured file {(totals.MeasuredFiles == 1 ? "path" : "paths")}.");
+            {
+                lines.Add($"Recorded file size · {Rounded(totals.LogicalBytes)} across {totals.MeasuredFiles:N0} measured file {(totals.MeasuredFiles == 1 ? "path" : "paths")}.");
+                details.Add($"Recorded file size · {Bytes(totals.LogicalBytes)}");
+            }
             if (totals.UnknownSizes > 0) lines.Add($"File size unavailable for {totals.UnknownSizes:N0} selected file paths.");
             if (totals.Folders > 0) lines.Add($"Selected folders · {totals.Folders:N0}. Folder contents require a separate review.");
             if (totals.Excluded > 0) lines.Add($"Excluded by scan policy · {totals.Excluded:N0} selected entries.");
@@ -332,7 +354,7 @@ public sealed partial class DiskSpaceWindow
                 lines.Add($"Reported file allocation by basis · {totals.MeasuredAllocationObjects:N0} distinct verified {(totals.MeasuredAllocationObjects == 1 ? "object" : "objects")} measured.");
                 foreach (var component in totals.Allocation.Take(4))
                 {
-                    lines.Add($"{Bytes(component.Bytes)} · {AnalysisNames.Display(component.Component, 64)}");
+                    lines.Add($"{Rounded(component.Bytes)} · {AnalysisNames.Display(component.Component, 64)}");
                     details.Add($"{Bytes(component.Bytes)} · {AnalysisNames.Display(component.Component, 64)} · {AnalysisNames.Display(component.Basis, 100)}");
                 }
                 if (totals.Allocation.Length > 4) lines.Add($"Showing 4 of {totals.Allocation.Length:N0} component and basis combinations.");
@@ -343,6 +365,9 @@ public sealed partial class DiskSpaceWindow
                 string.Join(Environment.NewLine, details));
 
             static string Bytes(System.Numerics.BigInteger value) => value == 1 ? "1 byte" : $"{value:N0} bytes";
+            // L-10: the review reads in the charts' units; the exact bytes are in its measurement details.
+            static string Rounded(System.Numerics.BigInteger value) => value >= 0 && value <= (System.Numerics.BigInteger)UInt128.MaxValue
+                ? DiskSpaceViewModel.Bytes((UInt128)value) : Bytes(value);
         }
 
         private static string DescribeEntry(AnalysisPathMetadata path, RootBinding root, string location, AnalysisCleanupReviewEvidence evidence)
@@ -351,7 +376,7 @@ public sealed partial class DiskSpaceWindow
             {
                 "Recorded location · " + AnalysisRecipeDialog.LocationLabel(root),
                 "Recorded path · " + location,
-                $"Entry {path.Id:N0} · {DescribeKind(path.Kind)} · metadata {path.MetadataState.ToString().ToLowerInvariant()}"
+                $"Entry {path.Id:N0} · {DescribeKind(path.Kind)} · {DiskSpaceViewModel.MetadataLabel(path.MetadataState)}"
             };
             if (AnalysisNames.NameEvidence(path) is { } name) lines.Add(name);
             if (!path.IncludedByPolicy) lines.Add("Excluded by scan policy.");
@@ -379,16 +404,9 @@ public sealed partial class DiskSpaceWindow
 
         private static string DescribeAmount(AnalysisMeasurement? amount) => amount is { IsKnown: true, Value: { } bytes }
             ? bytes == 1 ? "1 byte" : $"{bytes:N0} bytes"
-            : amount is { State: not MeasurementState.Known } observed ? observed.State.ToString() : "Unavailable";
+            : amount is { State: not MeasurementState.Known } observed ? DiskSpaceViewModel.MeasurementLabel(observed.State) : "Unavailable";
 
-        private static string DescribeKind(AnalysisKind kind) => kind switch
-        {
-            AnalysisKind.Directory => "Folder",
-            AnalysisKind.File => "File",
-            AnalysisKind.Link => "Link",
-            AnalysisKind.Special => "Special entry",
-            _ => "Unknown kind"
-        };
+        private static string DescribeKind(AnalysisKind kind) => DiskSpaceViewModel.KindLabel(kind);
 
         private static string OriginLabel(AnalysisOrigin origin) => origin switch
         {

@@ -1,9 +1,11 @@
 using System.Collections.Immutable;
+using FileCat.Core.Analysis;
 using FileCat.Core.Diagnostics;
 using FileCat.Core.Archives;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Permissions;
 using FileCat.Core.Resources;
+using FileCat.Core.State;
 
 namespace FileCat.Core.Jobs;
 
@@ -30,14 +32,38 @@ public sealed partial class JobManager
     private readonly IFileSystemOperations _fs;
     private readonly ProviderRegistry _providers;
     private readonly string _journalDirectory;
+    private readonly LinuxHeldJournalDirectory? _heldJournalDirectory;
     private readonly Func<string, string, CancellationToken, StorageJournalFile>? _createStorageJournal;
     private readonly StorageEvidenceBackend? _storageEvidenceBackend;
     private readonly Func<string, CancellationToken, PermissionJournalFile>? _createPermissionJournal;
+    private readonly AccountMutationCoordinator? _mutationCoordinator;
+    private readonly Dictionary<Job, AccountMutationCoordinator.Lease> _mutationLeases = [];
+    private int _mutationLeasesReleasing;
     private int _order;
     private int _suppressScheduling;
 
     public JobManager(IFileSystemOperations fs, ProviderRegistry providers, string journalDirectory)
         : this(fs, providers, journalDirectory, ArchiveJobBackends.Empty, new NoStorageTransforms()) { }
+
+    public static JobManager WithMutationOwner(IFileSystemOperations fs, ProviderRegistry providers,
+        string journalDirectory, AccountMutationCoordinator mutationCoordinator,
+        LinuxHeldJournalDirectory? heldJournalDirectory = null) =>
+        new(fs, providers, journalDirectory, ArchiveJobBackends.Empty, new NoStorageTransforms(),
+            mutationCoordinator: mutationCoordinator ?? throw new ArgumentNullException(nameof(mutationCoordinator)),
+            heldJournalDirectory: heldJournalDirectory);
+
+    /// <summary>Unix terminal jobs with the same private permissions journal writer as the desktop.</summary>
+    public static JobManager WithUnixPermissions(IFileSystemOperations fs, ProviderRegistry providers,
+        string journalDirectory, AccountMutationCoordinator mutationCoordinator,
+        LinuxHeldJournalDirectory? heldJournalDirectory = null)
+    {
+        if (!OperatingSystem.IsLinux() && !OperatingSystem.IsMacOS())
+            throw new PlatformNotSupportedException("Unix permissions journals require a Unix host.");
+        return new(fs, providers, journalDirectory, ArchiveJobBackends.Empty, new NoStorageTransforms(),
+            createPermissionJournal: (leaf, ct) => UnixAnalysisPrivateDirectory.CreatePermissionJournal(journalDirectory, leaf, ct),
+            mutationCoordinator: mutationCoordinator ?? throw new ArgumentNullException(nameof(mutationCoordinator)),
+            heldJournalDirectory: heldJournalDirectory);
+    }
 
     public JobManager(IFileSystemOperations fs, ProviderRegistry providers, IStorageTransforms storageTransforms, string journalDirectory)
         : this(fs, providers, journalDirectory, ArchiveJobBackends.Empty, storageTransforms) { }
@@ -47,17 +73,20 @@ public sealed partial class JobManager
 
     internal JobManager(IFileSystemOperations fs, ProviderRegistry providers, string journalDirectory, ArchiveJobBackends archiveBackends,
         IStorageTransforms storageTransforms, Func<string, string, CancellationToken, StorageJournalFile>? createStorageJournal = null,
-        StorageEvidenceBackend? storageEvidenceBackend = null, Func<string, CancellationToken, PermissionJournalFile>? createPermissionJournal = null)
+        StorageEvidenceBackend? storageEvidenceBackend = null, Func<string, CancellationToken, PermissionJournalFile>? createPermissionJournal = null,
+        AccountMutationCoordinator? mutationCoordinator = null, LinuxHeldJournalDirectory? heldJournalDirectory = null)
     {
         _fs = fs;
         _providers = providers;
         _journalDirectory = journalDirectory;
+        _heldJournalDirectory = heldJournalDirectory;
         _archiveBackends = archiveBackends ?? throw new ArgumentNullException(nameof(archiveBackends));
         _storageTransforms = storageTransforms ?? throw new ArgumentNullException(nameof(storageTransforms));
         CompressionUnavailable = _storageTransforms.Unavailable(StorageAction.Compress);
         _createStorageJournal = createStorageJournal;
         _storageEvidenceBackend = storageEvidenceBackend;
         _createPermissionJournal = createPermissionJournal;
+        _mutationCoordinator = mutationCoordinator;
     }
 
     public int MaxConcurrent { get; set; } = 4;
@@ -65,6 +94,10 @@ public sealed partial class JobManager
     /// <summary>The actual worker handoff for a claimed job. Tests inject a real handoff failure here; a failure
     /// finalizes the claim as a pre-start failure, because no worker can have entered.</summary>
     internal Action<Thread> StartWorker { get; set; } = static thread => thread.Start();
+
+    /// <summary>Process-death witnesses stop a continuation after its durable reservation ("reserved") or
+    /// after the assigned child's journal exists ("child-journal"), before the predecessor is disposed.</summary>
+    internal Action<string>? ContinuationBoundaryForTest { get; set; }
 
     /// <summary>Retention of finished jobs in the list (history survives in the journal).</summary>
     public int KeepFinished { get; set; } = 50;
@@ -76,6 +109,8 @@ public sealed partial class JobManager
     public event Action<Job>? JobRemoved;
     public event Action<Job>? JobChanged;
     public event Action<Job>? JobFinished;
+    /// <summary>Submission created a job but failed before admission completed; no JobFinished follows.</summary>
+    public event Action<Job>? JobAdmissionRolledBack;
     public event Action<SyncGroup>? SyncGroupAdded;
     public event Action<SyncGroup>? SyncGroupRemoved;
     public event Action<PendingDecision>? DecisionRequested;
@@ -102,7 +137,10 @@ public sealed partial class JobManager
     {
         get
         {
-            lock (_lock) return _jobs.Any(j => !j.State.IsFinished());
+            // A terminal state can be published just before its account lease closes. Callers must not treat that
+            // short interval as idle and admit another session against an owner this job still holds.
+            lock (_lock) return _jobs.Any(j => !j.State.IsFinished()) ||
+                _mutationLeases.Count != 0 || _mutationLeasesReleasing != 0;
         }
     }
 
@@ -144,17 +182,23 @@ public sealed partial class JobManager
             job.SetState(JobState.Queued);
             if (job.Kind is JobKind.Delete or JobKind.Recycle) job.Pause();
         }
-        var group = new SyncGroup(this, source, target, reviewedPlan, jobs);
+        var mutationOwnership = new Dictionary<Job, AccountMutationCoordinator.Lease>();
         var readOwnership = new Dictionary<Job, List<IDisposable>>();
         try
         {
-            foreach (var job in jobs) readOwnership.Add(job, CaptureReadLeases(job.Request));
+            foreach (var job in jobs)
+            {
+                if (AcquireMutationLease(job.WriteSet) is { } lease) mutationOwnership.Add(job, lease);
+                readOwnership.Add(job, CaptureReadLeases(job.Request));
+            }
         }
         catch
         {
             foreach (var leases in readOwnership.Values) DisposeReadLeases(leases);
+            foreach (var lease in mutationOwnership.Values) lease.Dispose();
             throw;
         }
+        var group = new SyncGroup(this, source, target, reviewedPlan, jobs);
         IReadOnlyList<Job> retired;
         IReadOnlyList<SyncGroup> retiredGroups;
         lock (_lock)
@@ -164,6 +208,7 @@ public sealed partial class JobManager
                 job.QueueOrder = ++_order;
                 _jobs.Add(job);
                 _readLeases.Add(job, readOwnership[job]);
+                if (mutationOwnership.TryGetValue(job, out var lease)) _mutationLeases.Add(job, lease);
                 _syncByJob.Add(job, group);
                 job.Changed += OnJobChanged;
             }
@@ -173,9 +218,9 @@ public sealed partial class JobManager
             foreach (var old in retiredGroups) RetireSyncGroupLocked(old);
         }
         foreach (var old in retired) Notify(JobRemoved, old);
-        foreach (var old in retiredGroups) SyncGroupRemoved?.Invoke(old);
-        SyncGroupAdded?.Invoke(group);
-        foreach (var job in jobs) JobAdded?.Invoke(job);
+        foreach (var old in retiredGroups) Notify(SyncGroupRemoved, old);
+        Notify(SyncGroupAdded, group);
+        foreach (var job in jobs) Notify(JobAdded, job);
         foreach (var job in jobs) job.SealAdmission();
         group.Begin();
         Schedule();
@@ -202,10 +247,12 @@ public sealed partial class JobManager
 
     private Job Submit(JobRequest request, UndoReservation? reservation, Action<Job>? register = null, ArchiveJobOperation? archiveOperation = null,
         StorageReviewOwner? storageOwner = null, ReviewedAnalysisCopyOperation? reviewedAnalysisCopy = null,
-        ReviewedPermissionOperation? permissions = null)
+        ReviewedPermissionOperation? permissions = null, ContinuationAdmission? continuation = null)
     {
         Job? job = null;
+        JobJournal? preparedJournal = null;
         List<IDisposable>? readLeases = null;
+        AccountMutationCoordinator.Lease? mutationLease = null;
         try
         {
             ValidateStorageRequest(request, storageOwner);
@@ -218,8 +265,17 @@ public sealed partial class JobManager
             if (reservation is null && (request.Kind == JobKind.Undo || request.UndoPlan is not null))
                 throw new ArgumentException("An inverse must be admitted through an approved Undo reservation.", nameof(request));
             var (title, device, reads, writes) = Describe(request);
-            job = new Job(request, title, device, reads, writes) { ReviewedAnalysisCopy = reviewedAnalysisCopy, PermissionOperation = permissions };
+            job = continuation?.Job ?? new Job(request, title, device, reads, writes)
+                { ReviewedAnalysisCopy = reviewedAnalysisCopy, PermissionOperation = permissions };
+            mutationLease = continuation is null ? AcquireMutationLease(writes) : continuation.TakeLease();
+            if (continuation is not null) ContinuationBoundaryForTest?.Invoke("reserved");
             readLeases = CaptureReadLeases(request);
+            if (continuation is not null)
+            {
+                preparedJournal = JobJournal.Create(_journalDirectory, job, _createStorageJournal,
+                    _createPermissionJournal, _heldJournalDirectory);
+                ContinuationBoundaryForTest?.Invoke("child-journal");
+            }
             IReadOnlyList<Job> retired = [];
             lock (_lock)
             {
@@ -232,6 +288,12 @@ public sealed partial class JobManager
                     if (storageOwner is not null) _storageOwners.Add(job, storageOwner);
                     _readLeases.Add(job, readLeases ?? throw new InvalidOperationException("Missing source read ownership."));
                     readLeases = null;
+                    if (preparedJournal is not null) _preparedJournals.Add(job, preparedJournal);
+                    if (mutationLease is not null)
+                    {
+                        _mutationLeases.Add(job, mutationLease);
+                        mutationLease = null;
+                    }
                 }
                 if (reservation is null) Admit();
                 else if (!reservation.TryAdmit(job, Admit)) throw new InvalidOperationException("This Undo approval no longer owns the original operation.");
@@ -245,6 +307,7 @@ public sealed partial class JobManager
             register?.Invoke(job);
             job.Changed += OnJobChanged;
             JobAdded?.Invoke(job);
+            if (continuation is not null) continuation.Complete(preparedJournal!);
         }
         catch
         {
@@ -257,6 +320,7 @@ public sealed partial class JobManager
                     _removeAfterAdmission.Remove(job);
                     _archiveOperations.Remove(job);
                     _storageOwners.Remove(job);
+                    _preparedJournals.Remove(job);
                     job.TakeReviewedAnalysisCopy();
                     job.TakePermissionOperation();
                     job.Changed -= OnJobChanged;
@@ -266,13 +330,19 @@ public sealed partial class JobManager
             storageOwner?.Dispose();
             if (readLeases is not null) DisposeReadLeases(readLeases);
             if (job is not null) ReleaseReadLeases(job);
+            try { preparedJournal?.Dispose(); }
+            catch (Exception ex) { AppLog.Warn("Failed continuation journal close during admission rollback", ex); }
+            continuation?.Dispose();
             if (job is not null)
             {
                 job.SealAdmission(); // rollback notifications cannot prevent retirement or another owner's cleanup
                 try { job.Cancel(); job.SetState(JobState.Canceled); }
                 catch (Exception ex) { AppLog.Warn("Failed submission observer cleanup failed", ex); }
                 Notify(JobRemoved, job);
+                Notify(JobAdmissionRolledBack, job);
             }
+            mutationLease?.Dispose();
+            if (job is not null) ReleaseMutationLease(job);
             // Reentrant observers may have queued other work behind this admission.
             try { Schedule(); }
             catch (Exception ex) { AppLog.Warn("Scheduling after a failed submission failed", ex); }
@@ -280,7 +350,14 @@ public sealed partial class JobManager
         }
         job.SealAdmission();
         lock (_lock) _admitting.Remove(job);
-        Schedule();
+        if (continuation is null) Schedule();
+        else
+        {
+            // The predecessor is already durably disposed. A scheduler fault must still return the
+            // admitted child to its caller, where Operations can show and retry its queued state.
+            try { Schedule(); }
+            catch (Exception ex) { AppLog.Warn("Continuation scheduling failed after durable admission", ex); }
+        }
         return job;
     }
 
@@ -381,6 +458,9 @@ public sealed partial class JobManager
         finally { lock (_lock) _suppressScheduling--; }
         Schedule();
     }
+
+    /// <summary>Requests cancellation of the current active and queued jobs before scheduling again.</summary>
+    public void CancelActiveWork() => CancelTogether(Jobs.Where(job => !job.State.IsFinished()).ToArray());
 
     private IReadOnlyList<Job> TrimFinishedLocked()
     {
@@ -576,6 +656,17 @@ public sealed partial class JobManager
     {
         try
         {
+            var prepared = TakePreparedJournal(job);
+            if (prepared is not null)
+            {
+                try { prepared.Finish(final, "The assigned continuation was canceled before it started."); }
+                catch (Exception ex) { prepared.RequireRecovery(); final = JobState.Failed; AppLog.Warn("Prepared continuation could not be finished", ex); }
+                finally
+                {
+                    try { prepared.Dispose(); }
+                    catch (Exception ex) { final = JobState.Failed; AppLog.Warn("Prepared continuation could not be closed", ex); }
+                }
+            }
             ReleaseArchiveOperation(job);
             ReleaseReadLeases(job);
             ReleaseStorageOwner(job);
@@ -591,6 +682,7 @@ public sealed partial class JobManager
                 job.SetUndoReport(UndoReport.NotStarted(plan, "The inverse did not start; no inverse steps ran."));
             job.SetState(final);
             if (remove) Remove(job);
+            ReleaseMutationLease(job);
             PublishFinished(job);
         }
         finally { lock (_lock) _retiring.Remove(job); }
@@ -604,12 +696,15 @@ public sealed partial class JobManager
         JobState final;
         try
         {
+            journal = TakePreparedJournal(job);
+            MutationLease(job)?.Verify();
             if (job.Kind == JobKind.StorageTransform)
             {
                 storageEvidence = StorageEvidenceBudget.Shared.Reserve(_journalDirectory, job.Id, job.Token, _storageEvidenceBackend);
                 storageNative = StorageReviewResources.EnterNative(job.Token, job);
             }
-            journal = JobJournal.Create(_journalDirectory, job, _createStorageJournal, _createPermissionJournal);
+            journal ??= JobJournal.Create(_journalDirectory, job, _createStorageJournal,
+                _createPermissionJournal, _heldJournalDirectory);
             ArchiveJobOperation? archiveOperation;
             StorageReviewOwner? storageOwner;
             lock (_lock)
@@ -692,18 +787,58 @@ public sealed partial class JobManager
             }
         }
         job.SetState(final);
+        ReleaseMutationLease(job);
         PublishFinished(job);
         Schedule();
+    }
+
+    /// <summary>
+    /// While set, every file change is checked before it is admitted: what it writes (its write scopes; null when it does
+    /// not say) goes in, a refusal comes out (null admits it). The desktop sets it while it holds the exclusive scan of a
+    /// live device, so its own changes go only to other physical disks.
+    /// </summary>
+    public Func<IReadOnlyList<string>?, string?>? WriteAdmission { get; set; }
+
+    /// <summary>The scope a change names when it cannot name its writes exactly (it may write anywhere).</summary>
+    public static bool IsUnboundedWriteScope(string scope) => scope == GlobalScope;
+
+    private AccountMutationCoordinator.Lease? AcquireMutationLease(IReadOnlyList<string>? writes = null)
+    {
+        if (WriteAdmission?.Invoke(writes) is { } refusal) throw new IOException(refusal);
+        return _mutationCoordinator is null ? null :
+            _mutationCoordinator.TryAcquire() ?? throw new IOException(
+                "Another FileCat session is changing files; browse here and retry when it is done.");
+    }
+
+    private AccountMutationCoordinator.Lease? MutationLease(Job job)
+    {
+        lock (_lock) return _mutationLeases.GetValueOrDefault(job);
+    }
+
+    private void ReleaseMutationLease(Job job)
+    {
+        AccountMutationCoordinator.Lease? lease;
+        lock (_lock)
+        {
+            _mutationLeases.Remove(job, out lease);
+            if (lease is not null) _mutationLeasesReleasing++;
+        }
+        if (lease is null) return;
+        try { lease.Dispose(); }
+        finally { lock (_lock) _mutationLeasesReleasing--; }
     }
 
     private static JobState FinalState(Job job)
     {
         if (job.StorageResult is { } storage) return storage.FinalState();
         if (job.IsCancellationRequested) return JobState.Canceled;
-        bool anyFailed = job.ItemsFailed > 0 || job.Issues.Any(i => i.Severity == IssueSeverity.Error);
+        bool archiveTest = job.Request.Kind == JobKind.ArchiveTest;
+        bool anyFailed = job.ItemsFailed > 0 || (archiveTest ? job.IssueTotals.Error > 0 :
+            job.Issues.Any(i => i.Severity == IssueSeverity.Error));
         bool anyDone = job.ItemsDone > 0;
         if (anyFailed && !anyDone && job.ItemsSkipped == 0) return JobState.Failed;
-        if (anyFailed || job.ItemsSkipped > 0 || job.Issues.Any(i => i.Severity == IssueSeverity.Warning)) return JobState.CompletedWithIssues;
+        if (anyFailed || job.ItemsSkipped > 0 || (archiveTest ? job.IssueTotals.Warning > 0 :
+            job.Issues.Any(i => i.Severity == IssueSeverity.Warning))) return JobState.CompletedWithIssues;
         return JobState.Completed;
     }
 

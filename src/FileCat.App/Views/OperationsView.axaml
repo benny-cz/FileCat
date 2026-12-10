@@ -29,7 +29,7 @@
             <ProgressBar Height="6" MinHeight="6" Minimum="0" Maximum="100" Value="{Binding Percent}" IsIndeterminate="{Binding IsIndeterminate}"
                          VerticalAlignment="Center" AutomationProperties.Name="Progress of the operation" />
             <TextBlock Grid.Column="1" Text="{Binding PercentText}" Classes="small" FontWeight="SemiBold" MinWidth="38" TextAlignment="Right"
-                       VerticalAlignment="Center" Margin="8,0,0,0" IsVisible="{Binding !IsStorage}" />
+                       VerticalAlignment="Center" Margin="8,0,0,0" IsVisible="{Binding ShowsPercentText}" />
           </Grid>
           <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding IsActive}">
             <TextBlock Text="{Binding CurrentFileText}" Classes="small muted" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"

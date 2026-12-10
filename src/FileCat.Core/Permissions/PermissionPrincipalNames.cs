@@ -8,6 +8,9 @@ public sealed class PermissionPrincipalNames : IDisposable
 {
     private readonly PrincipalNames _local;
 
+    /// <summary>A bounded, asynchronous name resolver for a local permissions snapshot.</summary>
+    public static PermissionPrincipalNames ForLocal(IOwnership ownership) => new(ownership);
+
     internal PermissionPrincipalNames(IOwnership ownership, Func<Principal, PrincipalName>? darwinUuidLookup = null) =>
         _local = new PrincipalNames(new LookupSource(ownership, darwinUuidLookup), () => Environment.TickCount64, maxQueued: 25, maxWorkers: 2);
 

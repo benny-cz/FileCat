@@ -30,7 +30,7 @@ public static class ArchiveAssessmentWorker
         {
             send.Write(output, ArchiveWorkerMessage.Hello, ArchiveAssessmentWire.HelloFor(verification, protocolVersion));
             var request = ArchiveAssessmentWire.ReadRequest(incoming.Read(ArchiveControlRecord.AssessmentRequest));
-            if (!ArchiveStandalone.IsStandalone(request.Profile.Format) && request.Profile.Format is not (ArchiveWriteFormat.Tar or ArchiveWriteFormat.TarGzip or ArchiveWriteFormat.TarBzip2 or ArchiveWriteFormat.TarZstd or ArchiveWriteFormat.Rar5 or ArchiveWriteFormat.SevenZip or ArchiveWriteFormat.Zip))
+            if (!ArchiveStandalone.IsStandalone(request.Profile.Format) && request.Profile.Format is not (ArchiveWriteFormat.Tar or ArchiveWriteFormat.TarGzip or ArchiveWriteFormat.TarBzip2 or ArchiveWriteFormat.TarZstd or ArchiveWriteFormat.Rar5 or ArchiveWriteFormat.SevenZip or ArchiveWriteFormat.Zip or ArchiveWriteFormat.Cab))
                 throw new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature, "This worker profile has not been implemented.");
             using var passwords = request.Profile.Format == ArchiveWriteFormat.Rar5
                 ? Rar5WorkerPasswords.Receive(receive, input, request.Profile, verification ? ArchiveWorkerRole.Verify : ArchiveWorkerRole.Assess,
@@ -50,6 +50,7 @@ public static class ArchiveAssessmentWorker
                 throw new ArchiveWriteException(ArchiveWriteReason.SourceChanged, "The pinned source differs from its reviewed revision.");
             source.Position = 0;
             ArchiveWriteManifest manifest;
+            IReadOnlyList<ArchiveCabFolderWitness>? witnesses = null;
             if (request.Profile.Format == ArchiveWriteFormat.Rar5)
             {
                 var rar = StrictRar5Catalog.Read(source, ct, passwords!.Read);
@@ -71,6 +72,14 @@ public static class ArchiveAssessmentWorker
                 if (zip.Revision != physicalDigest || zip.Length != request.SourceLength)
                     throw new ArchiveWriteException(ArchiveWriteReason.SourceChanged, "The complete ZIP source changed during assessment.");
                 manifest = StrictZipCatalog.Manifest(request.Profile, zip, ct);
+            }
+            else if (request.Profile.Format == ArchiveWriteFormat.Cab)
+            {
+                var cab = StrictCabCatalog.Read(source, physicalDigest, ct);
+                if (cab.Length != request.SourceLength)
+                    throw new ArchiveWriteException(ArchiveWriteReason.SourceChanged, "The complete CAB source changed during assessment.");
+                manifest = StrictCabCatalog.Manifest(request.Profile, cab, ct);
+                witnesses = cab.Witnesses;
             }
             else
             {
@@ -97,13 +106,14 @@ public static class ArchiveAssessmentWorker
                     if (decoded.BlockSize != block) throw new ArchiveWriteException(ArchiveWriteReason.SourceChanged, "The BZip2 block size changed between passes.");
                     StrictTarCatalog.CompareDecoder(decoded, catalog, ct); decoded.CopyTo(Stream.Null);
                 }
-                else
+                else if (request.Profile.Format == ArchiveWriteFormat.TarZstd)
                 {
                     var compressed = ZstdTarRewriteEngine.Read(source, ct); catalog = compressed.Tar; zstdChecksum = compressed.Header.Checksum ? (byte)1 : (byte)0;
                     source.Position = 0; using var decoded = new StrictZstdReadStream(source, ct);
                     if (!decoded.Header.Bytes.SequenceEqual(compressed.Header.Bytes)) throw new ArchiveWriteException(ArchiveWriteReason.SourceChanged, "The Zstandard header changed between passes.");
                     StrictTarCatalog.CompareDecoder(decoded, catalog, ct); decoded.CopyTo(Stream.Null);
                 }
+                else throw new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature, "This worker profile has not been implemented.");
                 manifest = Manifest(request.Profile, catalog.Format, catalog.Members, ct, os, flags, block, zstdChecksum);
             }
             var result = new ArchiveAssessment(manifest, physicalDigest, request.SourceLength, physicalDigest);
@@ -113,6 +123,8 @@ public static class ArchiveAssessmentWorker
                 ct.ThrowIfCancellationRequested();
                 outgoing.Write(ArchiveControlRecord.Member, ArchiveAssessmentWire.Member(member));
             }
+            if (witnesses is not null)
+                outgoing.Write(ArchiveControlRecord.FolderWitnesses, ArchiveAssessmentWire.FolderWitnesses(witnesses));
             send.Write(output, ArchiveWorkerMessage.Completed, Convert.FromHexString(manifest.Digest));
             return 0;
 

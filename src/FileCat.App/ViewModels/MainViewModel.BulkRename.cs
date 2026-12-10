@@ -28,7 +28,7 @@ public sealed partial class MainViewModel
 
     private async Task BulkRenameAsync()
     {
-        var sel = SourceSelection();
+        var sel = BulkRenameSelection();
         if (sel is null) return;
         using var capturedSelection = sel.Value.Items as IDisposable;
         if (sel.Value.Items.Count > MaxBulkRename) { Notify($"Rename at most {MaxBulkRename:N0} items at a time.", true); return; }
@@ -393,17 +393,50 @@ public sealed partial class MainViewModel
             sourceTab.Listing.RememberOperation(items);
     }
 
+    private (TabViewModel Tab, IReadOnlyList<ItemRef> Items, int HiddenMarked, string Summary)? BulkRenameSelection()
+    {
+        var tab = ActiveTab;
+        if (tab?.Location is not { IsFileSystem: true } || tab.Listing.HasMarks ||
+            !tab.Listing.TryGetFocused(out var focused) || focused.Kind != EntryKind.Parent)
+            return SourceSelection();
+
+        // With no marks, ".." means the items currently shown in this panel. Capture the visible view in display
+        // order, without changing persistent marks or pulling in items hidden by the setting or a quick filter.
+        var listing = tab.Listing;
+        if (listing.VisibleCount - 1 > MaxBulkRename)
+        {
+            Notify($"Rename at most {MaxBulkRename:N0} items at a time.", true);
+            return null;
+        }
+        var items = new List<ItemRef>(Math.Max(0, listing.VisibleCount - 1));
+        for (int row = 0; row < listing.VisibleCount; row++)
+        {
+            var entry = listing.GetVisible(row);
+            if (entry.Kind is EntryKind.File or EntryKind.Directory)
+                items.Add(listing.GetItemRef(listing.GetStoreIndex(row)));
+        }
+        if (items.Count == 0)
+        {
+            Notify("There are no visible files or folders to rename in this panel.");
+            return null;
+        }
+        return (tab, items, 0, SizeSummary(items));
+    }
+
     /// <summary>
     /// The editor round-trip: one new name per line in the configured editor; FileCat reads the file back when you say
     /// you are done (an editor's process exit is not a reliable "done" signal).
     /// </summary>
     private async Task<IReadOnlyList<string>?> EditNamesInEditorAsync(IReadOnlyList<RenamePreview> rows)
     {
-        Directory.CreateDirectory(Services.Paths.TempDirectory);
         string file = Path.Combine(Services.Paths.TempDirectory, $"rename-{Guid.NewGuid():N}.txt");
-        await File.WriteAllLinesAsync(file, rows.Select(r => r.NewName));
         try
         {
+            using (var owner = Services.Jobs.BeginDirectMutation())
+            {
+                Directory.CreateDirectory(Services.Paths.TempDirectory);
+                await File.WriteAllLinesAsync(file, rows.Select(r => r.NewName));
+            }
             if (BulkRenameEditorLauncher is { } launcher) launcher(file);
             else LaunchEditor(file);
             while (true)
@@ -426,8 +459,13 @@ public sealed partial class MainViewModel
         }
         finally
         {
-            try { File.Delete(file); }
-            catch (IOException) { }
+            try { using var owner = Services.Jobs.BeginDirectMutation(); File.Delete(file); }
+            catch (IOException ex)
+            {
+                if (File.Exists(file))
+                    Notify("The temporary rename list was kept at " + Formatters.SafeName(file) + ": " +
+                        Formatters.SafeName(ex.Message), true);
+            }
         }
     }
 

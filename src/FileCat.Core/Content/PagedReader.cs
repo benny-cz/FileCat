@@ -413,6 +413,21 @@ public sealed class PagedReader : IDisposable
         }
     }
 
+    /// <summary>Retire cached bytes after a caller changes the baseline without changing its reported revision.</summary>
+    public void Invalidate()
+    {
+        lock (_lock)
+        {
+            if (_disposed) return;
+            _generation++;
+            _budget.Adjust(_account, -(long)_pages.Count * PageSize);
+            _pages.Clear();
+            _lru.Clear();
+            _failed.Clear();
+            ReadError = null;
+        }
+    }
+
     /// <summary>
     /// Applies bytes just written through the source to cached pages without I/O, so an editor updates in place
     /// instead of reloading (and briefly blanking) the view. Loads already in flight are discarded.

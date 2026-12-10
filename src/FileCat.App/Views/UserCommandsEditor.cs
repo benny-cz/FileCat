@@ -6,6 +6,7 @@ using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using FileCat.App.Controls;
 using FileCat.Core.State;
+using FileCat.Core.Jobs;
 using FileCat.Core.Tools;
 
 namespace FileCat.App.Views;
@@ -38,7 +39,7 @@ internal sealed class UserCommandsEditor
     /// <summary>Settings that cannot be saved (read-only): commands and menus can be looked through, not changed.</summary>
     private readonly bool _readOnly;
 
-    public UserCommandsEditor(IEnumerable<ToolDefinition> commands, string sampleFolder, bool readOnly = false)
+    public UserCommandsEditor(IEnumerable<ToolDefinition> commands, string sampleFolder, bool readOnly = false, JobManager? jobs = null)
     {
         _readOnly = readOnly;
         _draft = Clone(commands);
@@ -120,7 +121,7 @@ internal sealed class UserCommandsEditor
             Classes = { "muted", "small" },
         });
         _rawPanel.Children.Add(_raw);
-        AdvancedTextFileExchange.AddTo(_rawPanel, _raw, "command");
+        AdvancedTextFileExchange.AddTo(_rawPanel, _raw, "command", jobs);
         _advanced.IsCheckedChanged += (_, _) => SwitchMode();
         View = new StackPanel { Margin = new Thickness(0, 6, 0, 10), Spacing = 6, Children =
         {

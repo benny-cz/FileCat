@@ -77,7 +77,10 @@ public static class TextDecoding
         if (binary) return new EncodingGuess(Encoding.Latin1, 0, "zero or control bytes: probably binary", true);
         if (nonAscii == 0) return new EncodingGuess(new UTF8Encoding(false), 0, "plain ASCII", false);
         if (IsValidUtf8(prefix)) return new EncodingGuess(new UTF8Encoding(false), 0, "valid UTF-8 sequences", false);
-        return new EncodingGuess(SystemAnsi, 0, $"not valid UTF-8; assuming the system code page ({SystemAnsi.WebName})", false);
+        // Linux and macOS have no system code page: there the fallback is named for what it is (the third review).
+        return new EncodingGuess(SystemAnsi, 0, OperatingSystem.IsWindows()
+            ? $"not valid UTF-8; assuming the system code page ({SystemAnsi.WebName})"
+            : $"not valid UTF-8; shown as a single-byte Western text ({SystemAnsi.WebName})", false);
     }
 
     /// <summary>Strict UTF-8 validation that tolerates a sequence cut at the end of the prefix.</summary>

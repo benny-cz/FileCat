@@ -11,7 +11,7 @@ public abstract class AnalysisExportDestination : IAnalysisScratchOwned
     internal abstract void PublishNew(string name);
     public abstract void Dispose();
 
-    internal static void ValidateFolder(string folder)
+    public static void ValidateFolder(string folder)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(folder);
         if (!Path.IsPathFullyQualified(folder) || folder.Contains('\0') || !AnalysisPrivateInventoryStore.WellFormedText(folder) ||
@@ -19,14 +19,24 @@ public abstract class AnalysisExportDestination : IAnalysisScratchOwned
             folder.Split(Path.DirectorySeparatorChar).Any(component => component is "." or ".."))
             throw new ArgumentException("Choose an absolute local output folder whose spelling can be preserved exactly.");
     }
-    internal static void ValidateName(string name)
+    public static void ValidateName(string name)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         if (name.Length > 120 || !AnalysisNames.IsOrdinaryChild(name, windows: true) ||
             !AnalysisPrivateInventoryStore.WellFormedText(name) || System.Text.Encoding.UTF8.GetByteCount(name) > 240 ||
-            name.StartsWith(".", StringComparison.Ordinal) || !new[] { ".fcdsa", ".fcdsc", ".jsonl", ".md", ".html", ".csv", ".svg", ".png" }.Any(extension => name.EndsWith(extension, StringComparison.Ordinal)))
+            name.StartsWith(".", StringComparison.Ordinal) || ReportFormatOf(name) is null && !new[] { ".fcdsa", ".fcdsc", ".jsonl", ".svg", ".png" }.Any(extension => name.EndsWith(extension, StringComparison.Ordinal)))
             throw new ArgumentException("Choose a portable output filename with the selected supported extension.");
     }
+
+    /// <summary>
+    /// L-27: the human report format a filename's extension selects, in any letter case: .md Markdown, .html or .htm HTML,
+    /// .csv CSV; null for any other name.
+    /// </summary>
+    public static AnalysisReportFormat? ReportFormatOf(string name) =>
+        name.EndsWith(".md", StringComparison.OrdinalIgnoreCase) ? AnalysisReportFormat.Markdown
+        : name.EndsWith(".html", StringComparison.OrdinalIgnoreCase) || name.EndsWith(".htm", StringComparison.OrdinalIgnoreCase) ? AnalysisReportFormat.Html
+        : name.EndsWith(".csv", StringComparison.OrdinalIgnoreCase) ? AnalysisReportFormat.Csv
+        : null;
 }
 
 public sealed record AnalysisExportReceipt(string Name, long Bytes);

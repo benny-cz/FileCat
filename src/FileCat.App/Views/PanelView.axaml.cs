@@ -959,6 +959,13 @@ public partial class PanelView : UserControl
             };
             items.Add(mi);
         }
+        var rename = new MenuItem { Header = "Rename tab…", Icon = MenuIconFactory.Create(CommandIds.RenameTab) };
+        rename.Click += async (_, _) =>
+        {
+            if (_main is { } vm) await vm.RenameTabAsync(tab);
+            List.Focus();
+        };
+        items.Add(rename);
         Add("Close tab", "tab.close", () => panel.CloseTab(tab), panel.CanCloseTab(tab), reason: PanelViewModel.KeepsOneTab);
         Add("Close other tabs", "tab.closeOthers", () =>
         {
@@ -996,7 +1003,7 @@ public partial class PanelView : UserControl
         }, target is not null);
         Add(target is null ? "Copy tab to target panel (no target)" : $"Copy tab to panel {target.Number}", "tab.copyTarget", () =>
         {
-            if (target is not null && tab.Location is { } l) target.OpenTab(l);
+            if (target is not null && tab.Location is { } l) target.OpenTab(l).CustomName = tab.CustomName;
         }, target is not null);
         int index = panel.Tabs.IndexOf(tab);
         Add("Move tab left", "tab.left", () => panel.MoveTab(tab, index - 1), index > 0, "Ctrl+Shift+PageUp");
@@ -1132,7 +1139,7 @@ public partial class PanelView : UserControl
         string device = provider.GetDeviceKey(item.Parent);
         var report = ReportWindow.ForSupplementaryValue(item.Name, ct =>
             FileObservationRequests.RunOwned(main.Services.Io, device, IoPriority.Interactive,
-                token => provider.ReadValueReport(item, identity, token), ct));
+                token => provider.ReadValueReport(item, identity, token), ct), main.Services.Jobs);
         report.Show(owner);
     }
 
@@ -1328,6 +1335,7 @@ public partial class PanelView : UserControl
         string? invokedAnalysisRoot = null;
         IReadOnlyList<string>? markedAnalysisRoots = null;
         var permissionSelection = Panel?.ActiveTab is { Location: not null } permissionsTab ? MainViewModel.CapturePermissionsSelection(permissionsTab) : null;
+        var openWithTarget = vm.SupportsOpenWith ? MainViewModel.OpenWithTarget(Panel?.ActiveTab, invokedStoreIndex) : null;
         if (!Environment.IsPrivilegedProcess && Panel?.ActiveTab is { } source)
         {
             if (invokedStoreIndex is { } invoked)
@@ -1411,7 +1419,7 @@ public partial class PanelView : UserControl
             }
         }
         if (request != _menuRequest) return;
-        var menu = ContextMenuFactory.Build(vm, invokedAnalysisRoot, markedAnalysisRoots, permissionSelection);
+        var menu = ContextMenuFactory.Build(vm, invokedAnalysisRoot, markedAnalysisRoots, permissionSelection, openWithTarget);
         AppendInspectionItem(menu);
         if (atFocus && List.FocusedRowBounds() is { } row)
         {

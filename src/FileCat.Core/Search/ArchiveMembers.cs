@@ -17,6 +17,10 @@ public interface IArchiveMembers
 
     /// <summary>Lists members and reports non-fatal provider warnings, including damage after a usable prefix.</summary>
     IEnumerable<ItemRef> List(string archivePath, Action<string> reportIssue, CancellationToken ct) => List(archivePath, ct);
+
+    /// <summary>Search one already opened archive folder, optionally entering its child folders.</summary>
+    IEnumerable<ItemRef> List(Location folder, bool recursive, Action<string> reportIssue, CancellationToken ct) =>
+        throw new NotSupportedException("Searching from an opened archive folder is unavailable.");
 }
 
 /// <summary>Rechecks earlier archive results without entering folders, opening contents or discovering new members.</summary>
@@ -60,8 +64,15 @@ public sealed class ProviderArchiveMembers(ProviderRegistry providers) : IArchiv
     public IEnumerable<ItemRef> List(string archivePath, Action<string> reportIssue, CancellationToken ct)
     {
         if (Detector?.GetContainerLocation(archivePath) is not { } archive) yield break;
+        foreach (var member in List(archive, true, reportIssue, ct)) yield return member;
+    }
+
+    public IEnumerable<ItemRef> List(Location root, bool recursive, Action<string> reportIssue, CancellationToken ct)
+    {
+        if (root.Scheme is not (Schemes.Zip or Schemes.Archive))
+            throw new NotSupportedException("Only an opened archive folder can be searched here.");
         var folders = new Stack<Location>();
-        folders.Push(archive);
+        folders.Push(root);
         while (folders.Count > 0)
         {
             ct.ThrowIfCancellationRequested();
@@ -73,7 +84,7 @@ public sealed class ProviderArchiveMembers(ProviderRegistry providers) : IArchiv
             {
                 if (entry.Kind == EntryKind.Parent) continue;
                 yield return provider.GetItemRef(folder, entry);
-                if (entry.Kind == EntryKind.Directory && !entry.Has(EntryFlags.Link) &&
+                if (recursive && entry.Kind == EntryKind.Directory && !entry.Has(EntryFlags.Link) &&
                     provider.GetChildLocation(folder, entry) is { } child && child.Scheme == folder.Scheme)
                     folders.Push(child);
             }

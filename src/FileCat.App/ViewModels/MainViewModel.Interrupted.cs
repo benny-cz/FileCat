@@ -20,9 +20,12 @@ public sealed partial class MainViewModel
         public string JournalPath => job.JournalPath;
         public bool IsStorage => job.IsStorageTransform;
         public bool Stopped => StopSource.IsCancellationRequested;
+        private Action? _authorityCheck;
+        public void BindAuthority(Action check) => _authorityCheck = check;
         public void Check()
         {
             owner.CheckSessionAction();
+            _authorityCheck?.Invoke();
             StopSource.Token.ThrowIfCancellationRequested();
         }
         public void SetPhase(RecoveryActionPhase phase, string status)
@@ -56,7 +59,9 @@ public sealed partial class MainViewModel
                 deleted: scope.DeletedPaths.ToArray(), renameEffects: scope.RenameEffects.ToArray()));
             var record = new RecoveryReviewRecord(job.JournalPath, job.Title, job.Kind, DateTime.UtcNow,
                 changed ? "Stopped cleanup; committed effects retained" : "Stopped before changes", report, ClosureConfirmed: false);
-            await MutationIoAsync(job.JournalPath, () => { RecoveryReviewStore.Save(Services.Paths.JournalDirectory, record); return true; }, CheckSessionAction);
+            using var recovery = Services.Jobs.BeginRecovery(job);
+            await MutationIoAsync(job.JournalPath, () =>
+            { recovery.Verify(); RecoveryReviewStore.Save(Services.Paths.JournalDirectory, record); return true; }, CheckSessionAction);
             Operations.AddReviewedRecovery(record);
             Notify(changed
                 ? "Recovery cleanup stopped after a safe step. Completed changes are kept, the journal remains open, and a report lists the known effects."
@@ -112,7 +117,7 @@ public sealed partial class MainViewModel
     private async Task<InterruptedReview> ReviewInterruptedAsync(InterruptedJob job, RecoveryActionScope scope)
     {
         // Archive and reviewed-copy destinations are evidence only for the generic recovery route.
-        if (job.ArchiveTransactions.HasRecords || job.HasLegacyZipRecovery || job.IsReviewedAnalysisCopy)
+        if (job.ArchiveTransactions.HasRecords || job.HasLegacyZipRecovery || job.IsReviewedAnalysisCopy || job.IsReviewedLocalCopy)
             return new([], [], new([], [], false), false);
         var paths = new HashSet<string>(PathUtil.SafetyComparer); bool limited = false;
         foreach (var dir in job.StagingDirectories.Distinct(PathUtil.SafetyComparer))
@@ -183,6 +188,9 @@ public sealed partial class MainViewModel
 
     private async Task<bool> RunInterruptedOwnedAsync(InterruptedJob job, bool newTransfer = false)
     {
+        if (job.ContinuationReserved || job.JournalDamaged)
+        { Notify("The old journal has a continuation reservation or damaged lineage. Inspect the assigned child and retained journal before another transfer.", true); return false; }
+        if (job.IsReviewedLocalCopy) { Notify("Start a fresh copy from the panels to review the current items."); return false; }
         if (!TryBeginRecoveryAction(job, out var scope)) return false;
         bool submitted = false;
         InterruptedReview? reviewed = null;
@@ -278,11 +286,16 @@ public sealed partial class MainViewModel
             scope.Check();
             if (!approved) return false;
             if (!await InterruptedSourcesStillReviewedAsync(sourceReviews, sourceTrees, scope)) return false;
+            var childRequest = new JobRequest { Kind = kind, Sources = sources, Destination = destination, NewName = newName,
+                ExpectedSources = sourceReviews, ExpectedSourceTrees = sourceTrees, Options = options, Mode = mode };
+            using var continuation = Services.Jobs.BeginContinuation(job, childRequest);
+            scope.BindAuthority(continuation.Verify);
             scope.SetPhase(RecoveryActionPhase.Applying, "Applying reviewed cleanup; completed changes are kept…");
             scope.Check(); var result = await DeleteInterruptedPartialsAsync(review, scope);
             if (result.Kept.Count > 0)
                 await Dialogs.AlertAsync(action, "These files were kept because they changed or could not be completely reviewed. The new operation uses the conflict policy shown in your review:\n" + InterruptedJobText.Bullets(result.Kept));
             scope.Check();
+            continuation.Verify();
             if (!await InterruptedSourcesStillReviewedAsync(sourceReviews, sourceTrees, scope)) return false;
             string report = await Task.Run(() => InterruptedRecoveryReport.Format(job,
                 newTransfer ? "Reviewed new transfer approved; see the closure status for tracking" : "Continuation with recorded intent approved; see the closure status for tracking",
@@ -295,26 +308,20 @@ public sealed partial class MainViewModel
                 newTransfer ? "Reviewed new transfer" : "Continued recorded transfer", report, ClosureConfirmed: false);
             await MutationIoAsync(job.JournalPath, () => { RecoveryReviewStore.Save(Services.Paths.JournalDirectory, record); return true; }, scope.Check);
             Operations.AddReviewedRecovery(record);
-            // Submission is the UI admission boundary. The old journal stays open through every approval/alert.
+            // The assigned child has a durable begin and lineage before its worker can mutate anything.
+            // The predecessor is disposed while its exclusive claim and mutation owner are still held.
             scope.Check();
-            Services.Jobs.Submit(new JobRequest { Kind = kind, Sources = sources, Destination = destination, NewName = newName,
-                ExpectedSources = sourceReviews, ExpectedSourceTrees = sourceTrees, Options = options, Mode = mode });
+            Services.Jobs.SubmitContinuation(continuation);
             submitted = true;
             scope.SetPhase(RecoveryActionPhase.Submitted, "New operation submitted; use its own row to stop it.");
-            bool closed = await MutationIoAsync(job.JournalPath, () => JournalRecovery.TryClose(job,
-                $"{(newTransfer ? "Replaced by an explicitly reviewed new transfer" : "Continued with recorded transfer intent and recovery Skip policy")}; {result.Deleted} partial file(s) deleted."), CheckSessionAction);
-            if (!closed) Notify("The new operation started, but the old journal could not be closed. It is kept for review.", true);
-            else
+            record = record with { ClosureConfirmed = true };
+            try
             {
-                record = record with { ClosureConfirmed = true };
-                try
-                {
-                    await MutationIoAsync(job.JournalPath, () => { RecoveryReviewStore.Save(Services.Paths.JournalDirectory, record); return true; }, CheckSessionAction);
-                    Operations.AddReviewedRecovery(record);
-                }
-                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
-                { Notify("The old journal closed, but the saved report still says closure was not confirmed: " + Formatters.SafeName(ex.Message), true); }
+                await MutationIoAsync(job.JournalPath, () => { RecoveryReviewStore.Save(Services.Paths.JournalDirectory, record); return true; }, CheckSessionAction);
+                Operations.AddReviewedRecovery(record);
             }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
+            { Notify("The old journal closed, but the saved report still says closure was not confirmed: " + Formatters.SafeName(ex.Message), true); }
             return true;
         }
         catch (OperationCanceledException)
@@ -343,7 +350,9 @@ public sealed partial class MainViewModel
 
     internal async Task<bool> CleanupInterruptedAsync(InterruptedJob job)
     {
-        if (job.IsReviewedAnalysisCopy) { Notify("Use Review report to inspect the copy. A fresh approval is required for any new job."); return false; }
+        if (job.ContinuationReserved || job.JournalDamaged)
+        { Notify("The old journal has a continuation reservation or damaged lineage. Inspect its evidence before cleanup.", true); return false; }
+        if (job.IsReviewedAnalysisCopy || job.IsReviewedLocalCopy) { Notify("Use Review report to inspect the copy. A fresh approval is required for any new job."); return false; }
         if (job.IsPermissions) { Notify("Open the permission changes report, then inspect the current object before reviewing a change."); return false; }
         if (job.IsStorageTransform) { Notify("Use Review storage changes. Storage history cannot authorize partial-file cleanup."); return false; }
         if (!TryBeginRecoveryAction(job, out var scope)) return false;
@@ -358,6 +367,8 @@ public sealed partial class MainViewModel
                 Notify(InterruptedRecoveryReport.LegacyZipReviewWarning, true);
                 return false;
             }
+            using var recovery = Services.Jobs.BeginRecovery(job);
+            scope.BindAuthority(recovery.Verify);
             var review = reviewed = await ReviewInterruptedAsync(job, scope);
             var renames = new List<JournalRecovery.RenameReview>(); var unreviewedRenames = new List<string>(); bool renameLimited = false;
             long renameBytes = JournalRecovery.StagedReviewByteLimit; int renameItems = 1000;
@@ -459,7 +470,8 @@ public sealed partial class MainViewModel
             }
             scope.Check();
             scope.SetPhase(RecoveryActionPhase.Submitted, "Finalizing recovery tracking; completed cleanup is kept.");
-            bool closed = await MutationIoAsync(job.JournalPath, () => JournalRecovery.TryClose(job, $"Reviewed; {result.Deleted} partial file(s) deleted, {renamed} rename(s) finished."), CheckSessionAction);
+            bool closed = await MutationIoAsync(job.JournalPath, () => recovery.TryClose(
+                $"Reviewed; {result.Deleted} partial file(s) deleted, {renamed} rename(s) finished."), CheckSessionAction);
             if (closed)
             {
                 record = record with { ClosureConfirmed = true };
@@ -492,7 +504,7 @@ public sealed partial class MainViewModel
         {
             if (PermissionChangeRefusal() is not null) return null;
             var window = new ReportWindow("Interrupted permissions", "Permissions and ownership",
-                _ => Task.FromResult(PermissionOperationReport.Interrupted(job)));
+                _ => Task.FromResult(PermissionOperationReport.Interrupted(job)), Services.Jobs);
             if (job.PermissionReview is { ServerPath: false } evidence)
             {
                 var targets = evidence.Calls.GroupBy(call => call.Target)
@@ -516,7 +528,8 @@ public sealed partial class MainViewModel
                 review.Staged.Select(s => s.Path).ToArray(), review.Unreviewed, review.Copies, review.Limited,
                 allSources: recordedSources));
             scope.Check();
-            var window = new ReportWindow("Interrupted recovery report", Formatters.SafeName(job.Title), _ => Task.FromResult(report));
+            var window = new ReportWindow("Interrupted recovery report", Formatters.SafeName(job.Title),
+                _ => Task.FromResult(report), Services.Jobs);
             window.Show();
             return window;
         }
@@ -528,6 +541,9 @@ public sealed partial class MainViewModel
 
     internal async Task<bool> MarkInterruptedReviewedAsync(InterruptedJob job)
     {
+        if (job.ContinuationReserved || job.JournalDamaged)
+        { Notify("Inspect the continuation child and retained journal before closing this recovery notice.", true); return false; }
+        if (job.IsReviewedLocalCopy) { Notify("The copy journal remains available in Review report."); return false; }
         if (job.IsStorageTransform) { Notify("Use Review storage changes to inspect and acknowledge the exact retained history."); return false; }
         if (job.IsPermissions) { Notify("Use Review permission changes to inspect the retained call outcomes."); return false; }
         if (Dialogs.IsOpen)
@@ -587,8 +603,10 @@ public sealed partial class MainViewModel
                     "Mark reviewed and stop reminders", danger: renames > 0 || job.OpenIntents.Count > 0 || review.Limited || review.Copies.LimitReached);
             scope.Check();
             if (!approved) return false;
+            using var recovery = Services.Jobs.BeginRecovery(job);
+            scope.BindAuthority(recovery.Verify);
             scope.SetPhase(RecoveryActionPhase.Applying, "Saving the reviewed report and closing recovery tracking…");
-            if (!await MutationIoAsync(job.JournalPath, () => Services.Jobs.IsInterrupted(job, scope.StopSource.Token), scope.Check)) return false;
+            scope.Check();
             var record = new RecoveryReviewRecord(job.JournalPath, job.Title, job.Kind, DateTime.UtcNow,
                 "Marked reviewed without file changes", report, ClosureConfirmed: false);
             await MutationIoAsync(job.JournalPath, () => { RecoveryReviewStore.Save(Services.Paths.JournalDirectory, record); return true; }, scope.Check);
@@ -596,7 +614,7 @@ public sealed partial class MainViewModel
             scope.Check();
             scope.SetPhase(RecoveryActionPhase.Submitted, "Finalizing the reviewed recovery journal…");
             bool closed = await MutationIoAsync(job.JournalPath,
-                () => JournalRecovery.TryClose(job, "Marked reviewed by the user; no files changed. Diagnostic report retained."), CheckSessionAction);
+                () => recovery.TryClose("Marked reviewed by the user; no files changed. Diagnostic report retained."), CheckSessionAction);
             if (!closed)
             {
                 Notify("The report was saved, but recovery tracking could not be closed. The interrupted notice remains.", true);

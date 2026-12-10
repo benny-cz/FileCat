@@ -13,22 +13,28 @@ param(
     [switch]$VerifyUpload,
     [string]$UploadedAssetsJson,
     [long]$ExpectedReleaseID,
-    # The signed-candidate path: a v1.0.0-rc.N tag whose Windows files the signing job signed. Previews never take it.
+    # The signed-candidate path: a vX.Y.Z-rc.N tag whose Windows files the signing job signed. Previews never take it.
     [switch]$SignedCandidate
 )
 $ErrorActionPreference='Stop'
 Set-StrictMode -Version Latest
 $Policy=& (Join-Path $PSScriptRoot 'Assert-ProducerReference.ps1') -Reference $Reference -EventName push
+$Release='(?<release>(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*))'
 if($SignedCandidate){
-    if($Policy.Mode -cne 'prerelease' -or $Reference -cnotmatch '^refs/tags/v1\.0\.0-rc\.[1-9][0-9]*$'){
-        throw 'Signed-candidate package checks require a 1.0.0 RC tag; previews keep the unsigned draft path.'
+    if($Policy.Mode -cne 'prerelease' -or $Reference -cnotmatch "^refs/tags/v$Release-rc\.[1-9][0-9]*$"){
+        throw 'Signed-candidate package checks require an RC tag vX.Y.Z-rc.N; previews keep the unsigned draft path.'
     }
+    # A candidate's packages are its release version X.Y.Z built from its RC tag (I634).
+    $Version=$Matches.release
 }
-elseif($Policy.Mode -cne 'prerelease' -or $Reference -cnotmatch '^refs/tags/v1\.0\.0-preview\.[1-9][0-9]*$'){
-    throw 'Draft package checks require a 1.0.0 preview tag; RC artifacts need the separate signed-candidate path.'
+elseif($Policy.Mode -cne 'prerelease' -or $Reference -cnotmatch "^refs/tags/v$Release-preview\.[1-9][0-9]*$"){
+    throw 'Draft package checks require a preview tag vX.Y.Z-preview.N; RC artifacts need the separate signed-candidate path.'
 }
-# A candidate's packages are FileCat 1.0.0 built from its RC tag (I634); a preview's carry the preview's own version.
-$Version=if($SignedCandidate){'1.0.0'}else{$Reference.Substring('refs/tags/v'.Length)}
+# A preview's packages carry the preview's own version.
+else{$Version=$Reference.Substring('refs/tags/v'.Length)}
+# The three-platform contract: Windows 16 files (desktop and terminal, x64 and ARM64), Linux 11, macOS 4, and each
+# platform's manifest (Select-ReleaseAssets.ps1 and Assert-DraftReleaseAssets.ps1 name them).
+$AssetCount=34
 $Root=[IO.Path]::GetFullPath($ArtifactDirectory)
 if($Root -match '[\r\n\[\]{}()*?!]'){throw 'Artifact root cannot contain action glob metacharacters or newlines.'}
 $Specifications=@(
@@ -39,7 +45,7 @@ $Specifications=@(
 $Uploaded=$null
 if($VerifyUpload){
     $Uploaded=ConvertFrom-Json -InputObject $UploadedAssetsJson -NoEnumerate
-    if($Uploaded -isnot [Array] -or $Uploaded.Count -ne 24){throw 'Combined action upload is incomplete or contains unexpected assets.'}
+    if($Uploaded -isnot [Array] -or $Uploaded.Count -ne $AssetCount){throw 'Combined action upload is incomplete or contains unexpected assets.'}
     $IDs=[Collections.Generic.HashSet[long]]::new()
     $UploadNames=[Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
     foreach($Asset in $Uploaded){
@@ -74,7 +80,7 @@ foreach($Specification in $Specifications){
     }
     $Results.Add($Result)
 }
-if($Paths.Count -ne 24){throw 'Combined selected upload differs from the three-platform contract.'}
+if($Paths.Count -ne $AssetCount){throw 'Combined selected upload differs from the three-platform contract.'}
 if($VerifyUpload -and -not $UploadNames.SetEquals($Names)){throw 'Combined uploaded names differ from the selected package set.'}
 if($GitHubOutputPath){
     if($VerifyUpload){throw 'Post-upload verification cannot emit an upload file list.'}

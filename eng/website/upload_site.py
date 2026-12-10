@@ -1,0 +1,651 @@
+#!/usr/bin/env python3
+"""Publishes FileCat's generated website to its hosting over FTP with explicit TLS, then checks it over HTTPS.
+
+    python -I eng/website/upload_site.py --site OUT                      the plan only (a dry run)
+    python -I eng/website/upload_site.py --site OUT --publish --backup-dir DIR
+        [--allow-update-files] [--allow-release VERSION]... [--delete PATH]...
+    python -I eng/website/upload_site.py --site OUT --verify            the HTTPS checks only
+
+OUT is build_site.py's output: OUT/site/ and OUT/site-manifest.json, which must agree byte for byte.
+
+The connection: ftp.filecat.eu:21 as user filecat, AUTH TLS then PROT P, so data connections are encrypted too. The
+server's self-signed certificate is pinned by the SHA-256 of its DER bytes, on the control connection and on every
+data connection; any other certificate stops the run. The password comes from %USERPROFILE%\\.filecat-website-ftp.dpapi
+(Read-Host -AsSecureString | ConvertFrom-SecureString | Set-Content -NoNewline), decrypted in memory with Windows
+DPAPI; it is never printed, logged, stored or put on a command line.
+
+The plan lists each file as upload, replace or unchanged, and the remote files the site does not have (extra).
+--publish uploads each file to a temporary name and renames it into place, .htaccess last; a replaced file's old
+bytes are saved under --backup-dir first. A remote file is deleted only when --delete names it. Files under /update/
+and a release's files (/releases/VERSION/) are refused unless --allow-update-files or --allow-release VERSION allows
+them. After a publish, every uploaded file is fetched over HTTPS and compared by SHA-256, and the redirects and the
+HSTS header are checked. An HTML upload requires a site build with a fresh --updated-at UTC timestamp in the
+visible page header; the timestamp must advance from any existing page.
+"""
+from __future__ import annotations
+
+import argparse
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta, timezone
+import ftplib
+import hashlib
+import http.client
+import io
+import json
+import os
+from pathlib import Path
+import posixpath
+import re
+import secrets
+import ssl
+import sys
+import time
+from urllib.parse import urlsplit
+
+HOST = "ftp.filecat.eu"
+PORT = 21
+USER = "filecat"
+# SHA-256 of the DER certificate the hosting's FTP server presented on 2026-12-10 (self-signed).
+PIN_SHA256 = "f7a59969d270fb3e5182d270416f3998185ddea7eeb79544e667196cec2cbb77"
+# The web root: the login lands there ("230 OK. Current directory is /public_html", checked read-only 2026-12-10).
+WEB_ROOT = "/public_html"
+SITE = "https://www.filecat.eu"
+PASSWORD_FILE = Path(os.environ.get("USERPROFILE", "")) / ".filecat-website-ftp.dpapi"
+COMPARE_LIMIT = 16 * 1024 * 1024
+TEMP_PREFIX = "fc-upload-"
+USER_AGENT = "filecat-website-check"
+REDIRECT_CHECKS = (
+    ("http://www.filecat.eu/", "https://www.filecat.eu/"),
+    ("http://filecat.eu/", "https://www.filecat.eu/"),
+    ("https://filecat.eu/", "https://www.filecat.eu/"),
+    ("http://filecat.eu/releases/", "https://www.filecat.eu/releases/"),
+    ("https://filecat.eu/security/", "https://www.filecat.eu/security/"),
+)
+
+
+class UploadError(Exception):
+    """The run stops; the message says why."""
+
+
+class PinError(UploadError):
+    """The server presented a certificate other than the pinned one."""
+
+
+# ------------------------------------------------------------------------------------------------- local site
+
+
+@dataclass
+class LocalFile:
+    path: str
+    source: Path
+    size: int
+    sha256: str
+
+
+def sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with open(path, "rb") as stream:
+        for block in iter(lambda: stream.read(1 << 20), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def load_site(out: Path) -> tuple[dict, dict[str, LocalFile]]:
+    """The generated site, checked against its manifest: no file missing, extra or changed since the build."""
+    manifest_path = out / "site-manifest.json"
+    root = out / "site"
+    if not manifest_path.is_file() or not root.is_dir():
+        raise UploadError(f"{out} is not build_site.py's output (site/ and site-manifest.json)")
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    if manifest.get("schema") != "filecat-website/1":
+        raise UploadError(f"{manifest_path} is not a website manifest")
+    listed = {item["path"]: item for item in manifest["files"]}
+    on_disk = {p.relative_to(root).as_posix(): p for p in root.rglob("*") if p.is_file()}
+    problems = [f"{p}: not in the manifest" for p in sorted(set(on_disk) - set(listed))]
+    problems += [f"{p}: missing" for p in sorted(set(listed) - set(on_disk))]
+    files = {}
+    for path in sorted(set(listed) & set(on_disk)):
+        item, source = listed[path], on_disk[path]
+        size = source.stat().st_size
+        digest = sha256_file(source)
+        if size != item["bytes"] or digest != item["sha256"]:
+            problems.append(f"{path}: changed since the build")
+            continue
+        if not path or path.startswith("/") or ".." in path.split("/"):
+            problems.append(f"{path}: not a relative path")
+            continue
+        files[path] = LocalFile(path, source, size, digest)
+    if problems:
+        raise UploadError("the site folder does not match its manifest:\n  " + "\n  ".join(problems))
+    return manifest, files
+
+
+def release_of(path: str) -> str | None:
+    match = re.match(r"^releases/([^/]+)/[^/]+$", path)
+    return match.group(1) if match else None
+
+
+def gate_of(path: str) -> str | None:
+    """What allows this path to be uploaded: 'update', 'release:VERSION', or None for an ordinary page."""
+    if path.startswith("update/"):
+        return "update"
+    version = release_of(path)
+    return f"release:{version}" if version else None
+
+
+def order_key(path: str):
+    """Release downloads first, then pictures and styles, then pages (deepest first, home last), update files and
+    .htaccess at the end, so that nothing links to a file that is not there yet."""
+    if path == ".htaccess":
+        return (9, 0, path)
+    if path.startswith("update/"):
+        return (8, 0, path)
+    if release_of(path) and not path.endswith("/index.html"):
+        return (0, 0, path)
+    if path.endswith(".html"):
+        return (5, -path.count("/"), path)
+    return (1, 0, path)
+
+
+# ---------------------------------------------------------------------------------------------------- the remote
+
+
+def check_pin(sock, where: str, pin: str = PIN_SHA256) -> str:
+    der = sock.getpeercert(binary_form=True)
+    if not der:
+        raise PinError(f"{where}: the server presented no certificate; stopping")
+    got = hashlib.sha256(der).hexdigest()
+    if got != pin:
+        raise PinError(f"{where}: the server's certificate SHA-256 is {got}, not the pinned {pin}; stopping")
+    return got
+
+
+class PinnedFTP(ftplib.FTP_TLS):
+    """FTP_TLS that accepts only the pinned certificate, on the control and on every data connection."""
+
+    pin = PIN_SHA256
+
+    def auth(self):
+        reply = super().auth()
+        check_pin(self.sock, "control connection", self.pin)
+        return reply
+
+    def ntransfercmd(self, cmd, rest=None):
+        if not self._prot_p:
+            raise UploadError("refusing a data connection without PROT P")
+        conn, size = ftplib.FTP.ntransfercmd(self, cmd, rest)
+        try:
+            conn = self.context.wrap_socket(conn, server_hostname=self.host, session=self.sock.session)
+            check_pin(conn, "data connection", self.pin)
+        except BaseException:
+            conn.close()
+            raise
+        return conn, size
+
+
+def read_password(path: Path = PASSWORD_FILE) -> str:
+    """The FTP password from the owner's DPAPI file, decrypted in memory for the current Windows user."""
+    if not path.is_file():
+        raise UploadError(f"the password file {path} does not exist yet: the owner writes it with "
+                          "Read-Host -AsSecureString | ConvertFrom-SecureString | Set-Content -NoNewline; stopping")
+    if os.name != "nt":
+        raise UploadError("the password file is a Windows DPAPI blob: publish from Windows")
+    import ctypes
+    import ctypes.wintypes as wt
+
+    class Blob(ctypes.Structure):
+        _fields_ = [("cbData", wt.DWORD), ("pbData", ctypes.POINTER(ctypes.c_char))]
+
+    try:
+        data = bytes.fromhex(path.read_text(encoding="ascii").strip())
+    except ValueError:
+        raise UploadError(f"{path} is not the hex text that ConvertFrom-SecureString writes") from None
+    buffer = ctypes.create_string_buffer(data, len(data))
+    blob_in = Blob(len(data), ctypes.cast(buffer, ctypes.POINTER(ctypes.c_char)))
+    blob_out = Blob()
+    crypt32 = ctypes.windll.crypt32
+    kernel32 = ctypes.windll.kernel32
+    kernel32.LocalFree.argtypes = [ctypes.c_void_p]
+    if not crypt32.CryptUnprotectData(ctypes.byref(blob_in), None, None, None, None, 0, ctypes.byref(blob_out)):
+        raise UploadError(f"Windows could not decrypt {path} for this user")
+    try:
+        text = ctypes.string_at(blob_out.pbData, blob_out.cbData).decode("utf-16-le")
+    finally:
+        kernel32.LocalFree(ctypes.cast(blob_out.pbData, ctypes.c_void_p))
+    if not text:
+        raise UploadError(f"{path} holds an empty password")
+    return text
+
+
+class FtpRemote:
+    """The web root over FTPS. Paths are relative to WEB_ROOT, with '/' separators."""
+
+    def __init__(self, ftp: ftplib.FTP, root: str = WEB_ROOT):
+        self.ftp = ftp
+        self.root = root
+
+    @classmethod
+    def connect(cls, password_file: Path = PASSWORD_FILE, timeout: float = 120) -> "FtpRemote":
+        context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+        context.check_hostname = False
+        context.verify_mode = ssl.CERT_NONE  # the pin replaces chain checking; check_pin runs on every connection
+        context.minimum_version = ssl.TLSVersion.TLSv1_2
+        ftp = PinnedFTP(context=context, timeout=timeout)
+        ftp.connect(HOST, PORT)
+        ftp.auth()
+        password = read_password(password_file)
+        try:
+            ftp.login(USER, password)
+        finally:
+            del password
+        ftp.prot_p()
+        where = ftp.pwd()
+        if where != WEB_ROOT:
+            ftp.quit()
+            raise UploadError(f"the login landed in {where!r}, not the recorded web root {WEB_ROOT!r}; stopping")
+        remote = cls(ftp)
+        remote.tls = f"{ftp.sock.version()}, certificate pin checked"
+        return remote
+
+    def abs(self, rel: str) -> str:
+        return self.root + "/" + rel if rel else self.root
+
+    def tree(self) -> tuple[dict[str, int], set[str], list[str]]:
+        files: dict[str, int] = {}
+        dirs: set[str] = set()
+        other: list[str] = []
+        pending = [""]
+        while pending:
+            rel = pending.pop()
+            for name, facts in self.ftp.mlsd(self.abs(rel), facts=["type", "size"]):
+                kind = facts.get("type", "").lower()
+                if name in (".", "..") or kind in ("cdir", "pdir"):
+                    continue
+                child = f"{rel}/{name}" if rel else name
+                if kind == "dir":
+                    dirs.add(child)
+                    pending.append(child)
+                elif kind == "file":
+                    files[child] = int(facts.get("size", -1))
+                else:
+                    other.append(child)
+        return files, dirs, other
+
+    def size(self, rel: str) -> int | None:
+        try:
+            self.ftp.voidcmd("TYPE I")
+            return self.ftp.size(self.abs(rel))
+        except ftplib.error_perm:
+            return None
+
+    def read(self, rel: str) -> bytes:
+        buffer = io.BytesIO()
+        self.ftp.retrbinary(f"RETR {self.abs(rel)}", buffer.write, blocksize=1 << 20)
+        return buffer.getvalue()
+
+    def store(self, rel: str, source: Path):
+        with open(source, "rb") as stream:
+            self.ftp.storbinary(f"STOR {self.abs(rel)}", stream, blocksize=1 << 20)
+
+    def rename(self, old: str, new: str):
+        self.ftp.rename(self.abs(old), self.abs(new))
+
+    def mkdir(self, rel: str):
+        self.ftp.mkd(self.abs(rel))
+
+    def delete(self, rel: str):
+        self.ftp.delete(self.abs(rel))
+
+    def close(self):
+        try:
+            self.ftp.quit()
+        except (OSError, ftplib.Error):
+            self.ftp.close()
+
+
+# -------------------------------------------------------------------------------------------------------- the plan
+
+
+@dataclass
+class Plan:
+    upload: list[str] = field(default_factory=list)
+    replace: list[str] = field(default_factory=list)
+    unchanged: list[str] = field(default_factory=list)
+    unchanged_by_size: list[str] = field(default_factory=list)
+    extra: list[str] = field(default_factory=list)
+    delete: list[str] = field(default_factory=list)
+    mkdirs: list[str] = field(default_factory=list)
+    refused: list[str] = field(default_factory=list)
+    remote_sizes: dict[str, int] = field(default_factory=dict)
+    notes: list[str] = field(default_factory=list)
+
+    @property
+    def changes(self) -> list[str]:
+        return sorted(self.upload + self.replace, key=order_key)
+
+
+def make_plan(local: dict[str, LocalFile], remote, allow_update: bool = False, allow_releases: set[str] = frozenset(),
+              delete: list[str] = ()) -> Plan:
+    plan = Plan()
+    files, dirs, other = remote.tree()
+    for path in other:
+        plan.notes.append(f"{path}: neither a file nor a folder on the server (left alone)")
+    for path in sorted(local, key=order_key):
+        item = local[path]
+        size = files.get(path)
+        if size is None:
+            size = remote.size(path)  # a listing can hide dot files such as .htaccess
+        if size is None:
+            plan.upload.append(path)
+            continue
+        plan.remote_sizes[path] = size
+        if size != item.size:
+            plan.replace.append(path)
+        elif size <= COMPARE_LIMIT:
+            same = hashlib.sha256(remote.read(path)).hexdigest() == item.sha256
+            (plan.unchanged if same else plan.replace).append(path)
+        else:
+            plan.unchanged_by_size.append(path)
+    plan.extra = sorted(p for p in files if p not in local)
+    for path in plan.changes:
+        gate = gate_of(path)
+        if gate == "update" and not allow_update:
+            plan.refused.append(f"{path}: an update file; publishing those needs --allow-update-files")
+        elif gate and gate.startswith("release:") and gate[len("release:"):] not in allow_releases:
+            version = gate[len("release:"):]
+            plan.refused.append(f"{path}: a file of release {version}; publishing it needs --allow-release {version}")
+    for path in delete:
+        path = path.strip("/")
+        if path in local:
+            plan.refused.append(f"--delete {path}: the site has that file")
+        elif path not in files:
+            plan.refused.append(f"--delete {path}: the server has no such file")
+        else:
+            plan.delete.append(path)
+    needed = set()
+    for path in plan.upload:
+        parent = posixpath.dirname(path)
+        while parent and parent not in dirs:
+            needed.add(parent)
+            parent = posixpath.dirname(parent)
+    plan.mkdirs = sorted(needed, key=lambda d: (d.count("/"), d))
+    return plan
+
+
+def describe(plan: Plan, local: dict[str, LocalFile]) -> str:
+    lines = []
+    width = max([len(p) for p in local] + [len(p) for p in plan.extra] + [10])
+    for verb, paths in (("upload", plan.upload), ("replace", plan.replace), ("unchanged", plan.unchanged),
+                        ("same size", plan.unchanged_by_size)):
+        for path in sorted(paths, key=order_key):
+            detail = f"{local[path].size:>12,} bytes"
+            if path in plan.remote_sizes:
+                detail += f"  (server: {plan.remote_sizes[path]:,} bytes)"
+            lines.append(f"  {verb:<10} {path:<{width}}  {detail}")
+    for path in plan.mkdirs:
+        lines.append(f"  {'mkdir':<10} {path}/")
+    for path in plan.extra:
+        verb = "delete" if path in plan.delete else "extra"
+        note = "named by --delete" if path in plan.delete else "kept; only --delete removes it"
+        lines.append(f"  {verb:<10} {path:<{width}}  ({note})")
+    for note in plan.notes:
+        lines.append(f"  note       {note}")
+    for refusal in plan.refused:
+        lines.append(f"  REFUSED    {refusal}")
+    counts = (f"{len(plan.upload)} upload, {len(plan.replace)} replace, "
+              f"{len(plan.unchanged) + len(plan.unchanged_by_size)} unchanged, {len(plan.extra)} extra on the server, "
+              f"{len(plan.delete)} delete")
+    return "\n".join(lines + [f"  ({counts})"])
+
+
+def require_fresh_page_headers(manifest: dict, local: dict[str, LocalFile], plan: Plan, remote,
+                               now: datetime | None = None):
+    """An HTML upload must carry a newly built, visible UTC update time in its top header."""
+    pages = [path for path in plan.changes if path.endswith(".html")]
+    if not pages:
+        return
+    stamp = manifest.get("page_updated_at")
+    if not isinstance(stamp, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z", stamp):
+        raise UploadError("HTML publication needs a fresh --updated-at UTC site build")
+    try:
+        at = datetime.strptime(stamp, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+    except ValueError as error:
+        raise UploadError("the page update time is invalid") from error
+    now = now or datetime.now(timezone.utc)
+    if at > now + timedelta(minutes=5) or now - at > timedelta(hours=6):
+        raise UploadError("the page update time is stale or in the future; rebuild before publishing")
+    marker = f'<time class="site-updated" datetime="{stamp}">Updated '
+    for path in pages:
+        if marker not in local[path].source.read_text(encoding="utf-8"):
+            raise UploadError(f"{path}: the visible page update time is missing")
+        if path in plan.replace:
+            previous = remote.read(path).decode("utf-8", errors="replace")
+            found = re.search(r'<time class="site-updated" datetime="([^\"]+)">', previous)
+            if found and found.group(1) >= stamp:
+                raise UploadError(f"{path}: its update time must advance before another upload")
+
+
+# ----------------------------------------------------------------------------------------------------- publishing
+
+
+def upload_file(remote, item: LocalFile, log=print):
+    directory = posixpath.dirname(item.path)
+    temp_name = f"{TEMP_PREFIX}{secrets.token_hex(8)}.part"
+    temp = f"{directory}/{temp_name}" if directory else temp_name
+    remote.store(temp, item.source)
+    try:
+        size = remote.size(temp)
+        if size != item.size:
+            raise UploadError(f"{item.path}: the server holds {size} bytes of the upload, not {item.size}")
+        remote.rename(temp, item.path)
+    except BaseException:
+        try:
+            remote.delete(temp)  # the run's own temporary file
+        except (OSError, ftplib.Error):
+            log(f"  could not remove the temporary {temp}; remove it by hand")
+        raise
+    log(f"  published  {item.path}")
+
+
+def publish(remote, plan: Plan, local: dict[str, LocalFile], backup_dir: Path | None, check_home=None, log=print):
+    if plan.refused:
+        raise UploadError("the plan has refusals; nothing was changed")
+    if plan.replace and backup_dir is None:
+        raise UploadError("the plan replaces files: give --backup-dir to keep their old bytes")
+    stamp = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
+    previous_htaccess = None
+    for path in plan.replace:
+        old = remote.read(path)
+        target = backup_dir / stamp / Path(*path.split("/"))
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(old)
+        if path == ".htaccess":
+            previous_htaccess = target
+        log(f"  saved      {path} ({len(old):,} bytes) to {target}")
+    for directory in plan.mkdirs:
+        remote.mkdir(directory)
+        log(f"  mkdir      {directory}/")
+    for path in plan.changes:
+        if path == ".htaccess":
+            continue
+        upload_file(remote, local[path], log)
+    for path in plan.delete:
+        remote.delete(path)
+        log(f"  deleted    {path}")
+    if ".htaccess" in plan.changes:
+        upload_file(remote, local[".htaccess"], log)
+        if check_home is not None:
+            problem = check_home()
+            if problem:
+                log(f"  .htaccess broke the site ({problem}); undoing it")
+                rejected = f".htaccess-rejected-{stamp}"
+                remote.rename(".htaccess", rejected)
+                if previous_htaccess is not None:
+                    upload_file(remote, LocalFile(".htaccess", previous_htaccess, previous_htaccess.stat().st_size,
+                                                  sha256_file(previous_htaccess)), log)
+                raise UploadError(f"the new .htaccess made https://www.filecat.eu/ answer {problem}; it was renamed "
+                                  f"to {rejected} and the site runs without it" +
+                                  (" (the previous .htaccess is back)" if previous_htaccess else ""))
+
+
+# ------------------------------------------------------------------------------------------------- HTTPS checking
+
+
+def http_get(url: str, timeout: float = 60, max_bytes: int | None = None) -> tuple[int, dict, bytes]:
+    """One request, no redirects followed; header names in lower case."""
+    parts = urlsplit(url)
+    if parts.scheme == "https":
+        conn = http.client.HTTPSConnection(parts.hostname, parts.port or 443, timeout=timeout,
+                                           context=ssl.create_default_context())
+    else:
+        conn = http.client.HTTPConnection(parts.hostname, parts.port or 80, timeout=timeout)
+    try:
+        conn.request("GET", parts.path or "/", headers={"User-Agent": USER_AGENT, "Accept-Encoding": "identity"})
+        response = conn.getresponse()
+        headers = {}
+        for name, value in response.getheaders():
+            headers.setdefault(name.lower(), []).append(value)
+        body = response.read() if max_bytes is None else response.read(max_bytes)
+        return response.status, headers, body
+    finally:
+        conn.close()
+
+
+def url_for(path: str) -> str:
+    if path == "index.html":
+        return SITE + "/"
+    if path.endswith("/index.html"):
+        return f"{SITE}/{path[:-len('index.html')]}"
+    return f"{SITE}/{path}"
+
+
+def home_problem(get=http_get) -> str | None:
+    try:
+        status, headers, _ = get(SITE + "/")
+    except (OSError, http.client.HTTPException) as error:
+        return f"no answer ({error})"
+    if status != 200:
+        location = headers.get("location", [""])[0]
+        return f"status {status}" + (f" to {location}" if location else "")
+    return None
+
+
+def verify(local: dict[str, LocalFile], paths: list[str], get=http_get, log=print) -> list[str]:
+    problems = []
+    for path in sorted(paths, key=order_key):
+        if path == ".htaccess":
+            continue
+        item = local[path]
+        url = url_for(path)
+        try:
+            status, _, body = get(url)
+        except (OSError, http.client.HTTPException) as error:
+            problems.append(f"{url}: no answer ({error})")
+            continue
+        digest = hashlib.sha256(body).hexdigest()
+        if status != 200:
+            problems.append(f"{url}: status {status}")
+        elif digest != item.sha256:
+            problems.append(f"{url}: SHA-256 {digest}, the site's file has {item.sha256}")
+        else:
+            log(f"  200  SHA-256 matches  {url}")
+    for start, expected in REDIRECT_CHECKS:
+        try:
+            status, headers, _ = get(start)
+        except (OSError, http.client.HTTPException) as error:
+            problems.append(f"{start}: no answer ({error})")
+            continue
+        location = headers.get("location", [""])[0]
+        if status != 301 or location != expected:
+            problems.append(f"{start}: {status} to {location!r}, expected 301 to {expected}")
+        else:
+            log(f"  301  {start} -> {location}")
+        if start.startswith("http:") and "strict-transport-security" in headers:
+            problems.append(f"{start}: sends HSTS over plain HTTP")
+    try:
+        status, headers, _ = get(SITE + "/")
+        hsts = headers.get("strict-transport-security", [])
+        if status != 200:
+            problems.append(f"{SITE}/: status {status}")
+        if hsts != ["max-age=31536000"]:
+            problems.append(f"{SITE}/: Strict-Transport-Security is {hsts}, expected ['max-age=31536000']")
+        else:
+            log(f"  200  {SITE}/ with Strict-Transport-Security: max-age=31536000")
+        for name, expected in (("x-content-type-options", "nosniff"), ("referrer-policy", "no-referrer")):
+            if headers.get(name) != [expected]:
+                problems.append(f"{SITE}/: {name} is {headers.get(name)}, expected {expected}")
+        csp = headers.get("content-security-policy", [])
+        if len(csp) != 1 or "default-src 'self'" not in csp[0]:
+            problems.append(f"{SITE}/: Content-Security-Policy is {csp}")
+    except (OSError, http.client.HTTPException) as error:
+        problems.append(f"{SITE}/: no answer ({error})")
+    folders = sorted({posixpath.dirname(p) for p in local if "/" in p and not (posixpath.dirname(p) + "/index.html")
+                      in local})
+    for folder in folders[:3]:
+        url = f"{SITE}/{folder}/"
+        try:
+            status, _, body = get(url, max_bytes=65536)
+        except (OSError, http.client.HTTPException) as error:
+            problems.append(f"{url}: no answer ({error})")
+            continue
+        if status == 200:
+            problems.append(f"{url}: answers 200; directory listings must be off")
+        else:
+            log(f"  {status}  {url} (no listing)")
+    return problems
+
+
+# ----------------------------------------------------------------------------------------------------------- main
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser.add_argument("--site", required=True, type=Path, help="build_site.py's output folder")
+    parser.add_argument("--publish", action="store_true", help="upload; without it the run only prints the plan")
+    parser.add_argument("--verify", action="store_true", help="only fetch every file over HTTPS and check it")
+    parser.add_argument("--backup-dir", type=Path, help="where replaced files' old bytes are saved first")
+    parser.add_argument("--allow-update-files", action="store_true", help="allow uploading /update/v1/ files")
+    parser.add_argument("--allow-release", action="append", default=[], metavar="VERSION",
+                        help="allow uploading /releases/VERSION/")
+    parser.add_argument("--delete", action="append", default=[], metavar="PATH",
+                        help="delete this extra remote file (relative to the web root)")
+    args = parser.parse_args(argv)
+    try:
+        manifest, local = load_site(args.site)
+        print(f"Site: {args.site / 'site'}: {len(local)} files; releases {manifest.get('releases') or 'none'}; "
+              f"update files {manifest.get('update_files') or 'none'}")
+        if args.verify:
+            problems = verify(local, list(local))
+            for problem in problems:
+                print(f"  PROBLEM    {problem}")
+            return 1 if problems else 0
+        remote = FtpRemote.connect()
+        try:
+            print(f"Server: ftps://{HOST}{WEB_ROOT} as {USER} ({remote.tls})")
+            plan = make_plan(local, remote, args.allow_update_files, set(args.allow_release), args.delete)
+            print("Plan:")
+            print(describe(plan, local))
+            if not args.publish:
+                print("Dry run: nothing was changed. --publish uploads." if not plan.refused else
+                      "Dry run: the plan has refusals, so --publish would change nothing.")
+                return 1 if plan.refused else 0
+            changed = plan.changes
+            require_fresh_page_headers(manifest, local, plan, remote)
+            publish(remote, plan, local, args.backup_dir, check_home=home_problem)
+        finally:
+            remote.close()
+        print("Checking over HTTPS:")
+        problems = verify(local, changed)
+        for problem in problems:
+            print(f"  PROBLEM    {problem}")
+        return 1 if problems else 0
+    except UploadError as error:
+        print(f"upload_site: {error}", file=sys.stderr)
+        return 2
+    except ftplib.all_errors as error:
+        print(f"upload_site: FTP error: {error}", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

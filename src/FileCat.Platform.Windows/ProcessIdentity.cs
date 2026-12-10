@@ -72,9 +72,10 @@ public static partial class ProcessIdentity
     public static bool? IsFileCatManagedHostCommand(string? commandLine)
     {
         if (string.IsNullOrWhiteSpace(commandLine)) return null;
-        // The framework-dependent entry assembly is always named FileCat.dll. A broader
+        // The framework-dependent entry assemblies are FileCat.dll and filecat-tui.dll. A broader
         // match can only delay a scan; a narrow argv parser could miss valid host forms.
-        return commandLine.Contains("FileCat.dll", StringComparison.OrdinalIgnoreCase);
+        return commandLine.Contains("FileCat.dll", StringComparison.OrdinalIgnoreCase) ||
+               commandLine.Contains("filecat-tui.dll", StringComparison.OrdinalIgnoreCase);
     }
 
     public static bool? CombineAppHostAndManagedCommand(bool? apphost, bool? managed) =>

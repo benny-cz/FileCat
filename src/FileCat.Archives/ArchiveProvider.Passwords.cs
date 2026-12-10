@@ -3,9 +3,6 @@ using FileCat.Core.Resources;
 
 namespace FileCat.Archives;
 
-/// <summary>A password question, without retaining or displaying parser exception details.</summary>
-public sealed class ArchiveReadPasswordRequiredException() : IOException("Enter the password to open this archive.");
-
 public sealed partial class ArchiveProvider
 {
     internal Func<Location, CancellationToken, Task<PreparedLocation>>? PreparePasswordNavigation { get; set; }
@@ -23,9 +20,7 @@ public sealed partial class ArchiveProvider
 
     internal bool HasPasswordPreparation(Location location)
     {
-        string name = location.Container?.Path ?? "";
-        var kind = location.Session is { Length: > 0 } forced && Enum.TryParse<ArchiveKind>(forced, out var value)
-            ? value : ArchiveFormats.ByName(name);
+        var kind = ArchiveFormats.KindOf(location.Session, location.Container?.Path ?? "");
         return kind is ArchiveKind.Rar or ArchiveKind.SevenZip;
     }
 

@@ -95,8 +95,19 @@ public sealed class FreedesktopIcons
         return tool is null ? null : QueryGsettings(tool, schema, key, 2000);
     }
 
+    /// <summary>
+    /// Stopwatch timestamps of one helper run, for tests: the helper started (its start returned), the wait for its exit
+    /// ended (it exited or the deadline passed), and it was stopped (killed and reaped, or already gone). Zero: not reached.
+    /// </summary>
+    internal readonly record struct HelperTimes(long Started, long WaitEnded, long Stopped);
+
     internal static string? QueryGsettings(string tool, string schema, string key, int timeoutMilliseconds)
+        => QueryGsettings(tool, schema, key, timeoutMilliseconds, out _);
+
+    internal static string? QueryGsettings(string tool, string schema, string key, int timeoutMilliseconds,
+        out HelperTimes times)
     {
+        times = default;
         try
         {
             using var p = Process.Start(new ProcessStartInfo(tool, ["get", schema, key])
@@ -107,6 +118,7 @@ public sealed class FreedesktopIcons
                 RedirectStandardError = true,
             });
             if (p is null) return null;
+            long started = Stopwatch.GetTimestamp(), waitEnded = 0;
             // Begin draining immediately. Waiting for exit before starting the read can leave a
             // normally finished helper's short output queued behind a busy test/UI thread pool.
             using var outputDeadline = new CancellationTokenSource();
@@ -117,7 +129,9 @@ public sealed class FreedesktopIcons
             {
                 // Reading to EOF first makes the advertised exit timeout ineffective when the helper stalls.
                 // A noisy helper can instead fill either pipe: the exit wait still ends at the deadline.
-                if (!p.WaitForExit(timeoutMilliseconds) || p.ExitCode != 0) return null;
+                bool exited = p.WaitForExit(timeoutMilliseconds);
+                waitEnded = Stopwatch.GetTimestamp();
+                if (!exited || p.ExitCode != 0) return null;
                 // An exited helper may have left stdout open in another process. Give an already
                 // running read a bounded finish window even on a heavily loaded desktop.
                 outputDeadline.CancelAfter(TimeSpan.FromSeconds(1));
@@ -131,6 +145,7 @@ public sealed class FreedesktopIcons
                     try { p.Kill(entireProcessTree: true); p.WaitForExit(500); }
                     catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception) { }
                 }
+                times = new HelperTimes(started, waitEnded, Stopwatch.GetTimestamp());
             }
         }
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or IOException or InvalidOperationException or OperationCanceledException or AggregateException)

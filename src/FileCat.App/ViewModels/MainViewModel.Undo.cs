@@ -83,7 +83,7 @@ public sealed partial class MainViewModel
         }
         // The user explicitly opens this retained report. Background completion never takes keyboard focus.
         var window = new ReportWindow("Undo report", Formatters.SafeName(report.Plan.OriginalTitle),
-            _ => Task.FromResult(report.ToText(Formatters.SafeName)));
+            _ => Task.FromResult(report.ToText(Formatters.SafeName)), Services.Jobs);
         window.Show();
         return window;
     }

@@ -176,7 +176,7 @@ internal sealed unsafe partial class WindowsStorageTransforms
         private readonly NativePath _path, _windows;
         private readonly EfsPathBinding? _parent;
         private readonly EfsPathBinding _root;
-        private readonly NodeFacts _reviewedRoot;
+        private readonly NodeFacts _reviewedRoot, _admitted;
         private readonly StorageProblem? _cursorProblem;
         private readonly HashSet<EfsPathBinding> _children = [];
         private readonly StorageNativeAllowance _allowance;
@@ -208,12 +208,15 @@ internal sealed unsafe partial class WindowsStorageTransforms
             _resolveRecovery = resolveRecovery;
             _allowance = StorageNativeAllowance.RequireCurrent();
             Path = capturedPath ?? pin.Target.Path;
-            Identity = path.LeafFacts.Identity;
+            _admitted = path.LeafFacts;
+            Identity = _admitted.Identity;
             _apiPath = EfsApiPath(path, Path);
             parent?._children.Add(this);
         }
         public string Path { get; }
         public StorageObjectIdentity Identity { get; }
+        public long RewrittenBytes(StorageAction action) =>
+            _admitted.IsDirectory ? 0 : RewriteLength(action, _admitted.Attributes, _admitted.Size);
         public StorageEfsRecoveryApproval? RecoveryApproval => _recovery;
         internal bool IsFrom(WindowsStorageTransforms adapter) => ReferenceEquals(_pin.Adapter, adapter);
         internal StorageEfsAssociationSnapshot ReadAssociations(CancellationToken ct)

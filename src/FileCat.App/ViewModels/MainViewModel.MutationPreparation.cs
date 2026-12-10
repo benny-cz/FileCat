@@ -1,4 +1,3 @@
-using System.IO.Compression;
 using FileCat.Core.Archives;
 using FileCat.App.Services;
 using FileCat.Core.FileSystem;
@@ -37,7 +36,8 @@ public sealed partial class MainViewModel
                 }
                 var baseline = ReadRevision();
                 using var source = new ArchiveMutationReadStream(archive);
-                using var zip = new ZipArchive(source, ZipArchiveMode.Read, leaveOpen: true);
+                // The names the update will see (ArchiveLegacyNames), so name conflicts are judged on them.
+                using var zip = ArchiveLegacyNames.OpenZip(source, leaveOpen: true);
                 if (zip.Entries.Count > ZipProvider.MaxEntries) throw new InvalidDataException($"The archive has more than {ZipProvider.MaxEntries:N0} members.");
                 var taken = new HashSet<string>(StringComparer.Ordinal); var copies = new Dictionary<string, int>(StringComparer.Ordinal);
                 foreach (var entry in zip.Entries)
@@ -68,6 +68,20 @@ public sealed partial class MainViewModel
     {
         check(); var location = Location.FileSystem(path);
         var result = await Services.Io.Run(Services.Providers.For(location).GetDeviceKey(location), IoPriority.Normal, _ => { check(); return read(); });
+        check(); return result;
+    }
+
+    /// <summary>Hold the account owner within the scheduler call through a direct write and its cleanup.</summary>
+    private async Task<T> OwnedMutationIoAsync<T>(string path, Func<T> write, Action check)
+    {
+        check(); var location = Location.FileSystem(path);
+        var result = await Services.Io.Run(Services.Providers.For(location).GetDeviceKey(location), IoPriority.Normal, _ =>
+        {
+            check();
+            using var owner = Services.Jobs.BeginDirectMutation();
+            check();
+            return write();
+        });
         check(); return result;
     }
 }

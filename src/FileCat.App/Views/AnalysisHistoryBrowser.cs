@@ -75,18 +75,18 @@ internal static class AnalysisHistoryBrowser
                 {
                     case Action.Inspect:
                         var details = await ProgressAsync("Inspecting history", dialogs, token => services.AnalysisHistory.InspectHistoryAsync(row, token), cancellation);
-                        notice = "Verified complete-file checksum and record framing · " + details.Bytes.ToString("N0") + " bytes · observed " + details.StartedUtc.ToString("u") +
-                            " – " + details.ObservedUtc.ToString("u") + ". " + (details.Entry.Coverage == NamespaceCoverage.CompleteUnderPolicy ? "Complete under recorded policy." : "Partial observations.") +
+                        notice = "Verified complete-file checksum and record framing · " + details.Bytes.ToString("N0") + " bytes · observed " + DiskSpaceViewModel.LocalInterval(details.StartedUtc, details.ObservedUtc) +
+                            ". " + (details.Entry.Coverage == NamespaceCoverage.CompleteUnderPolicy ? "Complete under recorded policy." : "Partial observations.") +
                             " Historical paths remain unverified; opening also validates the full record graph.";
                         break;
                     case Action.Open:
                         var source = await ProgressAsync("Opening history", dialogs, token => services.AnalysisHistory.OpenHistoryAsync(row, token), cancellation);
-                        var window = new DiskSpaceWindow(null, () => services.Keymap, AnalysisSessionAdmission.Shared, services);
-                        try { await window.AddHistorySessionAsync(services, source, cancellation); window.Show(); notice = "Historical observations opened in a separate analysis window."; }
-                        catch { window.ForceClose(); await window.WaitForIndexedCloseAsync(); await source.DisposeAsync(); throw; }
+                        // M-26: a tab of the managed Disk usage window, not a separate window FileCat does not track.
+                        await services.DiskSpace.OpenHistoryAsync(source, cancellation);
+                        notice = "Historical observations opened as a tab in the Disk usage window.";
                         break;
                     case Action.Pin:
-                        var filename = new TextBox { Text = "Pinned analysis " + DateTime.Now.ToString("yyyy-MM-dd HHmmss") + ".fcdsa", MaxLength = 120 };
+                        var filename = new TextBox { Text = "Pinned analysis " + DiskSpaceViewModel.FileStamp(DateTime.Now) + ".fcdsa", MaxLength = 120 };
                         AutomationProperties.SetName(filename, "Pinned analysis filename");
                         var pin = await dialogs.ShowCustomAsync("Pin named analysis", new StackPanel { Spacing = 8, Children =
                         {
@@ -160,7 +160,7 @@ internal static class AnalysisHistoryBrowser
             (restore ? "Restore this rolling catalog entry and keep its saved bytes. It becomes eligible for the enabled retention policy again. " :
                 review.PayloadPresent ? "Remove only this rolling inventory and its private catalog record. " : "The inventory is already absent. Finish only its pending private catalog cleanup. ") +
             "\nName: " + AnalysisNames.Display(review.Entry.Name, 160) + "\nFolder: " + AnalysisNames.Display(directory, 4096) +
-            "\nRecorded size: " + review.Entry.Bytes.ToString("N0") + " bytes · saved " + review.Entry.SavedUtc.ToString("u") +
+            "\nRecorded size: " + review.Entry.Bytes.ToString("N0") + " bytes · saved " + DiskSpaceViewModel.LocalTime(review.Entry.SavedUtc) +
             "\nNamed copies and source files are unchanged. Removal is logical deletion, not secure erasure." };
         return await dialogs.ShowCustomAsync(restore ? "Restore history entry" : "Remove history entry", body,
             restore ? [new DialogButton("Leave pending", false, IsDefault: true, IsCancel: true), new DialogButton("Restore history entry", true)]

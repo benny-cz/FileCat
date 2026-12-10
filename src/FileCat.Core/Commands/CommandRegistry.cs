@@ -22,8 +22,8 @@ public static class CommandContextNames
         CommandContext.Find => "Find criteria and results",
         CommandContext.FindCriteria => "Find criteria",
         CommandContext.FindResults => "Find results",
-        CommandContext.DiskSpace => "Disk space analysis",
-        CommandContext.DiskSpaceReview => "Disk space review",
+        CommandContext.DiskSpace => "Disk usage",
+        CommandContext.DiskSpaceReview => "Disk usage review",
         CommandContext.Panel => "file panels",
         CommandContext.Global => "everywhere",
         CommandContext.Viewer => "viewers",
@@ -76,6 +76,7 @@ public static class CommandIds
     public const string DeletePermanent = "file.deletePermanent";
     public const string Open = "file.open";
     public const string OpenWithSystem = "file.openWithSystem";
+    public const string OpenWith = "file.openWith";
     public const string Properties = "file.properties";
     public const string PermissionsOwnership = "file.permissionsOwnership";
     /// <summary>The focused item's alternate data streams and extended attributes (D-55).</summary>
@@ -174,6 +175,7 @@ public static class CommandIds
     public const string ReopenTab = "tab.reopen";
     public const string TabList = "tab.list";
     public const string DuplicateTab = "tab.duplicate";
+    public const string RenameTab = "tab.rename";
     public const string CopyTabToTarget = "tab.copyToTarget";
     public const string LockTab = "tab.lock";
     public const string OpenInNewTab = "tab.openFolderInNewTab";
@@ -327,6 +329,7 @@ public sealed class CommandRegistry
         Add(CommandIds.DeletePermanent, "Delete permanently…", F, "Delete!", CommandContext.Panel, "Shift+F8", "Shift+Delete");
         Add(CommandIds.Open, "Open", F, null, CommandContext.Panel, "Enter");
         Add(CommandIds.OpenWithSystem, "Open with system application", F, null, CommandContext.Panel, "Shift+Enter");
+        Add(CommandIds.OpenWith, "Open with…", F, null, CommandContext.Panel);
         Add(CommandIds.Properties, "Properties", F, null, CommandContext.Panel, "Alt+Enter");
         Add(CommandIds.PermissionsOwnership, "Permissions and ownership…", F);
         Add(CommandIds.HiddenData, OperatingSystem.IsWindows() ? "Streams and attributes" : OperatingSystem.IsMacOS() ? "Extended attributes and resource fork" : "Extended attributes", F, null, CommandContext.Panel, "Alt+Shift+Enter");
@@ -388,8 +391,8 @@ public sealed class CommandRegistry
             Add(CommandIds.BookmarkGoPrefix + i, $"Go to bookmark {i}", N, null, CommandContext.Panel, $"Ctrl+{i}");
             Add(CommandIds.BookmarkTargetPrefix + i, $"Open bookmark {i} in the target panel", N, null, CommandContext.Panel, $"Alt+Shift+{i}");
         }
-        Add(CommandIds.ToggleHidden, "Show hidden and system items", N, null, CommandContext.Panel, "Ctrl+H");
-        Add(CommandIds.Home, "Go to home folder", N);
+        Add(CommandIds.ToggleHidden, "Show hidden files and folders", N, null, CommandContext.Panel, "Ctrl+.", "Ctrl+H");
+        Add(CommandIds.Home, "Go to home folder", N, null, CommandContext.Panel, "~");
         Add(CommandIds.WorkingSets, "Working sets", N);
 
         Add(CommandIds.SwitchPanel, "Switch to target panel", P, null, CommandContext.Panel, "Tab");
@@ -425,6 +428,7 @@ public sealed class CommandRegistry
         Add(CommandIds.ReopenTab, "Reopen closed tab", T, null, CommandContext.Panel, "Ctrl+Shift+T");
         Add(CommandIds.TabList, "Tab list…", T, null, CommandContext.Panel, "Ctrl+Shift+L");
         Add(CommandIds.DuplicateTab, "Duplicate tab", T);
+        Add(CommandIds.RenameTab, "Rename tab…", T);
         Add(CommandIds.CopyTabToTarget, "Copy tab to target panel", T);
         Add(CommandIds.LockTab, "Lock tab", T);
         Add(CommandIds.OpenInNewTab, "Open focused folder in new tab", T, null, CommandContext.Panel, "Ctrl+Up");
@@ -457,7 +461,8 @@ public sealed class CommandRegistry
         Add(CommandIds.FindShowInPanel, "Show focused result in panel", FindCategory, null, CommandContext.FindResults, "Space");
         Add(CommandIds.FindStopOrClose, "Stop search or close Find", FindCategory, null, CommandContext.Find, "Escape");
         Add(CommandIds.FindSkipCurrent, "Skip current search folder", FindCategory, null, CommandContext.Find);
-        const string DiskCategory = "Disk space";
+        // L-07: one name for the feature: the command, the window, its shortcuts and the terminal say "Disk usage".
+        const string DiskCategory = "Disk usage";
         Add(CommandIds.DiskSpaceFilter, "Filter analysis observations", DiskCategory, null, CommandContext.DiskSpace, "Ctrl+F");
         Add(CommandIds.DiskSpaceMark, "Toggle analysis mark", DiskCategory, null, CommandContext.DiskSpace, "Space");
         Add(CommandIds.DiskSpaceEnter, "Inspect file or drill into analysis folder/group", DiskCategory, null, CommandContext.DiskSpace, "Enter");
@@ -468,7 +473,7 @@ public sealed class CommandRegistry
         Add(CommandIds.DiskSpaceCopy, "Review analysis copy…", DiskCategory, null, CommandContext.DiskSpace, "F5");
         Add(CommandIds.DiskSpaceMove, "Review analysis move…", DiskCategory, null, CommandContext.DiskSpace, "F6");
         Add(CommandIds.DiskSpaceReview, "Review analysis deletion…", DiskCategory, null, CommandContext.DiskSpace, "F8", "Delete");
-        Add(CommandIds.DiskSpaceClose, "Close disk space window", DiskCategory, null, CommandContext.DiskSpace, "Escape");
+        Add(CommandIds.DiskSpaceClose, "Close current analysis tab", DiskCategory, null, CommandContext.DiskSpace, "Escape");
         Add(CommandIds.DiskSpaceReviewCancel, "Cancel analysis review / Keep files", DiskCategory, null, CommandContext.DiskSpaceReview, "Escape");
         Add(CommandIds.RegistryExport, "Export Registry selection to .reg…", F);
         Add(CommandIds.RegistryImport, "Import .reg into selected Registry scope…", F);
@@ -480,7 +485,9 @@ public sealed class CommandRegistry
         Add(CommandIds.HexRecovery, "Recover interrupted hex save…", F, null, CommandContext.Global);
         Add(CommandIds.CompareDirectories, "Compare directories…", C, "Compare", CommandContext.Panel, "Ctrl+F10");
         Add(CommandIds.CompareFiles, "Compare files…", C, null, CommandContext.Panel, "Ctrl+I");
-        Add(CommandIds.DiskSpace, "Disk usage…", C);
+        // L-06: Disk usage has a default chord, shown in the menu. Alt+Shift+D is bound in no other context; the terminal's
+        // plain key for it stays D.
+        Add(CommandIds.DiskSpace, "Disk usage…", C, null, CommandContext.Panel, "Alt+Shift+D");
         Add(CommandIds.FindDeleted, "Recover deleted files…", C);
         Add(CommandIds.ChangeJournal, "Change journal of this drive", C);
         Add(CommandIds.OpenAdministratorWindow, "Open FileCat as administrator…", C);
@@ -523,6 +530,8 @@ public sealed class CommandRegistry
         Add(CommandIds.ThemeCycle, "Next theme", A);
         Add(CommandIds.ThemePrevious, "Previous theme", A);
         AddSearchWords(r);
+        r.Describe(CommandIds.Enter, "Enters the folder or archive under the cursor. A file that is not an archive by its name is opened by its content: an archive under another name, or the cabinets inside a Windows program or installer package.");
+        r.AddKeywords(CommandIds.Enter, "open as archive", "look inside", "cabinet", "installer", "msi", "exe");
         r.Describe(CommandIds.CreateFileList, "List all or selected items, optionally including subfolders; format fields and send the result to a viewer, clipboard, or text file.");
         r.AddKeywords(CommandIds.CreateFileList, "make file list", "directory listing", "export filenames", "inventory", "recursive list");
         return r;
@@ -568,8 +577,9 @@ public sealed class CommandRegistry
         r.Describe(CommandIds.PermissionsOwnership, "Inspect ownership and configured access on the selected filesystem objects.");
         r.Describe(CommandIds.FileRecord, "Shows metadata for the focused file or folder. Read full record adds qualified filesystem details. Read file-system record shows what the file system itself records: IDs, every time with timestamp checks, journal entries, links, reparse and cloud data, clusters, streams and attributes, and security. In an administrator window, or as root, it adds the raw records: the MFT record and its runs, $LogFile, $Secure, index entries and journal history on NTFS; ext4 inodes, FAT entries and HFS+'s journal. Use the supplementary-data tab to read stream, attribute and fork values.");
         r.Describe(CommandIds.HiddenData, "Lists supplementary-data names, categories and available lengths. F3 reads a selected value, F5 exports an allowed selection, and F8 requests deletion. Windows extended attribute inventory requires explicit approval.");
-        r.Describe(CommandIds.Pack, "Packs the marked items (or the one under the cursor) into a new ZIP file.");
+        r.Describe(CommandIds.Pack, "Packs the marked items (or the one under the cursor) into a new archive, or adds them to an existing one.");
         r.Describe(CommandIds.Unpack, "Unpacks the archive under the cursor, or the marked archives.");
+        r.Describe(CommandIds.TestArchive, "Checks the selected ZIP or CAB archives, or the archive that is open: every file is decoded and checked against the checksums the archive stores; where a cabinet stores none, Test says so.");
         r.Describe(CommandIds.MarkSelectMask, "Marks the items whose names match a mask, such as *.txt.");
         r.Describe(CommandIds.ReviewMarks, "Reviews every marked item in accessible pages, including marks hidden by filtering or outside the visible rows. This does not change the selection.");
         r.Describe(CommandIds.MarkUnselectMask, "Unmarks the items whose names match a mask, such as *.txt.");
@@ -588,7 +598,7 @@ public sealed class CommandRegistry
         r.Describe(CommandIds.FindSkipCurrent, "In Find: skip the folder being searched now.");
         r.Describe(CommandIds.QuickView, "The target panel shows the file under the cursor as you move through the list.");
         r.Describe(CommandIds.OpenTerminal, "Opens a terminal in this panel's folder.");
-        r.Describe(CommandIds.ToggleHidden, "Shows or hides hidden and system items in every panel.");
+        r.Describe(CommandIds.ToggleHidden, "Shows or hides Windows Hidden and System items or Unix names beginning with a dot in every panel. Settings → Behavior has the same option.");
         r.Describe(CommandIds.ToggleToolbar, "Shows or hides this toolbar; Settings → Appearance has it too.");
         r.Describe(CommandIds.ToggleDriveButtons, "Shows or hides the buttons above each panel that open a drive, This PC, a special folder, a bookmark, or a saved server with one click: everything Alt+F1 and Alt+F2 offer.");
         r.Describe(CommandIds.Settings, "Appearance, behavior, keys, columns, programs, and more.");
@@ -605,9 +615,9 @@ public sealed class CommandRegistry
         K(CommandIds.CompareFiles, "diff", "differences", "compare two files", "same name", "text compare", "binary compare");
         K(CommandIds.Checksum, "hash", "sha256", "sha1", "md5", "crc");
         K(CommandIds.VerifyChecksums, "verify", "hash", "sfv", "md5sum", "sha256sums", "manifest", "signature", "gpg", "pgp", "minisign", "asc", "sig");
-        K(CommandIds.Pack, "zip", "compress", "create archive");
-        K(CommandIds.Unpack, "extract", "unzip", "decompress", "unpack archive");
-        K(CommandIds.TestArchive, "verify archive", "integrity", "check archive");
+        K(CommandIds.Pack, "zip", "cab", "compress", "create archive");
+        K(CommandIds.Unpack, "extract", "unzip", "decompress", "unpack archive", "cab");
+        K(CommandIds.TestArchive, "verify archive", "integrity", "check archive", "test cab", "test zip");
         K(CommandIds.Attributes, "read-only", "hidden", "timestamps", "dates", "touch", "modified time");
         K(CommandIds.StorageAttributes, "NTFS", "compression", "remove compression", "uncompress");
         r.Describe(CommandIds.StorageAttributes, "Changes NTFS compression in place for the captured selected items: main file data or folder defaults. Optional folder scope includes existing contents. Alternate data streams keep their own compression settings.");
@@ -633,6 +643,7 @@ public sealed class CommandRegistry
         K(CommandIds.HiddenData, "alternate data streams", "ADS", "xattr", "extended attributes", "resource fork", "Zone.Identifier", "Mark of the Web", "quarantine", "capabilities");
         K(CommandIds.Reveal, "explorer", "show in folder", "finder", "file manager");
         K(CommandIds.OpenWithSystem, "open with", "default program", "associated program");
+        K(CommandIds.OpenWith, "choose application", "choose program", "other application");
         K(CommandIds.OpenTerminal, "shell", "console", "cmd", "powershell", "command prompt", "bash");
         K(CommandIds.QuickFilter, "filter", "narrow");
         K(CommandIds.FocusPanelFilter, "filter field", "edit filter", "address filter");

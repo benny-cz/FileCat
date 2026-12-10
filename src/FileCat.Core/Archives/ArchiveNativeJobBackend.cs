@@ -1,4 +1,5 @@
 using FileCat.Core.Jobs;
+using FileCat.Core.Archives.Cab;
 
 namespace FileCat.Core.Archives;
 
@@ -48,7 +49,7 @@ internal sealed class ArchiveNativeJobBackend<T> : IArchiveJobBackend where T : 
         Func<string, CancellationToken, IArchiveTargetReadLease>? openReview = null)
     {
         if (format is not (ArchiveWriteFormat.Tar or ArchiveWriteFormat.TarGzip or ArchiveWriteFormat.TarBzip2 or
-            ArchiveWriteFormat.TarZstd or ArchiveWriteFormat.Rar5 or ArchiveWriteFormat.SevenZip or ArchiveWriteFormat.Zip) && !ArchiveStandalone.IsStandalone(format))
+            ArchiveWriteFormat.TarZstd or ArchiveWriteFormat.Rar5 or ArchiveWriteFormat.SevenZip or ArchiveWriteFormat.Zip or ArchiveWriteFormat.Cab) && !ArchiveStandalone.IsStandalone(format))
             throw new ArgumentException("A shared container profile is required.");
         Format = format; this.availability = availability ?? throw new ArgumentNullException(nameof(availability));
         this.open = open ?? throw new ArgumentNullException(nameof(open)); this.assessor = assessor ?? throw new ArgumentNullException(nameof(assessor));
@@ -95,18 +96,48 @@ internal sealed class ArchiveNativeJobBackend<T> : IArchiveJobBackend where T : 
         job.Checkpoint(); ArchiveJobPassword.Require(request.Profile!, execution.Password);
         var planning = new ArchiveJobPlanning(request, ct);
         using var native = open(request, ct);
+        // A job that adds nothing ends before any question, stage, publication or source removal (plan §5.8.1): it
+        // reports the skipped and excluded counts and whether an archive was kept or none was created, and keeps every
+        // original. Formats other than CAB also add the summary as a warning, as they did.
+        void NothingAdded(int skipped, int excluded, bool warn)
+        {
+            job.AddTotals(checked(skipped + excluded), 0);
+            for (int i = 0; i < skipped + excluded; i++) job.ItemSkipped();
+            if (request.MoveSources)
+                for (int i = 0; i < request.Changes.Count; i++) job.RootFailed(i);
+            job.SetSummary(ArchiveWriteMessages.NothingAdded(Format == ArchiveWriteFormat.Cab, native.Original is not null, skipped, excluded));
+            if (warn) job.AddIssue(new(IssueSeverity.Warning, request.ArchivePath, job.Summary, StepOutcome.Skipped));
+            job.SetCurrent(null);
+        }
         RequireOriginal(request, native.Original);
         ArchiveAssessment? source = null;
         if (native.Original is { } original)
         {
             job.SetArchivePhase(ArchiveJobPhase.ReadingArchive);
             job.SetCurrent(request.ArchivePath);
-            source = assessor.AssessAsync(new(request.Profile!, original.Reviewed.Version.Length, original.Reviewed.Version.Sha256),
-                () => original.File.OpenReadView(original.Reviewed, ct), ct, execution.Password?.CreateGrant()).GetAwaiter().GetResult();
+            try
+            {
+                source = assessor.AssessAsync(new(request.Profile!, original.Reviewed.Version.Length, original.Reviewed.Version.Sha256),
+                    () => original.File.OpenReadView(original.Reviewed, ct), ct, execution.Password?.CreateGrant()).GetAwaiter().GetResult();
+            }
+            catch (ArchiveWriteException error)
+            {
+                ArchiveWriteMessages.ExplainCabRefusal(error, request.Profile!,
+                    () => original.File.OpenReadView(original.Reviewed, ct), ct);
+                throw;
+            }
         }
         if (request.ReviewedManifestDigest is { } catalog && source?.Manifest.Digest != catalog) throw Changed();
         job.SetArchivePhase(ArchiveJobPhase.Preparing);
         job.Checkpoint();
+        if (request.ExpectedSourceRoots is { } expected)
+            foreach (var root in planning.Sources)
+            {
+                job.Checkpoint();
+                if (!expected[root.Path].Matches(root.Path, execution.Files, job.Checkpoint))
+                    throw new ArchiveWriteException(ArchiveWriteReason.SourceChanged,
+                        "A selected local source changed since archive review. Refresh it and review the addition again.");
+            }
         // Reading or packing many files can take minutes (AT18): the operation center names the file being read, at most
         // four times a second, so long Preparing and Rebuilding phases visibly advance. The name is display only.
         long nextShown = 0;
@@ -116,7 +147,15 @@ internal sealed class ArchiveNativeJobBackend<T> : IArchiveJobBackend where T : 
             if (now < Interlocked.Read(ref nextShown)) return;
             Interlocked.Exchange(ref nextShown, now + 250); job.SetCurrent(name);
         }
-        using var selection = planning.CaptureInputs(native.OpenInputTree, ct, Reading);
+        ArchiveCapturedSelection? captureResult;
+        try { captureResult = planning.CaptureInputs(native.OpenInputTree, ct, Reading); }
+        catch (ArchiveWriteException error) when (ArchiveCapturedSelection.EmptySelection(error) is int excludedOnly)
+        {
+            // Nothing in the selection can be added: the job ends before any question, stage, publication or removal.
+            NothingAdded(skipped: 0, excludedOnly, warn: Format != ArchiveWriteFormat.Cab);
+            return;
+        }
+        using var selection = captureResult;
         job.SetCurrent(request.ArchivePath); // Between the phases the archive itself is what is being worked on.
         using var empty = selection is null ? new ArchiveCapturedInputs() : null;
         if (empty is not null) { empty.RetainSelection(planning.RetainedNameChars, planning.RetainedHeapBytes); empty.Seal(ct); }
@@ -128,21 +167,38 @@ internal sealed class ArchiveNativeJobBackend<T> : IArchiveJobBackend where T : 
         var review = planning.Review(source, selection, captured, ct);
         // Plan §11.1/§11.3: one combined review of replacements, exclusions and format precision, not a question each.
         bool replace = request.AddConflictPolicy is not null ? ReviewAdditionConflicts() : true;
-        ConfirmTogether(includeReplacements: request.AddConflictPolicy is null);
+        var cabFacts = Format == ArchiveWriteFormat.Cab
+            ? review.CabFacts(request.AddConflictPolicy is not null, replace, ct) : null;
+        if (Format == ArchiveWriteFormat.Cab && cabFacts is null)
+        {
+            NothingAdded(review.MandatorySkippedNames + (replace ? review.DuplicateReplacementNames : review.ReplacementNames),
+                review.ExcludedCount, warn: false);
+            return;
+        }
+        ArchiveCabSignatureGrant? signatureGrant = null;
+        if (cabFacts is { RemovesSignature: true })
+        {
+            string leaf = CabTexts.ShortName(Path.GetFileName(request.ArchivePath));
+            var answer = job.Ask(new ConfirmRequest("Remove the digital signature?",
+                $"The cabinet “{leaf}” is digitally signed. Changing it removes the signature: the rebuilt cabinet is unsigned, and FileCat does not sign cabinets. Programs that require the signature, Windows among them, will then reject the file; an installer that checks this cabinet will fail. The signed original stays untouched until the rebuilt cabinet has been checked; then it is replaced, and FileCat cannot bring it back. To keep it, cancel and copy the cabinet first.",
+                request.ArchivePath, "archive-cab-signature-" + source!.CatalogRevision,
+                [DecisionAction.CancelJob, DecisionAction.Proceed])
+            { InitialAction = DecisionAction.CancelJob, ProceedLabel = "Remove signature", OffersApplyToAll = false });
+            if (answer.Action != DecisionAction.Proceed) { job.Cancel(); job.Checkpoint(); }
+            signatureGrant = new(native.Original!.Reviewed, source.CatalogRevision);
+        }
+        ConfirmTogether(includeReplacements: request.AddConflictPolicy is null, cabFacts);
         const bool exclude = true, precision = true; // Proceeding accepted every listed item; otherwise the job was canceled.
         job.Checkpoint();
-        using var selected = request.AddConflictPolicy is null ? null : review.CreateSelectedPlan(replace, exclude, ct, precision);
-        var plan = selected?.Plan ?? review.CreatePlan(replace, exclude, ct, precision);
+        var cabConsents = Format == ArchiveWriteFormat.Cab ? new ArchiveCabConsents(true, true) : null;
+        using var selected = request.AddConflictPolicy is null ? null : review.CreateSelectedPlan(replace, exclude, ct, precision, cabConsents);
+        var plan = selected?.Plan ?? review.CreatePlan(replace, exclude, ct, precision, cabConsents);
         var activeInputs = selected?.Inputs ?? captured;
         int skippedNames = selected?.SkippedNames ?? 0;
         if (source is not null && selected is { HasChanges: false })
         {
-            job.AddTotals(checked(skippedNames + review.ExcludedCount), 0);
-            for (int i = 0; i < skippedNames + review.ExcludedCount; i++) job.ItemSkipped();
-            for (int i = 0; i < request.Changes.Count; i++) if (request.MoveSources) job.RootFailed(i);
-            job.SetSummary($"Nothing was added; {skippedNames:N0} incoming entries skipped. The archive and originals were kept.");
-            job.AddIssue(new(IssueSeverity.Warning, request.ArchivePath, job.Summary, StepOutcome.Skipped));
-            job.SetCurrent(null); return;
+            NothingAdded(skippedNames, review.ExcludedCount, warn: true);
+            return;
         }
         ArchivePreparedContainer<T>? preparation = null;
         try
@@ -154,7 +210,7 @@ internal sealed class ArchiveNativeJobBackend<T> : IArchiveJobBackend where T : 
                     // Checking reads the new archive, so it is again the current item; Rebuilding names each file it packs.
                     if (value != ArchiveJobPhase.Rebuilding) job.SetCurrent(request.ArchivePath);
                     job.SetArchivePhase(value);
-                }, reading: Reading).GetAwaiter().GetResult();
+                }, reading: Reading, signatureGrant: signatureGrant).GetAwaiter().GetResult();
             job.Checkpoint();
         }
         catch
@@ -197,10 +253,24 @@ internal sealed class ArchiveNativeJobBackend<T> : IArchiveJobBackend where T : 
             : $"{action}: {(requested == 1 ? "1 requested change" : $"{requested:N0} requested changes")}; {entries} verified and saved";
         job.SetSummary(counted + (review.ExcludedCount switch { 0 => ".", 1 => "; 1 unsupported source item excluded.",
             _ => $"; {review.ExcludedCount:N0} unsupported source items excluded." }) +
-            (skippedNames == 0 ? "" : $" {skippedNames:N0} incoming entries skipped; existing members kept."));
+            (skippedNames == 0 ? "" : $" {ArchiveWriteMessages.SkippedEntries(skippedNames)}; existing members kept."));
         if (request.MoveSources)
+        {
+            IReadOnlySet<int>? committed = selected?.CommittedInputs;
+            if (plan is ArchiveCabTransformPlan cabPlan && committed is null)
+                committed = plan.Inputs.Keys.Concat(plan.Directories.Keys)
+                    .Except(cabPlan.OmittedDirectoryIds).ToHashSet();
             ArchiveNativeMoveSources.Remove(job, execution.Journal, request, selection!, (full, token) => native.ReviewPublication(published, full, token),
-                selected?.CommittedInputs);
+                committed, (plan as ArchiveCabTransformPlan)?.OmittedDirectoryIds);
+        }
+        if (plan is ArchiveCabTransformPlan savedCab)
+        {
+            if (CabSummary(savedCab.Facts) is { } cost) job.SetSummary(job.Summary + " " + cost); // CAB-RV-13
+            if (!request.MoveSources && savedCab.Facts.OmittedDirectories > 0)
+                job.SetSummary(job.Summary + " " + (savedCab.Facts.OmittedDirectories == 1 // CAB-RV-14
+                    ? "1 folder that holds no file was not stored."
+                    : Invariant($"{savedCab.Facts.OmittedDirectories:N0} folders that hold no file were not stored.")));
+        }
         published = native.CleanupPublication(execution.Journal, published, ct);
         if (published.RetainedArtifacts.Count is int retained and > 0)
         {
@@ -239,8 +309,11 @@ internal sealed class ArchiveNativeJobBackend<T> : IArchiveJobBackend where T : 
         bool ReviewAdditionConflicts()
         {
             if (request.AddConflictPolicy == ArchiveAddConflictPolicy.Skip || review.ReplacementNames + review.MandatorySkippedNames == 0) return false;
-            job.Checkpoint();
             int replaceable = review.ReplacementNames - review.DuplicateReplacementNames;
+            // REPLACE was chosen for this job: it replaces what can be replaced without asking again, and what must be
+            // skipped either way is skipped (M-54). It used to ask as ASK does.
+            if (request.AddConflictPolicy == ArchiveAddConflictPolicy.Replace) return replaceable != 0;
+            job.Checkpoint();
             var actions = replaceable == 0 ? new[] { DecisionAction.CancelJob, DecisionAction.Skip }
                 : new[] { DecisionAction.CancelJob, DecisionAction.Skip, DecisionAction.Proceed };
             var skipped = new List<string>();
@@ -262,7 +335,7 @@ internal sealed class ArchiveNativeJobBackend<T> : IArchiveJobBackend where T : 
             job.Cancel(); job.Checkpoint(); return false;
         }
 
-        void ConfirmTogether(bool includeReplacements)
+        void ConfirmTogether(bool includeReplacements, ArchiveCabReviewFacts? cab)
         {
             var parts = new List<(string Title, string Text, string Kind, string Label)>(); var samples = new List<string>();
             if (includeReplacements && review.ReplacementNames > 0)
@@ -284,6 +357,49 @@ internal sealed class ArchiveNativeJobBackend<T> : IArchiveJobBackend where T : 
                 parts.Add(("Use 7z timestamp precision?",
                     $"{review.InputTimePrecisionChanges:N0} added timestamps have finer precision than 7z's 100 ns units. Each is stored at the earlier 100 ns instant. The input files retain their exact timestamps.",
                     "archive-7z-precision", "Use 100 ns precision"));
+            if (cab is { OmittedDirectories: > 0 })
+            {
+                bool one = cab.OmittedDirectories == 1;
+                string note = !request.MoveSources ? "" : one ? "; it and the folders above it stay where they are"
+                    : "; they and the folders above them stay where they are";
+                parts.Add(("Leave out folders without files?", // CAB-RV-02, CAB-RV-02m
+                    "A cabinet stores files only. " + (one ? "1 folder" : Invariant($"{cab.OmittedDirectories:N0} folders")) +
+                    " would hold no file in it and will not be added" + note + ". Everything else is " +
+                    (request.MoveSources ? "moved" : "added") + " as planned.",
+                    "archive-cab-directories", "Continue without them"));
+                samples.AddRange(cab.OmittedDirectorySamples);
+            }
+            if (cab is { AdjustedTimes: > 0 })
+                parts.Add(("Store adjusted times?", "A cabinet stores times from 1980 to 2107. " + (cab.AdjustedTimes == 1 // CAB-RV-05
+                    ? "1 of the files has a time outside that range; it will be stored with the nearest time a cabinet can hold."
+                    : Invariant($"{cab.AdjustedTimes:N0} of the files have a time outside that range; each will be stored with the nearest time a cabinet can hold.")),
+                    "archive-cab-times", "Store adjusted times"));
+            if (cab is not null && (cab.ReencodesBlocksWithoutChecksum || cab.ExtraCpu.TotalSeconds >= ArchiveCabReviewFacts.CpuNoticeSeconds ||
+                                    cab.VanishedDirectories > 0 || cab.ReencodedNames > 0))
+            {
+                var lines = new List<string>();
+                if (CabCost(cab) is { } cost) lines.Add(cost); // CAB-RV-03
+                if (cab.ReencodesBlocksWithoutChecksum) // CAB-RV-04
+                    lines.Add((cab.BlocksWithoutChecksum == 1 ? "1 of " : Invariant($"{cab.BlocksWithoutChecksum:N0} of ")) +
+                        (cab.Blocks == 1 ? "1 data block" : Invariant($"{cab.Blocks:N0} data blocks")) +
+                        (cab.BlocksWithoutChecksum == 1 ? " has no checksum. Files that depend on it" : " have no checksum. Files that depend on these blocks") +
+                        " could already be damaged. FileCat will calculate new checksums when it recompresses the data.");
+                if (cab.ExtraCpu.TotalSeconds >= ArchiveCabReviewFacts.CpuNoticeSeconds) // CAB-RV-06
+                {
+                    double minutes = Math.Ceiling(cab.ExtraCpu.TotalMinutes);
+                    lines.Add($"Compressing {CabTexts.Size(cab.LzxEncodedBytes)} with LZX can take up to " +
+                        (minutes == 1 ? "1 minute" : Invariant($"{minutes:N0} minutes")) + " of processing time.");
+                }
+                if (cab.VanishedDirectories > 0) // CAB-RV-07
+                    lines.Add(cab.VanishedDirectories == 1 ? "1 folder will no longer exist in the cabinet, because no file remains in it."
+                        : Invariant($"{cab.VanishedDirectories:N0} folders will no longer exist in the cabinet, because no file remains in them."));
+                if (cab.ReencodedNames > 0) // CAB-RV-10
+                    lines.Add((cab.ReencodedNames == 1 ? "1 file name that is stored without a UTF-8 mark"
+                        : Invariant($"{cab.ReencodedNames:N0} file names that are stored without a UTF-8 mark")) +
+                        " will be stored as UTF-8, with the characters FileCat shows. Windows' extrac32 does not read UTF-8 names.");
+                parts.Add(("Review this cabinet change", string.Join("\n", lines), "archive-cab-change", "Continue"));
+                samples.AddRange(cab.VanishedDirectorySamples);
+            }
             if (parts.Count == 0) return;
             job.Checkpoint();
             bool single = parts.Count == 1; bool replacing = includeReplacements && review.ReplacementNames > 0;
@@ -296,6 +412,31 @@ internal sealed class ArchiveNativeJobBackend<T> : IArchiveJobBackend where T : 
             { InitialAction = DecisionAction.CancelJob, ProceedLabel = label, OffersApplyToAll = false });
             if (answer.Action != DecisionAction.Proceed) { job.Cancel(); job.Checkpoint(); }
         }
+        // CAB-RV-03 before the job and CAB-RV-13 after it: a portion whose number is zero is left out, and so is the
+        // new CAB folder when no file with data is added; the noun goes with the first portion shown. Null when no
+        // portion applies.
+        static string? CabCost(ArchiveCabReviewFacts facts) =>
+            CabPortions(facts, review: true) is { } text ? text + " A CAB folder is a group of files compressed together." : null;
+        static string? CabSummary(ArchiveCabReviewFacts facts) => CabPortions(facts, review: false);
+        static string? CabPortions(ArchiveCabReviewFacts facts, bool review)
+        {
+            var parts = new List<string>();
+            void Add(int count, string? size, string verb)
+            {
+                string number = count == 1 ? "1" : Invariant($"{count:N0}");
+                string noun = parts.Count != 0 ? "" : count == 1 ? " CAB folder" : " CAB folders";
+                string be = !review ? "" : count == 1 ? " is" : " are";
+                parts.Add(number + noun + (size is null ? "" : " (" + size + ")") + be + " " + verb);
+            }
+            if (facts.RawFolders > 0) Add(facts.RawFolders, null, "copied unchanged");
+            if (facts.ReencodedFolders > 0) Add(facts.ReencodedFolders, CabTexts.Size(facts.ReencodedBytes), "compressed again");
+            if (facts.RemovedFolders > 0) Add(facts.RemovedFolders, null, "removed");
+            if (facts.NewFolderBytes >= 0)
+                parts.Add((parts.Count == 0 ? "a new CAB folder" : "a new one") + (review ? " is added (" : " added (") +
+                    CabTexts.Size(facts.NewFolderBytes) + ", " + CabTexts.Method(facts.NewFolderType) + ")");
+            return parts.Count == 0 ? null : "Cabinet: " + string.Join(", ", parts) + ".";
+        }
+        static string Invariant(FormattableString text) => FormattableString.Invariant(text);
     }
     private static void RequireOriginal(ArchivePlan plan, ArchiveRetainedBinding? original)
     {

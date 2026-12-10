@@ -41,6 +41,11 @@ public sealed record RecoverableTransferIntent(JobKind Kind, Location Destinatio
     {
         problem = null;
         if (request.Kind is not (JobKind.Copy or JobKind.Move)) return null;
+        if (request.ExpectedDestinationPath is not null)
+        {
+            problem = "This copy used reviewed source and destination identities that cannot be reconstructed from this journal.";
+            return null;
+        }
         if (request.Sources.Count is <= 0 or > RootLimit)
         { problem = "The original source selection exceeds the complete recovery review limit."; return null; }
         if (request.Destination is not { IsFileSystem: true } destination || request.Sources.Any(s => s.FileSystemPath is null))

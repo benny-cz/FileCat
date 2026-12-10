@@ -19,6 +19,8 @@ public sealed partial class MainViewModel
         { Notify(ArchiveReviewRequired, true); return false; }
         IArchiveRetainedCleanupReview? review = null; bool approved = false, closed = false;
         RecoveryReviewRecord? record = null;
+        using var account = Services.Jobs.BeginArchiveRecovery();
+        scope.BindAuthority(() => account?.Verify());
         try
         {
             scope.SetPhase(RecoveryActionPhase.Reviewing, "Reviewing the archive and its retained files…");
@@ -52,16 +54,16 @@ public sealed partial class MainViewModel
             var location = Location.FileSystem(review.ArchivePath);
             // Once native work may have happened, do not turn a late cancellation into an unreported outcome.
             await Services.Io.Run(Services.Providers.For(location).GetDeviceKey(location), IoPriority.Normal,
-                _ => { review.Execute(scope.StopSource.Token); return true; });
+                _ => { account?.Verify(); review.Execute(scope.StopSource.Token); account?.Verify(); return true; });
             record = new(job.JournalPath, job.Title, job.Kind, DateTime.UtcNow, "Archive cleanup completed; closing tracking",
                 review.Report("User-approved exact cleanup completed; tracking closure has not yet been confirmed."), ClosureConfirmed: false);
-            await SaveArchiveCleanupReport(record);
+            await SaveArchiveCleanupReport(record, () => account?.Verify());
             await Services.Io.Run(Services.Providers.For(location).GetDeviceKey(location), IoPriority.Normal, _ =>
-            { review.Finish(); closed = true; return true; });
+            { account?.Verify(); review.Finish(); closed = true; return true; });
             record = record with { ClosureConfirmed = true, Action = "Archive cleanup completed",
                 Report = review.Report("User-approved exact cleanup completed.") + "\nRecovery tracking closure confirmed.\n" };
             string? reportProblem = null;
-            try { await SaveArchiveCleanupReport(record); }
+            try { await SaveArchiveCleanupReport(record, () => account?.Verify()); }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException)
             { reportProblem = Formatters.SafeName(error.Message); }
             scope.SetPhase(RecoveryActionPhase.Completed, "Archive cleanup finished; the review report is retained.");
@@ -78,7 +80,7 @@ public sealed partial class MainViewModel
                 {
                     record = new(job.JournalPath, job.Title, job.Kind, DateTime.UtcNow, "Archive cleanup stopped; review remains open",
                         review.Report("Cleanup stopped or failed. Recorded outcomes below are retained; an unrecorded unlink may require fresh review."), ClosureConfirmed: false);
-                    await SaveArchiveCleanupReport(record);
+                    await SaveArchiveCleanupReport(record, () => account?.Verify());
                 }
                 catch (Exception reportError) when (reportError is IOException or UnauthorizedAccessException or InvalidDataException)
                 { if (EditSessionsActive) Notify("The recovery record remains available, but its cleanup report could not be saved: " + Formatters.SafeName(reportError.Message), true); }
@@ -90,11 +92,11 @@ public sealed partial class MainViewModel
         finally { review?.Dispose(); }
     }
 
-    private async Task SaveArchiveCleanupReport(RecoveryReviewRecord record)
+    private async Task SaveArchiveCleanupReport(RecoveryReviewRecord record, Action verify)
     {
         var location = Location.FileSystem(Services.Paths.JournalDirectory);
         await Services.Io.Run(Services.Providers.For(location).GetDeviceKey(location), IoPriority.Normal, _ =>
-        { RecoveryReviewStore.Save(Services.Paths.JournalDirectory, record); return true; });
+        { verify(); RecoveryReviewStore.Save(Services.Paths.JournalDirectory, record); verify(); return true; });
         if (EditSessionsActive) Operations.AddReviewedRecovery(record);
     }
 }

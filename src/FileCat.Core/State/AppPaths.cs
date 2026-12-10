@@ -25,12 +25,8 @@ public sealed class AppPaths
         ProfileName = profile;
         DataRoot = dataRoot;
         if (privateRoot is null && dataRoot is not null) privateRoot = dataRoot;
-        else if (privateRoot is null)
-        {
-            privateRoot = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-            if (string.IsNullOrWhiteSpace(privateRoot)) privateRoot = Path.GetTempPath();
-            privateRoot = Path.Combine(privateRoot, "FileCat");
-        }
+        else privateRoot ??= DefaultPrivateRoot(UserFolder(Environment.SpecialFolder.LocalApplicationData,
+            Environment.SpecialFolderOption.DoNotVerify));
         ListingScratchDirectory = Path.Combine(privateRoot, "scratch", profile);
         AnalysisScratchDirectory = DefaultAnalysisScratchDirectory;
         HexRecoveryDirectory = Path.Combine(privateRoot, "hex-recovery", profile);
@@ -122,6 +118,57 @@ public sealed class AppPaths
         ("originals kept while hex edits are saved", HexRecoveryDirectory),
     ];
 
+    /// <summary>
+    /// Plan every candidate state/scratch location without creating folders, testing writability or allocating
+    /// a root session. A guarded launcher uses this before admission; Resolve and its portable probe run only
+    /// after the machine permit is held. A portable build has both its Data and user fallback candidates.
+    /// </summary>
+    public static AppStartupWritePlan PlanStartup(string? profile = null, string? baseDirectory = null,
+        string? overrideRoot = null, string? dataRoot = null, string? analysisScratchParent = null)
+    {
+        profile = ProfileFolderName(profile);
+        string suffix = profile == "default" ? string.Empty : Path.Combine("profiles", profile);
+        baseDirectory ??= AppContext.BaseDirectory;
+        string runtimeTemp = Path.GetFullPath(Path.GetTempPath());
+        if (!string.IsNullOrEmpty(overrideRoot))
+        {
+            string data = Path.GetFullPath(overrideRoot);
+            string root = Path.Combine(data, suffix);
+            string? rootSessionParent = UsesRootSession
+                ? (OperatingSystem.IsMacOS() ? "/private/tmp" : "/tmp")
+                : null;
+            return AppStartupWritePlan.ForCandidates(
+                // Resolve allocates a random root session for scratch and retained hex originals. Its exact
+                // name is unavailable before admission, so plan those writes beneath the session parent.
+                [new AppPaths(root, Path.Combine(root, "local"), true, profile, [data],
+                    privateRoot: rootSessionParent)
+                    .ConfigureAnalysisScratch(analysisScratchParent, data)], runtimeTemp, rootSessionParent, null);
+        }
+        if (!string.IsNullOrEmpty(dataRoot))
+        {
+            string data = Path.GetFullPath(dataRoot);
+            string root = Path.Combine(data, suffix);
+            return AppStartupWritePlan.ForCandidates(
+                [new AppPaths(root, Path.Combine(root, "local"),
+                    File.Exists(Path.Combine(baseDirectory, PortableMarker)), profile, [data], data)
+                    .ConfigureAnalysisScratch(analysisScratchParent, data)], runtimeTemp, null, null);
+        }
+        if (UsesRootSession)
+            return AppStartupWritePlan.ForCandidates([], runtimeTemp,
+                OperatingSystem.IsMacOS() ? "/private/tmp" : "/tmp", null);
+        if (File.Exists(Path.Combine(baseDirectory, PortableMarker)))
+        {
+            string data = Path.Combine(Path.GetFullPath(baseDirectory), "Data");
+            string root = Path.Combine(data, suffix);
+            return AppStartupWritePlan.ForCandidates(
+                [new AppPaths(root, Path.Combine(root, "local"), true, profile, [data])
+                    .ConfigureAnalysisScratch(analysisScratchParent),
+                 UsualUser(profile).ConfigureAnalysisScratch(analysisScratchParent)], runtimeTemp, null, root);
+        }
+        return AppStartupWritePlan.ForCandidates(
+            [UsualUser(profile).ConfigureAnalysisScratch(analysisScratchParent)], runtimeTemp, null, null);
+    }
+
     /// <param name="dataRoot">--data: everything FileCat writes goes below this folder (recovering from the disk that holds FileCat's usual places).</param>
     /// <param name="analysisScratchParent">Explicit existing parent for this launch's private analysis scratch directory.</param>
     public static AppPaths Resolve(string? profile = null, string? baseDirectory = null, string? overrideRoot = null, string? dataRoot = null,
@@ -164,11 +211,33 @@ public sealed class AppPaths
                 .ConfigureAnalysisScratch(analysisScratchParent).Ensure();
             portableProblem = $"The portable data folder \"{root}\" is not writable, so FileCat keeps its settings in your user profile instead.";
         }
-        var roaming = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData, Environment.SpecialFolderOption.Create);
-        var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.Create);
+        var roaming = UserFolder(Environment.SpecialFolder.ApplicationData, Environment.SpecialFolderOption.Create);
+        var local = UserFolder(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.Create);
         return new AppPaths(Path.Combine(roaming, "FileCat", suffix), Path.Combine(local, "FileCat", suffix), false, profile,
             [Path.Combine(roaming, "FileCat"), Path.Combine(local, "FileCat")]) { PortableUnavailableReason = portableProblem }
             .ConfigureAnalysisScratch(analysisScratchParent).Ensure();
+    }
+
+    /// <summary>
+    /// Select a planned Linux layout without a portable write probe, then create its folders through held parents.
+    /// A read-only portable location refuses; the caller can select an explicit private --data root.
+    /// </summary>
+    public static AppPaths ResolveGuardedLinux(string? profile = null, string? dataRoot = null)
+    {
+        if (!OperatingSystem.IsLinux() || ProcessAuthority.IsElevatedOrRoot)
+            throw new IOException("Guarded Linux state requires an ordinary account.");
+        var plan = PlanStartup(profile: profile, dataRoot: dataRoot);
+        if (plan.Candidates.Count == 0)
+            throw new IOException("No guarded Linux state layout is available.");
+        var selected = plan.Candidates[0];
+        foreach (string folder in selected.OwnRoots.Concat(new[]
+        {
+            selected.SettingsDirectory, selected.LocalDirectory, selected.JournalDirectory,
+            selected.LogDirectory, selected.CacheDirectory, selected.TempDirectory,
+            selected.WorkspacesDirectory, selected.ListingScratchDirectory, selected.HexRecoveryDirectory
+        }).Distinct(StringComparer.Ordinal))
+            LinuxGuardedPrivateDirectories.Ensure(folder);
+        return selected;
     }
 
     /// <summary>
@@ -236,10 +305,42 @@ public sealed class AppPaths
     private static AppPaths UsualUser(string profile)
     {
         var suffix = profile == "default" ? string.Empty : Path.Combine("profiles", profile);
-        var roaming = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData, Environment.SpecialFolderOption.DoNotVerify);
-        var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.DoNotVerify);
+        var roaming = UserFolder(Environment.SpecialFolder.ApplicationData, Environment.SpecialFolderOption.DoNotVerify);
+        var local = UserFolder(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.DoNotVerify);
         return new AppPaths(Path.Combine(roaming, "FileCat", suffix), Path.Combine(local, "FileCat", suffix), false, profile,
             [Path.Combine(roaming, "FileCat"), Path.Combine(local, "FileCat")]);
+    }
+
+    /// <summary>
+    /// Where the listing scratch and hex originals go without --data: the account's local application data, whether or not
+    /// it exists yet (it is created with the state folders). Asked without DoNotVerify, .NET answered an empty path for a
+    /// fresh account without ~/.local/share, and FileCat fell back to a shared /tmp/FileCat: the first account to use it
+    /// owned it, so every other account's terminal refused to start ("native Unix archive open failed (errno 13)") or found
+    /// another session's leftovers there. Only an account without any home folder falls back to the temporary folder, and
+    /// then to a name of its own.
+    /// </summary>
+    internal static string DefaultPrivateRoot(string localApplicationData) => string.IsNullOrWhiteSpace(localApplicationData)
+        ? Path.Combine(Path.GetTempPath(), OperatingSystem.IsWindows() ? "FileCat"
+            : "FileCat-" + UnixPermissions.CurrentUserId.ToString(System.Globalization.CultureInfo.InvariantCulture))
+        : Path.Combine(localApplicationData, "FileCat");
+
+    /// <summary>
+    /// Test processes only: a folder that stands in for the account's application-data folders ("roaming" and "local"
+    /// below it), so the usual state of a test (named profiles, instances, journals, scratch) never lands in the real
+    /// ones. On macOS .NET maps both to the account's ~/Library/Application Support whatever HOME says, and test runs
+    /// left over a thousand empty profiles there and on Windows. Each test assembly sets it in a module initializer
+    /// (tests/TestUserFolders.cs); FileCat itself never does, and nothing outside its own assemblies can.
+    /// </summary>
+    internal static string? UserFoldersForTests { get; set; }
+
+    private static string UserFolder(Environment.SpecialFolder folder, Environment.SpecialFolderOption option)
+    {
+        if (UserFoldersForTests is not { } root) return Environment.GetFolderPath(folder, option);
+        string path = Path.Combine(root, folder == Environment.SpecialFolder.ApplicationData ? "roaming" : "local");
+        if (option == Environment.SpecialFolderOption.Create) Directory.CreateDirectory(path);
+        // As .NET answers: SpecialFolderOption.None gives an empty path for a folder that does not exist.
+        else if (option == Environment.SpecialFolderOption.None && !Directory.Exists(path)) return "";
+        return path;
     }
 
     private static bool IsWritable(string directory)
@@ -269,7 +370,16 @@ public sealed class AppPaths
             // a folder made under the usual umask (0755) is readable by every local account wherever the home folder does
             // not stop them (Debian's homes are 0755). Folders made before are tightened at the next start; where the mode
             // cannot be set (a FAT stick holding a portable copy), nothing is lost but the setting.
-            TightenOwnFolders(OwnRoots, ListingScratchDirectory, Environment.IsPrivilegedProcess);
+            // A second desktop session may save a recoverable workspace here. Keep this child
+            // private as well as its parent before it can become an autosave destination.
+            // --data puts local/ below its private root. State writers also claim locks in
+            // local/, so that folder itself must pass the same owner-private check.
+            IEnumerable<string> privateFolders = OwnRoots;
+            if (UnixFiles.Stat(LocalDirectory) is { IsDirectory: true, IsLink: false })
+                privateFolders = privateFolders.Append(LocalDirectory);
+            if (UnixFiles.Stat(WorkspacesDirectory) is { IsDirectory: true, IsLink: false })
+                privateFolders = privateFolders.Append(WorkspacesDirectory);
+            TightenOwnFolders(privateFolders, ListingScratchDirectory, Environment.IsPrivilegedProcess);
         }
         return this;
     }

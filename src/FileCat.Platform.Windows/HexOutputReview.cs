@@ -26,6 +26,7 @@ internal sealed class HexOutputReview : IDisposable
     internal string Destination { get; }
     internal string Temporary { get; }
     internal bool NeedsEfsConsent { get; }
+    internal DestinationPathReview? ReviewedDestination { get; }
 
     internal static HexOutputReview Prepare(ProtectedHexFile source, HexPatchOverlay overlay, string destination, HexOutputKind kind)
     {
@@ -59,7 +60,16 @@ internal sealed class HexOutputReview : IDisposable
             contributor.Protection == HexEfsOriginState.Unknown || string.IsNullOrEmpty(contributor.Identity)))
             throw new IOException($"{operation} is unavailable because the protection of an input could not be established.");
         NeedsEfsConsent = snapshot.Contributors.Any(contributor => contributor.Protection == HexEfsOriginState.Efs);
-        if (!NeedsEfsConsent) return;
+        if (!NeedsEfsConsent)
+        {
+            if (OperatingSystem.IsLinux())
+            {
+                ReviewedDestination = DestinationPathReview.Capture(directory, new UnixFileOperations(), () => { });
+                if (ReviewedDestination.CreatesDirectory)
+                    throw new IOException("Save As needs an existing destination folder.");
+            }
+            return;
+        }
         if (!StoragePaths.IsOrdinaryLocalPath(destination) || SafeNames.Validate(_destinationLeaf) is not null)
             throw new IOException("Choose an ordinary local destination for the EFS-derived output.");
         _folder = LocalIconFileLease.TryOpenPlainDirectory(directory) ??

@@ -265,32 +265,41 @@ public static class HexSaveJournal
     {
         RefuseElevatedJournal();
         if (record.ProtectionProblem is { } originProblem) throw new IOException(originProblem + " The journal is retained for review.");
-        using (var journal = new FileStream(record.JournalPath, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete))
+        WorkspaceAutosaveSlot.WithShortWriterLock(RecoveryClaimPath(record.JournalPath), verify =>
         {
-            RequireCurrentJournal(record, journal);
-            if (OperatingSystem.IsWindows() && WindowsFileTransaction.CanEncrypt(journal.SafeFileHandle))
+            verify();
+            void CheckedStep(int step) { verify(); afterDurableStep?.Invoke(step); }
+            using (var journal = new FileStream(record.JournalPath, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete))
             {
-                using var transaction = new WindowsFileTransaction("FileCat hex journal recovery");
-                using var held = transaction.OpenExisting(WindowsFileTransaction.HeldPath(journal.SafeFileHandle),
-                    NtFile.GenericRead | NtFile.Delete | NtFile.Synchronize, NtFile.ShareRead, "Hold the hex recovery journal");
-                WindowsFileTransaction.RequireOrdinaryFile(held, JournalEncrypted);
-                using var bytes = new FileStream(held, FileAccess.Read);
-                var current = ReadCurrentJournal(record, bytes);
-                // The transacted handle now owns the exact journal. Close the ordinary witness so retirement can commit.
-                journal.Dispose();
-                RecoverRanges(current, rollback, openFile, afterDurableStep);
-                RequireCurrentJournal(record, bytes);
-                WindowsFileTransaction.RemoveOnClose(held);
-                bytes.Dispose();
-                transaction.Commit("Windows could not confirm removal of the reviewed hex recovery journal.");
-                return;
-            }
+                RequireCurrentJournal(record, journal);
+                if (OperatingSystem.IsWindows() && WindowsFileTransaction.CanEncrypt(journal.SafeFileHandle))
+                {
+                    using var transaction = new WindowsFileTransaction("FileCat hex journal recovery");
+                    using var held = transaction.OpenExisting(WindowsFileTransaction.HeldPath(journal.SafeFileHandle),
+                        NtFile.GenericRead | NtFile.Delete | NtFile.Synchronize, NtFile.ShareRead, "Hold the hex recovery journal");
+                    WindowsFileTransaction.RequireOrdinaryFile(held, JournalEncrypted);
+                    using var bytes = new FileStream(held, FileAccess.Read);
+                    var current = ReadCurrentJournal(record, bytes);
+                    // The transacted handle now owns the exact journal. Close the ordinary witness so retirement can commit.
+                    journal.Dispose();
+                    verify();
+                    RecoverRanges(current, rollback, openFile, CheckedStep);
+                    RequireCurrentJournal(record, bytes);
+                    verify();
+                    WindowsFileTransaction.RemoveOnClose(held);
+                    bytes.Dispose();
+                    transaction.Commit("Windows could not confirm removal of the reviewed hex recovery journal.");
+                    return;
+                }
 
-            RecoverRanges(ReadCurrentJournal(record, journal), rollback, openFile, afterDurableStep);
-            using var atName = new FileStream(record.JournalPath, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
-            RequireCurrentJournal(record, atName);
-        }
-        File.Delete(record.JournalPath);
+                verify();
+                RecoverRanges(ReadCurrentJournal(record, journal), rollback, openFile, CheckedStep);
+                using var atName = new FileStream(record.JournalPath, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
+                RequireCurrentJournal(record, atName);
+                verify();
+            }
+            File.Delete(record.JournalPath);
+        });
     }
 
     private static void RequireCurrentJournal(HexRecoveryRecord record, FileStream journal)
@@ -301,6 +310,13 @@ public static class HexSaveJournal
             record.JournalInputs.Length != 1 || record.JournalInputs[0].Identity != current.Identity ||
             record.JournalRevision is not { } revision || journal.Length != revision.Length)
             throw new IOException(JournalChanged);
+        try
+        {
+            if (ProtectedHexFile.PathIdentity(record.JournalPath)?.ToString() != current.Identity)
+                throw new IOException(JournalChanged);
+        }
+        catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException or UnauthorizedAccessException or NotSupportedException)
+        { throw new IOException(JournalChanged, ex); }
     }
 
     private static HexRecoveryRecord ReadCurrentJournal(HexRecoveryRecord record, FileStream journal)
@@ -340,8 +356,37 @@ public static class HexSaveJournal
     public static void Discard(HexRecoveryRecord record)
     {
         RefuseElevatedJournal();
-        File.Delete(record.JournalPath);
+        if (record.ProtectionProblem is { } problem) throw new IOException(problem + " The journal is retained for review.");
+        WorkspaceAutosaveSlot.WithShortWriterLock(RecoveryClaimPath(record.JournalPath), verify =>
+        {
+            verify();
+            using var journal = new FileStream(record.JournalPath, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
+            _ = ReadCurrentJournal(record, journal);
+            if (OperatingSystem.IsWindows() && WindowsFileTransaction.CanEncrypt(journal.SafeFileHandle))
+            {
+                using var transaction = new WindowsFileTransaction("FileCat hex journal discard");
+                using var held = transaction.OpenExisting(WindowsFileTransaction.HeldPath(journal.SafeFileHandle),
+                    NtFile.GenericRead | NtFile.Delete | NtFile.Synchronize, NtFile.ShareRead, "Hold the hex recovery journal");
+                WindowsFileTransaction.RequireOrdinaryFile(held, JournalEncrypted);
+                using var bytes = new FileStream(held, FileAccess.Read);
+                _ = ReadCurrentJournal(record, bytes);
+                verify();
+                journal.Dispose();
+                WindowsFileTransaction.RemoveOnClose(held);
+                bytes.Dispose();
+                transaction.Commit("Windows could not confirm removal of the reviewed hex recovery journal.");
+                return;
+            }
+            // A non-transactional volume keeps the cooperative claim and rechecks the pathname before deletion.
+            // A changed journal is retained instead of deleting a different review's evidence.
+            verify();
+            journal.Dispose();
+            File.Delete(record.JournalPath);
+        });
     }
+
+    private static string RecoveryClaimPath(string journalPath) =>
+        Path.Combine(Path.GetDirectoryName(Path.GetFullPath(journalPath))!, ".hex-recovery");
 
     private static void RefuseElevatedJournal()
     {

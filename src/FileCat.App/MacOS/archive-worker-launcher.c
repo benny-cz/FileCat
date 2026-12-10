@@ -98,7 +98,8 @@ int main(int argc, char **argv)
         if (strlen(argv[i]) > MAX_ARGUMENT_BYTES) return refuse("invalid launch facts");
     long parent, cpu, cancellation;
     const char *image = argv[2];
-    if (strcmp(argv[1], "--archive-mac-launch") != 0 || (strcmp(image, "FileCat") != 0 && strcmp(image, "FileCat.WorkerProbe") != 0) ||
+    if (strcmp(argv[1], "--archive-mac-launch") != 0 ||
+        (strcmp(image, "FileCat") != 0 && strcmp(image, "filecat-tui") != 0 && strcmp(image, "FileCat.WorkerProbe") != 0) ||
         !nonce(argv[3]) || !decimal(argv[4], 2, INT_MAX, &parent) || !decimal(argv[5], 1, 7200, &cpu) ||
         strcmp(argv[argc - 2], "--archive-cancellation-handle") != 0 || !decimal(argv[argc - 1], 3, MAX_DESCRIPTORS - 1, &cancellation))
         return refuse("invalid launch facts");

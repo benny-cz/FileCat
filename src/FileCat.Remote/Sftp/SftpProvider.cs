@@ -1,3 +1,4 @@
+using FileCat.Core.Compare;
 using FileCat.Core.Diagnostics;
 using FileCat.Core.Jobs;
 using FileCat.Core.Permissions;
@@ -12,7 +13,7 @@ namespace FileCat.Remote.Sftp;
 /// FileCat its home folder, and its session is the connection profile's id. Nothing here assumes atomic replace,
 /// change watches, stable IDs, checksums, or server-side copy.
 /// </summary>
-public sealed partial class SftpProvider : ResourceProvider, IOriginMarkSource
+public sealed partial class SftpProvider : ResourceProvider, IOriginMarkSource, ISelectedSourceReview
 {
     public const string Home = "~";
     private const int MaxLinksResolved = 500;
@@ -38,6 +39,13 @@ public sealed partial class SftpProvider : ResourceProvider, IOriginMarkSource
 
     private RemoteProfile? Profile(Location location) => location.Session is { } id ? Connections.Profile(id) : null;
 
+    internal bool IsFtpLocation(Location location) => Profile(location) is { IsFtp: true };
+
+    private SftpNameFacts? _nameFacts;
+
+    /// <summary>Name equivalence in server folders (C-02): each folder probed, lookups by exact name, no file IDs.</summary>
+    public override IFolderNameFacts? NameFacts => _nameFacts ??= new SftpNameFacts(this);
+
     /// <summary>The absolute remote path; "~" and "~/…" use the home folder (the channel's, or the one already known).</summary>
     public string Resolve(Location location, ISftpChannel? channel = null)
     {
@@ -50,6 +58,44 @@ public sealed partial class SftpProvider : ResourceProvider, IOriginMarkSource
 
     public SftpLease Lease(Location location, CancellationToken ct) =>
         Connections.Lease(location.Session ?? throw new IOException("This SFTP location names no connection."), ct);
+
+    /// <summary>Preflight a reviewed server target with the same listed-component rule as the job executor.</summary>
+    public bool IsOrdinaryDestinationDirectory(Location location, CancellationToken ct)
+    {
+        using var lease = Lease(location, ct);
+        try { return RemoteDirectoryReview.IsOrdinary(lease.Channel, Resolve(location, lease.Channel), ct); }
+        catch (RemoteDisconnectedException) { lease.Broken = true; throw; }
+    }
+
+    public bool MatchesSelectedSources(IReadOnlyList<ItemRef> items, CancellationToken ct)
+    {
+        foreach (var group in items.GroupBy(item => item.Parent))
+        {
+            if (group.Key.Scheme != Scheme) return false;
+            using var lease = Lease(group.Key, ct);
+            string folder = Resolve(group.Key, lease.Channel);
+            IReadOnlyList<IRemoteEntry> listed;
+            try { listed = lease.Channel.ListAll(folder, ct); }
+            catch (RemoteDisconnectedException) { lease.Broken = true; throw; }
+            var budget = new RemoteListingBudget(job: true);
+            var fresh = new Dictionary<string, IRemoteEntry>(StringComparer.Ordinal);
+            foreach (var entry in listed)
+            {
+                ct.ThrowIfCancellationRequested();
+                budget.Add(entry.Name);
+                if (!fresh.TryAdd(entry.Name, entry)) return false;
+            }
+            foreach (var item in group)
+            {
+                ct.ThrowIfCancellationRequested();
+                if ((item.Flags & EntryFlags.Link) != 0 || !fresh.TryGetValue(item.Name, out var entry) ||
+                    entry.IsLink || entry.IsDirectory != item.IsContainer ||
+                    !entry.IsDirectory && item.Size >= 0 && entry.Size != item.Size ||
+                    item.Modified > 0 && entry.ModifiedUtc.Ticks != item.Modified) return false;
+            }
+        }
+        return true;
+    }
 
     public PermissionSnapshot[] InspectFtpPermissions(Location location, IReadOnlyList<PermissionSubject> subjects, CancellationToken ct)
     {
@@ -223,6 +269,10 @@ public sealed partial class SftpProvider : ResourceProvider, IOriginMarkSource
 
     /// <summary>The absolute path of an item in a listed folder.</summary>
     public string PathOf(ItemRef item, ISftpChannel? channel = null) => RemotePath.Combine(Resolve(item.Parent, channel), item.Name);
+
+    // FTP also marks MLSD entries missing from LIST as links. An explicit file copy can read the named item
+    // just as the viewer does. OpenContent checks the current type before opening a file stream.
+    public override bool CanCopySelectedFileLink(ItemRef item) => Profile(item.Parent) is { IsFtp: true };
 
     /// <summary>
     /// Content for viewing and copying: the item keeps one connection leased until the content is disposed. Call it

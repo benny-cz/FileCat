@@ -1,8 +1,10 @@
 using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Platform.Storage;
+using FileCat.Transfers;
 using FileCat.App.Services;
 using FileCat.App.Views;
+using FileCat.Core.Archives;
 using FileCat.Core.Commands;
 using FileCat.Core.Diagnostics;
 using FileCat.Core.FileSystem;
@@ -31,6 +33,7 @@ public sealed partial class MainViewModel
 {
     internal Func<string, bool> TransferDestinationDirectoryExists { get; set; } = Directory.Exists;
     private readonly Dictionary<Job, (TabViewModel Tab, Location Location)> _jobOrigins = new();
+    private readonly Dictionary<Job, long> _localCopyMarkRevisions = new();
     private bool _showingDecision;
     private OperationCenterViewModel? _operations;
 
@@ -46,11 +49,21 @@ public sealed partial class MainViewModel
         Services.Jobs.DecisionRequested += d => Services.Ui.Post(() => EnqueueDecision(d));
         Services.Jobs.JobFinished += job => Services.Ui.Post(() => OnJobFinished(job));
         Services.Jobs.JobAdded += _ => Services.Ui.Post(UpdateJobActivity);
-        Services.Io.HealthChanged += (device, health) => Services.Ui.Post(() => Notify(health == Core.Threading.DeviceHealth.NotResponding
-            ? $"{device} is not responding. Other drives keep working; its operations continue when it responds again."
-            : $"{device} responds again.", health == Core.Threading.DeviceHealth.NotResponding));
+        Services.Io.HealthChanged += (device, health) =>
+        {
+            if (DeviceHealthText(device, health) is { } text) Services.Ui.Post(() => Notify(text, health == DeviceHealth.NotResponding));
+        };
         return oc;
     }
+
+    /// <summary>
+    /// What the window says when an I/O lane stops or starts responding, or null for the lane of the comparisons of tabs shown
+    /// through a link, which is no drive: one a hung folder holds only delays the refresh it would ask for.
+    /// </summary>
+    internal static string? DeviceHealthText(string device, DeviceHealth health) =>
+        device == LinkComparisonLane ? null
+        : health == DeviceHealth.NotResponding ? $"{device} is not responding. Other drives keep working; its operations continue when it responds again."
+        : $"{device} responds again.";
 
     private partial async Task<bool> ExecuteOperationCommandAsync(string id)
     {
@@ -186,6 +199,13 @@ public sealed partial class MainViewModel
     private async Task TransferAsync(JobKind kind, IReadOnlyList<ItemRef>? explicitItems = null,
         Location? explicitDestination = null, TabViewModel? explicitSource = null)
     {
+        if (kind == JobKind.Copy && explicitItems is null && explicitDestination is null && explicitSource is null &&
+            ActiveTab is { Location.IsFileSystem: true } localSource &&
+            Workspace.ActiveTarget?.ActiveTab?.Location is null or { IsFileSystem: true })
+        {
+            await TransferReviewedLocalAsync(localSource, Workspace.ActiveTarget, JobKind.Copy);
+            return;
+        }
         var sel = explicitItems is null ? SourceSelection() : null;
         if (sel is null && explicitItems is null) return;
         var tab = explicitSource ?? sel?.Tab ?? ActiveTab!;
@@ -195,11 +215,35 @@ public sealed partial class MainViewModel
         {
             var source = tab.Location!;
             var sourceCaps = Services.Providers.For(source).GetCapabilities(source);
+            bool analysisResults = source.Scheme == Schemes.AnalysisFolder;
+            if (analysisResults && !await VerifyAnalysisPanelItemsAsync(tab, items)) return;
             bool requireResultSourceMetadata = source.Scheme == Schemes.ResultSet && items.All(i => i.FileSystemPath is not null);
-            if (requireResultSourceMetadata && !await Task.Run(() => items.All(i => SourcePathReview.MatchesSelectionMetadata(i, Services.Jobs.FileOperations))))
+            bool reviewableWindowsResults = false;
+            if (requireResultSourceMetadata)
             {
-                Notify("A selected result changed since it was listed. Search or refresh the results, then review the current item before copying or moving.", true);
-                return;
+                var inspected = await Task.Run(() =>
+                {
+                    bool ordinaryEntries = true;
+                    foreach (var item in items)
+                    {
+                        if (!SourcePathReview.MatchesSelectionMetadata(item, Services.Jobs.FileOperations))
+                            return (Current: false, OrdinaryEntries: false);
+                        ordinaryEntries &= (item.Kind is EntryKind.File or EntryKind.Directory) &&
+                            (item.Flags & EntryFlags.Link) == 0;
+                    }
+                    return (Current: true, OrdinaryEntries: ordinaryEntries);
+                });
+                if (!inspected.Current)
+                {
+                    Notify("A selected result changed since it was listed. Search or refresh the results, then review the current item before copying or moving.", true);
+                    return;
+                }
+                reviewableWindowsResults = inspected.OrdinaryEntries;
+                if (OperatingSystem.IsWindows() && kind == JobKind.Copy && !reviewableWindowsResults)
+                {
+                    Notify("A selected result is a link or unsupported item. Reviewed Windows result copying accepts ordinary files and bounded folder trees.", true);
+                    return;
+                }
             }
             if (kind == JobKind.Move && (sourceCaps & LocationCapabilities.MoveSource) == 0)
             {
@@ -212,6 +256,17 @@ public sealed partial class MainViewModel
             {
                 // Toward a working set F5 and F6 collect references (FAR's Temporary Panel); nothing is copied or moved.
                 await AddToTargetWorkingSetAsync(kind, items, destination!, sel?.Summary ?? SizeSummary(items));
+                return;
+            }
+            bool reviewedResultTransfer = OperatingSystem.IsLinux() && (kind == JobKind.Copy || kind == JobKind.Move) ||
+                OperatingSystem.IsWindows() && (kind == JobKind.Copy && reviewableWindowsResults ||
+                    kind == JobKind.Move && Services.Jobs.FileOperations.SupportsReviewedMoveWithParents);
+            if (reviewedResultTransfer && explicitItems is null &&
+                explicitDestination is null && explicitSource is null &&
+                Core.Search.ResultSetProvider.IsResultSet(source) && (destination is null or { IsFileSystem: true }) &&
+                items.All(item => item.FileSystemPath is not null))
+            {
+                await TransferReviewedLocalAsync(tab, target, kind);
                 return;
             }
             string destText = destination is { IsFileSystem: true } d ? AppendSeparator(d.Path) : destination is null ? string.Empty : Services.Providers.Display(destination);
@@ -227,6 +282,7 @@ public sealed partial class MainViewModel
             if (destLocation is null) { Notify("The destination changed before this transfer was submitted. Review it again.", true); return; }
             // Hidden marks are excluded only when there are some and the user did not include them.
             finalItems = request.IncludeHidden || explicitItems is not null || (sel?.HiddenMarked ?? 0) == 0 ? items : tab.Listing.GetSelection(includeHiddenMarks: false);
+            if (analysisResults && (tab.Location != source || !await VerifyAnalysisPanelItemsAsync(tab, finalItems))) return;
             if (destLocation?.Scheme is Schemes.Zip or Schemes.Archive)
             {
                 await AddToArchiveTransferAsync(kind, finalItems, destLocation, request.Options, newName,
@@ -257,6 +313,74 @@ public sealed partial class MainViewModel
         finally
         {
             ReleaseUnsubmitted(submitted, sel?.Items, finalItems);
+        }
+    }
+
+    private async Task TransferReviewedLocalAsync(TabViewModel source, PanelViewModel? target, JobKind kind)
+    {
+        var targetTab = target?.ActiveTab;
+        var targetLocation = targetTab?.Location;
+        bool denseCapture = source.Listing.MarkedCount > 64;
+        using var draft = await LocalCopyDraft.CaptureAsync(source.Listing, targetLocation,
+            () => ReferenceEquals(Workspace.ActiveTarget, target) && ReferenceEquals(target?.ActiveTab, targetTab) &&
+                targetTab?.Location == targetLocation,
+            Services.Ui, Services.Io, Services.Jobs.FileOperations);
+        if (draft is null)
+        {
+            Notify(denseCapture ? $"The selection changed while opening {kind.ToString().ToLowerInvariant()}. " +
+                $"Press {(kind == JobKind.Move ? "F6" : "F5")} to review it again." : NothingChosenReason(source));
+            return;
+        }
+        var input = new TransferDialogInput(kind, [], "", targetLocation is null ? "" : AppendSeparator(targetLocation.Path),
+            target is null ? null : $"panel {target.Number}", draft.HiddenRootCount,
+            Core.Search.ResultSetProvider.IsResultSet(draft.SourceLocation), PanelDestinations(source))
+        {
+            BaseLocation = draft.SourceLocation, InitialLocation = targetLocation, LocalDraft = draft,
+        };
+        var accepted = await OperationDialogs.ShowTransferAsync(this, input);
+        if (accepted is null) return;
+        var mode = accepted.Queue ? QueueMode.Queue : QueueMode.Start;
+        void Register(Job job)
+        {
+            _jobOrigins[job] = (source, draft.SourceLocation);
+            _localCopyMarkRevisions[job] = draft.MarkRevision;
+            source.Listing.RememberOperation(job.Request.Sources);
+        }
+        if (accepted.LocalReview is { } reviewed)
+        {
+            if (!draft.IsCurrent(reviewed))
+            {
+                Notify($"The {kind.ToString().ToLowerInvariant()} review expired. Open a new review.", true);
+                return;
+            }
+            draft.Submit(reviewed, mode, Services.Jobs, Register);
+            AppServices.RememberText(Services.History.CopyDestinations, accepted.Destination);
+            return;
+        }
+        // The user explicitly selected the provider parser. Keep those providers' existing admission paths.
+        if (!draft.IsSelectionCurrent || accepted.ResolvedDestination is not { } destination) return;
+        var roots = draft.RetainRoots(accepted.IncludeHidden);
+        bool submitted = false;
+        try
+        {
+            if (destination.Scheme is Schemes.Zip or Schemes.Archive)
+            {
+                await AddToArchiveTransferAsync(kind, roots, destination, accepted.Options, accepted.NewName,
+                    mode, source, draft.SourceLocation);
+                return;
+            }
+            Services.Jobs.SubmitWithRegistration(new JobRequest
+            {
+                Kind = kind, Sources = roots, Destination = destination, NewName = accepted.NewName,
+                Options = accepted.Options, Mode = mode,
+                RequireResultSourceMetadata = Core.Search.ResultSetProvider.IsResultSet(draft.SourceLocation),
+            }, Register);
+            submitted = true;
+            AppServices.RememberText(Services.History.CopyDestinations, accepted.Destination);
+        }
+        finally
+        {
+            if (!submitted) roots.Release();
         }
     }
 
@@ -691,11 +815,13 @@ public sealed partial class MainViewModel
         if (job.Kind == JobKind.StorageTransform && _storageOrigins.Remove(job, out var storageOrigin)) storageOrigin.UnmarkCompleted(job);
         if (job.Kind == JobKind.Permissions && _permissionOrigins.Remove(job, out var permissionOrigin))
             _ = UnmarkVerifiedPermissionsAsync(permissionOrigin, job);
+        bool reviewedCopy = _localCopyMarkRevisions.Remove(job, out long markRevision);
         if (_jobOrigins.Remove(job, out var origin))
         {
             var tab = origin.Tab;
             if (origin.Location.Scheme == Schemes.ResultSet) FollowSetChanges(job, origin.Location);
-            if (tab.Location == origin.Location && job.Request.Sources.Count > 0 && job.Kind is not (JobKind.CreateDirectory or JobKind.CreateFile or JobKind.StorageTransform))
+            if (tab.Location == origin.Location && (!reviewedCopy || markRevision == tab.Listing.MarkRevision) &&
+                job.Request.Sources.Count > 0 && job.Kind is not (JobKind.CreateDirectory or JobKind.CreateFile or JobKind.StorageTransform))
             {
                 // Unmark what the job finished; failed and skipped roots stay marked for a retry.
                 try { tab.Listing.MarkItems(job.Request.Sources, job.CompletedRootIndices, false); }
@@ -726,7 +852,7 @@ public sealed partial class MainViewModel
         {
             InvalidateStorageAccounting();
             var storage = job.StorageResult;
-            Notify($"{Formatters.SafeName(job.Title)}: {(storage is null ? "Storage result unavailable." : StorageOperationText.Details(storage))}" +
+            Notify($"{Formatters.SafeName(job.Title)}: {(storage is null ? "Storage result unavailable." : StorageOperationText.Details(storage, job: job))}" +
                 (storage?.ReviewPending == true || storage?.PersistenceFault == true ? " Review storage changes in Operations (Ctrl+J)." : ""),
                 StorageOperationText.Severity(storage, job.State) == "error");
         }
@@ -789,7 +915,8 @@ public sealed partial class MainViewModel
     }
 
     /// <summary>Refreshes tabs showing a source or destination folder of the job (watchers also do this).</summary>
-    private void RefreshAffected(Job job)
+    /// <summary>After a job: refreshes the tabs whose folders or archive it changed. Internal for tests.</summary>
+    internal void RefreshAffected(Job job)
     {
         var folders = new HashSet<Location>();
         // Watchers usually refresh these already; a job spread over very many folders refreshes every folder tab.
@@ -798,16 +925,169 @@ public sealed partial class MainViewModel
         catch (ObjectDisposedException) { parents = null; } // released after the job finished (undo later)
         if (parents is not null) folders.UnionWith(parents);
         if (job.Request.Destination is { } d) folders.Add(d);
-        // A rebuilt archive changes every folder shown inside it.
+        // A rebuilt archive changes every folder shown inside it and the folder it is in.
         string? archive = job.Request.Archive?.ArchivePath is { } a ? Path.GetFullPath(a) : null;
-        if (archive is not null && Path.GetDirectoryName(archive) is { } archiveParent) folders.Add(Location.FileSystem(archiveParent));
+        string? archiveParent = archive is null ? null : Path.GetDirectoryName(archive);
+        if (archiveParent is not null) folders.Add(Location.FileSystem(archiveParent));
+        HashSet<Location>? throughLinks = null;
         foreach (var p in Workspace.Panels)
         {
             foreach (var t in p.Tabs)
             {
-                if (t.Location is { } l && (folders.Contains(l) || l.Scheme == Schemes.ResultSet || StorageIncludesFolder(job, l) || parents is null && l.IsFileSystem ||
-                                            archive is not null && l.Scheme is Schemes.Zip or Schemes.Archive && string.Equals(l.Container?.Path, archive, StringComparison.Ordinal)))
+                if (t.Location is not { } l) continue;
+                if (folders.Contains(l) || l.Scheme == Schemes.ResultSet || StorageIncludesFolder(job, l) || parents is null && l.IsFileSystem ||
+                    archiveParent is not null && l.IsFileSystem && string.Equals(Path.GetFullPath(l.Path), archiveParent, StringComparison.Ordinal) ||
+                    archive is not null && ArchiveContainer(l) is { } container && string.Equals(Path.GetFullPath(container), archive, StringComparison.Ordinal))
+                {
                     t.Refresh();
+                    DirectRefreshAsked?.Invoke(t);
+                }
+                // The job holds the archive's path with its folder resolved (JobManager on Unix), while a tab may show it, or
+                // its folder, through a link (macOS reaches its temporary folder through /var): such a place is compared
+                // resolved, once for all the tabs that show it.
+                else if (archive is not null && !OperatingSystem.IsWindows() && MayShowThroughLink(l, archive))
+                    (throughLinks ??= []).Add(l);
+            }
+        }
+        if (throughLinks is not null) foreach (var place in throughLinks) CompareThroughLinks(place, archive!);
+    }
+
+    /// <summary>
+    /// The file-system path of the archive a ZIP or archive tab shows, or of the outermost archive that holds the archive it
+    /// shows (a ZIP inside a ZIP), or null: a job that rebuilds that file changes what such a tab shows as well.
+    /// </summary>
+    private static string? ArchiveContainer(Location location) =>
+        location.Scheme is Schemes.Zip or Schemes.Archive && location.Container is not null && location.Root is { IsFileSystem: true } root
+            ? root.Path : null;
+
+    /// <summary>
+    /// Whether <paramref name="location"/> may show <paramref name="archive"/> or its folder through a link: any folder may,
+    /// through a link anywhere in its path; an archive only under the archive's own name, since the comparison resolves the
+    /// folders of both paths and keeps their names.
+    /// </summary>
+    private static bool MayShowThroughLink(Location location, string archive) =>
+        location.IsFileSystem || ArchiveContainer(location) is { } container &&
+            string.Equals(Path.GetFileName(container), Path.GetFileName(archive), StringComparison.Ordinal);
+
+    /// <summary>
+    /// The I/O lane of the comparisons of places shown through a link. Resolving a path reads the file system, which a hung
+    /// network folder can hold for as long as it hangs, so it never runs on the UI thread; and it has a lane of its own, since
+    /// on Linux and macOS every local folder, network mounts included, belongs to the one device "/": a comparison that a
+    /// hung folder holds keeps none of the workers that list, read and copy local files, and no drive is reported as not
+    /// responding for it (<see cref="DeviceHealthText"/>).
+    /// </summary>
+    internal const string LinkComparisonLane = "link comparisons";
+
+    /// <summary>
+    /// A place being compared through links: the archives its queued or running comparison compares, and those that jobs
+    /// finished meanwhile, which it compares next.
+    /// </summary>
+    private sealed class LinkComparison(string[] comparing)
+    {
+        public string[] Comparing = comparing;
+        public readonly HashSet<string> Waiting = new(StringComparer.Ordinal);
+    }
+
+    // The places being compared through links (UI thread only). A place has one comparison at a time, so a hung folder holds
+    // one worker of the lane however many jobs finish while it hangs.
+    private readonly Dictionary<Location, LinkComparison> _linkComparisons = [];
+    private TaskCompletionSource? _linkComparisonsDone;
+
+    /// <summary>
+    /// Completes when no place is being compared through links and every tab that showed a compared archive or its folder has
+    /// been asked to refresh. For tests: a hung folder holds it for as long as it hangs.
+    /// </summary>
+    internal Task LinkedRefreshes => _linkComparisonsDone?.Task ?? Task.CompletedTask;
+
+    /// <summary>For tests: a comparison of the place at the given path starts, on a worker of <see cref="LinkComparisonLane"/>.</summary>
+    internal event Action<string>? LinkComparisonStarted;
+
+    /// <summary>For tests: a comparison found that a tab shows a compared archive or its folder, and asked it to refresh.</summary>
+    internal event Action<TabViewModel>? LinkRefreshAsked;
+
+    /// <summary>For tests: <see cref="RefreshAffected"/> asked a tab that shows a changed place as spelled to refresh.</summary>
+    internal event Action<TabViewModel>? DirectRefreshAsked;
+
+    /// <summary>
+    /// Resolves a path for a comparison of places shown through links, on a worker of <see cref="LinkComparisonLane"/>: a
+    /// folder (true) to itself, an archive to its folder resolved with its own name. Tests record where each resolution runs
+    /// and hold the ones they choose.
+    /// </summary>
+    internal Func<string, bool, string> LinkResolver { get; set; } = (path, folder) =>
+        folder ? ArchiveLocalPath.ResolveDirectory(path) : ArchiveLocalPath.ResolveParent(path);
+
+    /// <summary>
+    /// Refreshes the tabs that show <paramref name="place"/> once it is found to show <paramref name="archive"/>, or its
+    /// folder, through a link. While a comparison of the place is queued or running, a new archive waits for it and is
+    /// compared after it only if it found nothing to refresh; an archive it already compares needs nothing more. A refresh
+    /// it asks for comes after every job that finished meanwhile.
+    /// </summary>
+    private void CompareThroughLinks(Location place, string archive)
+    {
+        if (_linkComparisons.TryGetValue(place, out var running))
+        {
+            if (!running.Comparing.Contains(archive, StringComparer.Ordinal)) running.Waiting.Add(archive);
+            return;
+        }
+        _linkComparisonsDone ??= new(TaskCreationOptions.RunContinuationsAsynchronously);
+        var comparison = new LinkComparison([archive]);
+        _linkComparisons.Add(place, comparison);
+        StartLinkComparison(place, comparison);
+    }
+
+    private void StartLinkComparison(Location place, LinkComparison comparison)
+    {
+        bool folder = place.IsFileSystem;
+        string path = folder ? place.Path : ArchiveContainer(place)!;
+        string[] archives = comparison.Comparing;
+        var resolve = LinkResolver;
+        Services.Io.Run(LinkComparisonLane, IoPriority.Background, _ =>
+        {
+            LinkComparisonStarted?.Invoke(path);
+            string shown = resolve(path, folder);
+            foreach (string archive in archives)
+            {
+                string target = resolve(archive, false);
+                if (string.Equals(shown, folder ? Path.GetDirectoryName(target) : target, StringComparison.Ordinal)) return true;
+            }
+            return false;
+        }).ContinueWith(compared =>
+        {
+            // Shutdown cancels queued work; a place that cannot be resolved leaves its tabs to their watchers.
+            bool shows = compared.Status == TaskStatus.RanToCompletion && compared.Result;
+            _ = compared.Exception;
+            Services.Ui.Post(() => FinishLinkComparison(place, comparison, shows));
+        }, CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
+    }
+
+    private void FinishLinkComparison(Location place, LinkComparison comparison, bool shows)
+    {
+        try
+        {
+            if (shows)
+            {
+                // The tabs that show the place now: one closed or navigated elsewhere meanwhile is not among them.
+                foreach (var p in Workspace.Panels)
+                    foreach (var t in p.Tabs.ToArray())
+                        if (t.Location == place) { t.Refresh(); LinkRefreshAsked?.Invoke(t); }
+                // That refresh comes after the jobs whose archives waited, so it shows what they changed here as well.
+                comparison.Waiting.Clear();
+            }
+        }
+        finally
+        {
+            // The place is compared again for the archives that waited only while a tab still shows it: on a hung mount
+            // another comparison would only enter it again. Whatever a refresh threw, the place is not left behind.
+            if (comparison.Waiting.Count > 0 && Workspace.Panels.Any(p => p.Tabs.Any(t => t.Location == place)))
+            {
+                comparison.Comparing = [.. comparison.Waiting];
+                comparison.Waiting.Clear();
+                StartLinkComparison(place, comparison);
+            }
+            else
+            {
+                _linkComparisons.Remove(place);
+                if (_linkComparisons.Count == 0 && _linkComparisonsDone is { } done) { _linkComparisonsDone = null; done.TrySetResult(); }
             }
         }
     }
@@ -884,7 +1164,9 @@ public sealed partial class MainViewModel
         try
         {
             var decision = await OperationDialogs.ShowDecisionAsync(this, pending);
-            pending.Resolve(decision);
+            if (job.Request.ExpectedDestinationPath is not null && pending.Request is ConflictRequest)
+                LocalCopyConflict.TryAnswer(pending, decision);
+            else pending.Resolve(decision);
         }
         finally
         {
@@ -903,7 +1185,8 @@ public sealed partial class MainViewModel
         // A row about something else (a change-journal entry): its report.
         if (f.Tag is IReportedEntry reported)
         {
-            new Views.ReportWindow("Change journal entry", reported.ReportTitle, _ => Task.FromResult(reported.Report())).Show();
+            new Views.ReportWindow("Change journal entry", reported.ReportTitle, _ => Task.FromResult(reported.Report()),
+                Services.Jobs).Show();
             return;
         }
         if (item.Parent.Scheme == Schemes.Registry && item.Kind == EntryKind.RegistryKey)
@@ -939,7 +1222,8 @@ public sealed partial class MainViewModel
             var provider = Services.Providers.For(item.Parent);
             using var readLease = ProviderReadLease.Capture(Services.Providers, [item.Parent]);
             var source = await Services.Io.RunOwned(provider.GetDeviceKey(item.Parent), Core.Threading.IoPriority.Interactive,
-                _ => provider.OpenContent(item), Services.Io.StoppingToken);
+                ct => Core.Content.ArchiveReadOperation.OpenContent(provider, item, new Core.Content.ArchiveReadOperation(ct), null, out _),
+                Services.Io.StoppingToken);
             if (Services.Io.IsStopped) { source?.Dispose(); return; }
             if (source is null)
             {

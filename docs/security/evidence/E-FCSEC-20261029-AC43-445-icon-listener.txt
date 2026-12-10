@@ -1,3 +1,0 @@
-Listening=192.168.58.129:445
-Mode=icon
-Connections=0

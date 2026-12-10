@@ -15,18 +15,23 @@
     <InternalsVisibleTo Include="FileCat.CoreCrashHarness" />
     <!-- Test tooling: FZ10 drives the internal Unix archive job route (eng/validation/archive-writing). -->
     <InternalsVisibleTo Include="FileCat.ArchiveFuzzHarness" />
+    <InternalsVisibleTo Include="FileCat.CabInterop" />
+    <InternalsVisibleTo Include="FileCat.CabLzxBenchmark" />
     <InternalsVisibleTo Include="FileCat.WorkerProbe" />
     <InternalsVisibleTo Include="FileCat.ArchiveQualificationHost" />
     <InternalsVisibleTo Include="FileCat.ArchiveReleaseManifest" />
     <InternalsVisibleTo Include="FileCat.ArchiveWorker" />
     <InternalsVisibleTo Include="FileCat.ArchiveVmProbe" />
     <InternalsVisibleTo Include="FileCat.App.Tests" />
+    <InternalsVisibleTo Include="FileCat.Terminal.Tests" />
     <InternalsVisibleTo Include="FileCat" />
     <InternalsVisibleTo Include="FileCat.Platform.Windows" />
     <InternalsVisibleTo Include="FileCat.Platform.Windows.Tests" />
     <InternalsVisibleTo Include="FileCat.Remote" />
     <InternalsVisibleTo Include="FileCat.Remote.Tests" />
     <InternalsVisibleTo Include="FileCat.Recovery" />
+    <!-- Only the separately compiled human-check build reaches the private-fixture guard composition. -->
+    <InternalsVisibleTo Include="FileCat.Terminal" Condition="'$(FileCatHumanCheck)' == 'true'" />
   </ItemGroup>
   <ItemGroup>
     <!-- minisign signatures (D-57): Ed25519 and BLAKE2b, managed code. -->

@@ -137,6 +137,8 @@ internal sealed unsafe partial class WindowsStorageTransforms
             internal Held Handle => _handle;
             public string Path { get; }
             public StorageObjectIdentity Identity => _original.Identity;
+            public long RewrittenBytes(StorageAction action) =>
+                _original.IsDirectory ? 0 : RewriteLength(action, _original.Attributes, _original.Size);
             internal Frame(Traversal owner, Frame? parent, string path, string name, Held handle, NodeFacts original, int depth, StorageProblem? cursorProblem)
             {
                 Owner = owner; _parent = parent; Path = path; _name = name; _handle = handle; _original = original;

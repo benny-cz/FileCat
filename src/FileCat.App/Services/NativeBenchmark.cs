@@ -10,6 +10,7 @@ using FileCat.App.ViewModels;
 using FileCat.App.Views;
 using FileCat.Core.Commands;
 using FileCat.Core.Diagnostics;
+using FileCat.Core.FileSystem;
 using FileCat.Core.Listing;
 using FileCat.Core.Resources;
 using FileCat.Core.Selection;
@@ -43,18 +44,29 @@ internal static class NativeBenchmark
         try
         {
             string json = results.ToJsonString(new JsonSerializerOptions { WriteIndented = true });
-            if (chosen) File.WriteAllText(output, json);
-            else
+            using (var owner = services.Jobs.BeginDirectMutation())
             {
-                using var file = new FileStream(output, FileMode.CreateNew, FileAccess.Write, FileShare.None);
-                file.Write(System.Text.Encoding.UTF8.GetBytes(json));
+                owner?.Verify();
+                if (OperatingSystem.IsLinux())
+                    LinuxReviewedTextOutput.SaveNewBytes(Path.GetFullPath(output),
+                        System.Text.Encoding.UTF8.GetBytes(json), () => owner?.Verify(), () => { },
+                        CancellationToken.None);
+                else if (chosen) File.WriteAllText(output, json);
+                else
+                {
+                    using var file = new FileStream(output, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+                    file.Write(System.Text.Encoding.UTF8.GetBytes(json));
+                }
+                owner?.Verify();
             }
             AppLog.Info("Benchmark results written to " + AppLog.P(output));
             Console.WriteLine(output);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
+            if (!results.ContainsKey("error")) results["error"] = "Benchmark results could not be written: " + ex.Message;
             AppLog.Error("Benchmark results could not be written", ex);
+            Console.Error.WriteLine("FileCat benchmark results could not be written: " + ex.Message);
         }
         (Avalonia.Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.Shutdown(results.ContainsKey("error") ? 1 : 0);
     }

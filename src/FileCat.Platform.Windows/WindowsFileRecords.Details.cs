@@ -12,8 +12,11 @@ public sealed unsafe partial class WindowsFileRecords
 {
     // Both tiers read with Cloud Files placeholders exposed on this thread, so another provider's placeholder is described
     // as one (FILECAT_CLOUD_PLACEHOLDER_EXPOSURE_PLAN.md); the reads themselves are unchanged and request no data.
-    public FileDetailsSnapshot ReadSummary(string path, CancellationToken ct) =>
-        PlaceholderView.Exposed(() => ReadDetails(path, fullReport: false, ct)).Summary;
+    public FileDetailsSnapshot ReadSummary(string path, CancellationToken ct) => ReadMetadata(path, ct).Summary;
+
+    /// <summary>Read the entry and its native times through one metadata-only, no-follow handle.</summary>
+    public FileDetailsReport ReadMetadata(string path, CancellationToken ct) =>
+        PlaceholderView.Exposed(() => ReadDetails(path, fullReport: false, ct));
 
     public FileDetailsReport ReadFull(string path, FileDetailsPolicy policy, CancellationToken ct)
     {

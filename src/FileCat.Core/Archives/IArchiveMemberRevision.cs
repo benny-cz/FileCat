@@ -6,3 +6,10 @@ public interface IArchiveMemberRevision
     string? ArchiveRevision { get; }
     string? ArchiveMutationProblem { get; }
 }
+
+/// <summary>Cheap opened-archive evidence carried by a shown member for later read-only admission.</summary>
+public interface IArchiveSourceEvidence
+{
+    string? ArchiveSourceToken { get; }
+    string? ArchiveSourceIdentity { get; }
+}

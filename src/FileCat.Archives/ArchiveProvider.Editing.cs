@@ -47,7 +47,7 @@ public sealed partial class ArchiveProvider
     internal string ReviewedMemberPath(ArchiveTargetReview target, ItemRef item, ArchiveJobPassword? password, CancellationToken ct)
     {
         var root = item.Parent.WithPath("");
-        if (root.Container is not { IsFileSystem: true } container || Path.GetFullPath(container.Path) != target.Path)
+        if (root.Container is not { IsFileSystem: true } container || !ArchiveLocalPath.Matches(container.Path, target.Path))
             throw new IOException("An edit needs a member of the reviewed outer archive.");
         using var view = OpenReadView(root, password, ct, requireRevision: true);
         ResolveEditRevision(root, ct);
@@ -68,11 +68,20 @@ public sealed partial class ArchiveProvider
 
     internal IContentSource OpenReviewedMember(ArchiveTargetReview target, string rawPath, ArchiveJobPassword? password, CancellationToken ct)
     {
-        Location root;
+        // An open listing of the reviewed archive serves the edit, so the archive is not indexed and hashed again. A listing
+        // opened through a folder link names the archive as the user reached it, while the review resolved that folder (Unix),
+        // so the comparison resolves it too: only for a listing of the same file name whose revision is the reviewed bytes
+        // (resolving reads the file system, and another listing may lie on an unreachable network mount), and outside the
+        // cache lock.
+        string leaf = System.IO.Path.GetFileName(target.Path);
+        (string Container, Location Root, bool Reviewed)[] open;
         lock (_cacheLock)
-            root = _cache.Values.FirstOrDefault(index => index.ContainerPath == target.Path &&
-                index.ContainerLocation?.Container is { IsFileSystem: true })?.ContainerLocation ??
-                ForFile(target.Path, ReaderKind(target.Profile.Format));
+            open = _cache.Values.Where(index => index.ContainerPath is not null && index.ContainerLocation?.Container is { IsFileSystem: true })
+                .Select(index => (index.ContainerPath!, index.ContainerLocation!, index.Revision?.Known == target.Assessment.SourceSha256)).ToArray();
+        Location root = open.FirstOrDefault(listing => listing.Container == target.Path).Root ??
+            open.FirstOrDefault(listing => listing.Reviewed && System.IO.Path.GetFileName(listing.Container) == leaf &&
+                ArchiveLocalPath.Matches(listing.Container, target.Path)).Root ??
+            ForFile(target.Path, ReaderKind(target.Profile.Format));
         using var view = OpenReadView(root, password, ct, requireRevision: true);
         ResolveEditRevision(root, ct);
         lock (_cacheLock)
@@ -87,7 +96,8 @@ public sealed partial class ArchiveProvider
             var matches = index.Children.Values.SelectMany(nodes => nodes).Where(node => node.Tag?.FullName == rawPath).Take(2).ToArray();
             if (matches.Length != 1 || matches[0].Tag is not { Kind: MemberKind.File, UnsafeReason: null } tag)
                 throw new IOException("Direct editing needs one exact regular member. Extract the selected occurrence with F5 instead.");
-            ct.ThrowIfCancellationRequested(); return index.Extract(tag, _tempDirectory, ContentOutputKind.EditSession);
+            ct.ThrowIfCancellationRequested();
+            return index.Extract(tag, _tempDirectory, ContentOutputKind.EditSession, new FileCat.Core.Content.ArchiveReadOperation(ct));
         }
     }
 
@@ -110,6 +120,7 @@ public sealed partial class ArchiveProvider
         ArchiveWriteFormat.TarBzip2 => ArchiveKind.TarBzip2, ArchiveWriteFormat.TarZstd => ArchiveKind.TarZstd,
         ArchiveWriteFormat.Rar5 => ArchiveKind.Rar, ArchiveWriteFormat.SevenZip => ArchiveKind.SevenZip,
         ArchiveWriteFormat.Gzip => ArchiveKind.Gzip, ArchiveWriteFormat.Bzip2 => ArchiveKind.Bzip2, ArchiveWriteFormat.Zstd => ArchiveKind.Zstd,
+        ArchiveWriteFormat.Cab => ArchiveKind.Cab,
         _ => throw new NotSupportedException("This edit profile has no native archive member reader."),
     };
 }

@@ -6,6 +6,7 @@ namespace FileCat.Core.Jobs;
 public sealed partial class JobManager
 {
     internal ArchiveJobAvailability ArchiveAvailability(ArchivePlan plan) => _archiveBackends.Availability(plan);
+    internal ArchiveJobAvailability ArchiveAvailabilityNow(ArchivePlan plan) => _archiveBackends.AvailabilityNow(plan);
     internal bool CanReviewArchive(ArchivePlan plan) => _archiveBackends.CanReview(plan);
     /// <summary>Whether a route is composed for the plan's format and target, whether or not its worker can run now.</summary>
     internal bool CoversArchive(ArchivePlan plan) => _archiveBackends.Covers(plan);
@@ -57,7 +58,11 @@ public sealed partial class JobManager
                 }
             }
             if (moveSources is not null) sources = Array.AsReadOnly(moveSources);
-            operation = new(plan with { ArchivePath = Archives.ArchiveLocalPath.ResolveParent(plan.ArchivePath), Changes = Array.AsReadOnly(changes) }, password);
+            var expected = plan.ExpectedSourceRoots is null ? null :
+                new System.Collections.ObjectModel.ReadOnlyDictionary<string, FileCat.Core.FileSystem.SourcePathReview>(
+                    plan.ExpectedSourceRoots.ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal));
+            operation = new(plan with { ArchivePath = Archives.ArchiveLocalPath.ResolveParent(plan.ArchivePath),
+                Changes = Array.AsReadOnly(changes), ExpectedSourceRoots = expected }, password);
         }
         catch { password?.Dispose(); throw; }
         return Submit(new JobRequest { Kind = JobKind.ArchiveUpdate, Archive = operation.Plan, Sources = sources, Mode = mode, Description = description },

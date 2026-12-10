@@ -7,7 +7,7 @@ set -euo pipefail
 # Files the script creates get 644 and folders 755 whatever the caller's umask (see the bundle's chmod below).
 umask 022
 
-VERSION="${1:-1.0.0-dev}"
+VERSION="${1:-1.1.0-dev}"
 PRODUCT_VERSION="${2:-$VERSION}"
 CANDIDATE_REF="${3:-}"
 RID="osx-arm64"
@@ -21,19 +21,23 @@ if [[ ! "$SOURCE_COMMIT" =~ ^[0-9a-f]{40}$ || -z "$CREATED_UTC" ]]; then
   exit 2
 fi
 if [[ -n "$CANDIDATE_REF" ]]; then
-  if [[ ! "$VERSION" =~ ^1\.0\.0-rc\.[1-9][0-9]*$ || "$CANDIDATE_REF" != "refs/tags/v$VERSION" || "$PRODUCT_VERSION" != 1.0.0 ]]; then
-    echo "An RC package requires its exact candidate ref and explicit product version 1.0.0." >&2; exit 2
+  # A release candidate X.Y.Z-rc.N is built as product version X.Y.Z, the numeric part of its own version (I634).
+  RELEASE_VERSION=""
+  CANDIDATE_RX='^((0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*))-rc\.[1-9][0-9]*$'
+  if [[ "$VERSION" =~ $CANDIDATE_RX ]]; then RELEASE_VERSION="${BASH_REMATCH[1]}"; fi
+  if [[ -z "$RELEASE_VERSION" || "$CANDIDATE_REF" != "refs/tags/v$VERSION" || "$PRODUCT_VERSION" != "$RELEASE_VERSION" ]]; then
+    echo "An RC package requires its exact candidate ref and explicit product version (the numeric part of the RC version)." >&2; exit 2
   fi
   if [[ "${GITHUB_ACTIONS:-}" == true && ( "${GITHUB_REF:-}" != "$CANDIDATE_REF" || "${GITHUB_SHA:-}" != "$SOURCE_COMMIT" ) ]]; then
     echo "The RC ref and source must match the checked-out GitHub event." >&2; exit 2
   fi
   VERSION_ARGS=(-p:Version="$PRODUCT_VERSION" -p:VersionPrefix="$PRODUCT_VERSION" \
     -p:InformationalVersion="$PRODUCT_VERSION+$SOURCE_COMMIT" -p:IncludeSourceRevisionInInformationalVersion=false)
-  # A candidate is FileCat 1.0.0 built from its RC reference, and its bytes say so throughout (I634): the app's
-  # informational version and every file name carry 1.0.0, so the qualified ZIP can be published as 1.0.0 unchanged.
-  # The reference stays in the producer manifest and the candidate's draft.
+  # A candidate is its release version built from its RC reference, and its bytes say so throughout (I634): the app's
+  # informational version and every file name carry the release version, so the qualified ZIP can be published
+  # unchanged. The reference stays in the producer manifest and the candidate's draft.
   VERSION="$PRODUCT_VERSION"
-elif [[ "$VERSION" == 1.0.0-rc.* || "$PRODUCT_VERSION" != "$VERSION" ]]; then
+elif [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+-rc\. || "$PRODUCT_VERSION" != "$VERSION" ]]; then
   echo "An RC package requires an explicit candidate ref and product version; other packages cannot override their version." >&2; exit 2
 else
   VERSION_ARGS=(-p:Version="$VERSION" -p:VersionPrefix="${VERSION%%-*}")
@@ -64,6 +68,11 @@ cp -a "$PUB/." "$APP/Contents/MacOS/"
 # executable or launcher anyone but its owner can change. Folders and executables 755, other files 644 (before signing).
 chmod -R u=rwX,go=rX "$APP"
 cp "$ROOT/LICENSE" "$ROOT/THIRD-PARTY-NOTICES.md" "$APP/Contents/Resources/"
+# Both hosts use the same pre-provisioned machine guard. Keep the provisioning script inside the signed bundle so a
+# clean extracted desktop app carries the exact installer that matches its startup admission contract.
+cp "$ROOT/eng/macos/filecat-tui-install-launch-guard.sh" "$APP/Contents/Resources/install-launch-guard.sh"
+chmod 755 "$APP/Contents/Resources/install-launch-guard.sh"
+cp "$ROOT/eng/macos/desktop-launch-guard.txt" "$APP/Contents/Resources/LAUNCH-GUARD.txt"
 mkdir -p "$APP/Contents/Resources/licenses/sshnet"
 cp "$ROOT/licenses/sshnet/LICENSE" "$ROOT/licenses/sshnet/LICENSE-bcrypt" "$APP/Contents/Resources/licenses/sshnet/"
 dotnet run --project "$ROOT/eng/DependencyNotices" -c Release -- \

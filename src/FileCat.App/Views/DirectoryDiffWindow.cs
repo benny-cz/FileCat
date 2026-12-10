@@ -96,6 +96,18 @@ public sealed class DirectoryDiffWindow : Window
 
     public bool IsComparing => !_closed && _result is null;
 
+    private string _comparing = "Comparing…";
+    private string? _nameChecks;
+
+    /// <summary>Shows how far the comparison's name checks have come (C-02): "Checking names in the target: n of N".</summary>
+    public void ShowNameChecks(NameCheckProgress checks) => Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+    {
+        if (_closed || _result is not null) return;
+        // Counted in the culture the folder count uses, after a separator: the line before it ends with a folder (C2 review).
+        _nameChecks = checks.Total > checks.Done ? $"Checking names in the target: {checks.Done:N0} of {checks.Total:N0}" : null;
+        _summary.Text = _comparing + (_nameChecks is null ? "" : " · " + _nameChecks + ".");
+    });
+
     private async Task RunAsync(Func<Action<string>, CancellationToken, Task<TreeCompareResult>> compare)
     {
         int folders = 0;
@@ -106,7 +118,12 @@ public sealed class DirectoryDiffWindow : Window
             if (clock.ElapsedMilliseconds < 200) return;
             clock.Restart();
             int n = folders;
-            Avalonia.Threading.Dispatcher.UIThread.Post(() => { if (!_closed && _result is null) _summary.Text = $"Comparing… {n:N0} folders so far: {folder}"; });
+            Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+            {
+                if (_closed || _result is not null) return;
+                _comparing = $"Comparing… {n:N0} folders so far: {folder}";
+                _summary.Text = _comparing + (_nameChecks is null ? "" : " · " + _nameChecks + ".");
+            });
         }
         TreeCompareResult result;
         try
@@ -127,7 +144,9 @@ public sealed class DirectoryDiffWindow : Window
         _result = result;
         _stopButton.IsVisible = false;
         _openLeft.IsEnabled = _openRight.IsEnabled = true;
-        _sync.IsEnabled = _syncContext is not null && _result.Entries.Any(e => e.IsDifference);
+        // A pair held back by its names alone is reported by the plan, also where nothing differs (C2 review).
+        _sync.IsEnabled = _syncContext is not null && _result.Entries.Any(e => e.IsDifference ||
+            e.IntoRight is { Kind: not NameVerdictKind.Inherited } || e.IntoLeft is { Kind: not NameVerdictKind.Inherited });
         Refresh();
     }
 
@@ -285,7 +304,7 @@ public sealed class DirectoryDiffWindow : Window
         Cell(1, e.StatusText, e.Kind == TreeDiffKind.Unknown ? "error" : null);
         Cell(2, Side(e.Left), "muted");
         Cell(3, Side(e.Right), "muted");
-        Cell(4, e.Detail ?? "", "small");
+        Cell(4, e.Note ?? "", "small");
         return grid;
     }
 }

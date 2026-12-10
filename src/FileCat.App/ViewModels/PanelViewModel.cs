@@ -36,7 +36,7 @@ public sealed partial class PanelViewModel : ObservableObject
             _observedTabs.Add(tab);
         }
 
-        foreach (var group in Tabs.GroupBy(tab => Formatters.SafeName(tab.Title), StringComparer.OrdinalIgnoreCase))
+        foreach (var group in Tabs.GroupBy(tab => Formatters.SafeName(tab.TabName), StringComparer.OrdinalIgnoreCase))
         {
             var peers = group.ToArray();
             if (peers.Length == 1)
@@ -72,7 +72,7 @@ public sealed partial class PanelViewModel : ObservableObject
 
     private void OnTabIdentityChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is nameof(TabViewModel.Title) or nameof(TabViewModel.DisplayPath) or
+        if (e.PropertyName is nameof(TabViewModel.TabName) or nameof(TabViewModel.DisplayPath) or
             nameof(TabViewModel.IsLocked) or nameof(TabViewModel.ReturnToRoot) or nameof(TabViewModel.LockedRoot))
             RefreshTabLabels();
     }
@@ -86,7 +86,7 @@ public sealed partial class PanelViewModel : ObservableObject
         if (windowsPath) path = path.Replace('\\', '/');
         string[] parts = path.TrimEnd('/')
             .Split('/', StringSplitOptions.RemoveEmptyEntries);
-        if (parts.Length > 0 && string.Equals(parts[^1], tab.Title, StringComparison.OrdinalIgnoreCase))
+        if (parts.Length > 0 && string.Equals(parts[^1], tab.TabName, StringComparison.OrdinalIgnoreCase))
             parts = parts[..^1];
         string scheme = tab.Location?.Scheme ?? "tab";
         return [scheme, .. parts];
@@ -135,8 +135,14 @@ public sealed partial class PanelViewModel : ObservableObject
         int at = index ?? (ActiveTab is null ? Tabs.Count : Tabs.IndexOf(ActiveTab) + 1);
         Tabs.Insert(Math.Clamp(at, 0, Tabs.Count), tab);
         tab.Navigate(location, focusName, record: false);
-        if (activate || ActiveTab is null) ActiveTab = tab;
+        if (activate || ActiveTab is null) SelectNewTab(tab);
         return tab;
+    }
+
+    internal void SelectNewTab(TabViewModel tab)
+    {
+        tab.RefreshOnNextActivation = false;
+        ActiveTab = tab;
     }
 
     public void AttachTab(TabViewModel tab, int? index = null)

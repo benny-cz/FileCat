@@ -48,6 +48,20 @@ public sealed partial class Job
     private StorageResultSnapshot? _storageResult;
     public StorageResultSnapshot? StorageResult => Volatile.Read(ref _storageResult);
 
+    private StorageProgress? _storageProgress;
+    /// <summary>A storage job's estimate inputs, apart from the transfer counters; null for any other kind.</summary>
+    public StorageProgress? StorageProgress => Kind == JobKind.StorageTransform
+        ? LazyInitializer.EnsureInitialized(ref _storageProgress, () => new StorageProgress(WaitWhilePaused)) : null;
+
+    /// <summary>
+    /// Blocks while the job is paused, for a helper beside its worker (the storage scope count). Unlike
+    /// <see cref="Checkpoint"/> it changes no state: only the worker reaching a safe point makes the job Paused.
+    /// </summary>
+    private void WaitWhilePaused(CancellationToken ct)
+    {
+        if (!_runGate.IsSet) _runGate.Wait(ct);
+    }
+
     internal void SetStorageResult(StorageResultSnapshot result)
     {
         var request = Request.StorageTransform;

@@ -33,42 +33,33 @@ public sealed partial class DiskSpaceWindow
             _reviewMarked = new() { Content = "Review marked entries" }, _recountMarks = new() { Content = "Update mark counts", IsVisible = false },
             _markMatches = new() { Content = "Mark matching files in this scope" };
 
-        private Control MarkedRow(AnalysisTreeItem item, Control row)
-        {
-            var panel = new DockPanel { LastChildFill = true };
-            if (item.NodeId is { } id)
-            {
-                var check = new CheckBox { Tag = id, IsChecked = _selection.Marks.Contains(id), Margin = new Thickness(4, 0, 6, 0), VerticalAlignment = VerticalAlignment.Center };
-                AutomationProperties.SetName(check, "Mark captured entry " + item.Name + " [" + id + "]");
-                check.IsCheckedChanged += (_, _) => { if (!_updatingMarks && !_disposed && check.IsChecked != _selection.Marks.Contains(id)) ToggleMark(id); };
-                panel.Children.Add(check);
-            }
-            else panel.Children.Add(new Border { Width = 30 });
-            // The list item takes its name from this panel, else from the row's record ("AnalysisHierarchyRow { Path = …", I653).
-            AutomationProperties.SetName(panel, AutomationProperties.GetName(row));
-            panel.Children.Add(row); return panel;
-        }
         private void AddSelectionControls()
         {
             AutomationProperties.SetAutomationId(_selectionSummary, "Indexed captured selection");
+            // L-23: the selection model, said once where its counts show, as in the memory view.
+            ToolTip.SetTip(_selectionSummary, new RichTip("Focus, marks and the review basket", detail: SelectionModelHelp));
+            AutomationProperties.SetHelpText(_selectionSummary, SelectionModelHelp);
             AutomationProperties.SetLiveSetting(_selectionSummary, AutomationLiveSetting.Polite);
+            // L-23: a command's explanation is its usual help, so its tooltip keeps it when M-16 offers it again; set as a
+            // bare tooltip, the first Offer replaced it with the title alone.
+            static void Explain(Button button, string help)
+            {
+                AutomationProperties.SetHelpText(button, help);
+                ToolTip.SetTip(button, new RichTip(button.Content as string ?? "", detail: help));
+            }
             var bar = new WrapPanel { ItemSpacing = 8, LineSpacing = 8 };
             foreach (var button in new[] { _markFocused, _markMembers, _markMatches, _clearMarks, _reviewMarked, _reviewDuplicates, _reviewCleanup, _stageBasket, _reviewBasket, _reviewBasketActions, _clearBasket, _recountMarks }) bar.Children.Add(button);
             bar.Children.Add(_openPanelResults);
             _openPanelResults.Click += (_, _) => _ = OpenPanelResultsAsync();
             _main.Children.Add(_selectionSummary); _main.Children.Add(bar);
-            var deferred = new Button { Content = "Select all after scan completes", IsEnabled = false };
-            const string deferredReason = "This is a captured inventory. Use Mark matching files in this scope, or start a new live analysis to request selection after its scan.";
-            ToolTip.SetTip(deferred, new RichTip("Captured inventory", detail: deferredReason));
-            AutomationProperties.SetHelpText(deferred, deferredReason);
-            _main.Children.Add(deferred);
+            // M-16: a captured inventory never runs a scan, so it offers no selection after one.
             _showCapturedFolder.Click += (_, _) => _ = ShowCapturedFolderAsync();
-            ToolTip.SetTip(_showCapturedFolder, new RichTip("Show the captured folder", detail: "Find the selected entry in this inventory's recorded folder structure. No live location is opened. Display filters are cleared with an explanation if they hide the entry."));
-            ToolTip.SetTip(_markMembers, new RichTip("Capture current group members", detail: "Marks the captured real entries of the focused group or current group scope. Hidden aliases are excluded. Marks do not include entries observed later. At most 100,000 distinct paths can be marked."));
-            ToolTip.SetTip(_stageBasket, new RichTip("Add captured entries", detail: "Add the current marks, or the focused real entry when no paths are marked, to the review basket. Later filtering and navigation do not change this membership."));
+            Explain(_showCapturedFolder, "Find the selected entry in this inventory's recorded folder structure. No live location is opened. Display filters are cleared with an explanation if they hide the entry.");
+            Explain(_markMembers, "Marks the captured real entries of the focused group or current group scope. Hidden aliases are excluded. Marks do not include entries observed later. At most 100,000 distinct paths can be marked.");
+            Explain(_stageBasket, AddToBasketHelp);
             _markFocused.Click += (_, _) => { if (_focus != 0) ToggleMark(_focus); };
             _markMembers.Click += (_, _) => _ = MarkMembersAsync();
-            ToolTip.SetTip(_markMatches, new RichTip("Capture matching files", detail: "Marks regular-file matches in the current captured scope and query. Focus does not narrow the scope. Context folders, hidden aliases and future observations are excluded. At most 100,000 distinct paths can be marked."));
+            Explain(_markMatches, "Marks regular-file matches in the current captured scope and query. Focus does not narrow the scope. Context folders, hidden aliases and future observations are excluded. At most 100,000 distinct paths can be marked.");
             _markMatches.Click += (_, _) => _ = MarkMatchingFilesAsync();
             _clearMarks.Click += (_, _) => { CancelTableRange(); _memberCaptureCancel?.Cancel(); _selection.ClearMarks(); RefreshSelection(); };
             _stageBasket.Click += (_, _) =>
@@ -86,7 +77,9 @@ public sealed partial class DiskSpaceWindow
             _clearBasket.Click += (_, _) => { _selection.ClearBasket(); RefreshSelection(); };
             _list.AddHandler(KeyDownEvent, (_, args) =>
             {
-                if (args.Key == Key.Space && _window.FocusManager?.GetFocusedElement() is not CheckBox) HandleKeys(args);
+                // M-23: as in memory tabs, the keymap's Disk usage commands reach the tab before the list's own navigation.
+                if (args.Key == Key.Space && _window.FocusManager?.GetFocusedElement() is CheckBox) return;
+                if (args.Key is Key.Space or Key.Enter || _window.ResolveAnalysisKey(args, FileCat.Core.Commands.CommandContext.DiskSpace) is not null) HandleKeys(args);
             }, RoutingStrategies.Tunnel);
             bool pressed = false, wired = false; IPointer? pointer = null;
             _list.AddHandler(PointerPressedEvent, (_, args) =>
@@ -129,18 +122,23 @@ public sealed partial class DiskSpaceWindow
             RefreshClipboardButton();
             _bindIndexedSource.IsVisible = IndexedRecordedChoice() is not null;
             ScheduleMarkVisibility();
-            _markFocused.IsEnabled = _focus != 0;
-            _showCapturedFolder.IsEnabled = _focus != 0;
-            _markMembers.IsEnabled = _grouping is not null && !_capturingMembers;
-            _markMatches.IsEnabled = !_capturingMembers && !_actualWork.HasUnconfirmedClose;
-            _clearMarks.IsEnabled = _selection.Marks.Count != 0 || _capturingMembers;
-            _stageBasket.IsEnabled = _selection.Marks.Count != 0 || _focus != 0;
-            _reviewBasket.IsEnabled = _selection.Basket.Count != 0 && !_reviewingBasket;
-            _reviewCleanup.IsEnabled = _selection.Marks.Count != 0 || _focus != 0;
-            _reviewBasketActions.IsEnabled = _selection.Basket.Count != 0;
-            _reviewMarked.IsEnabled = _selection.Marks.Count != 0 && !_reviewingBasket;
-            _reviewDuplicates.IsEnabled = _reviewMarked.IsEnabled;
-            _clearBasket.IsEnabled = _selection.Basket.Count != 0;
+            // M-16: each disabled command says why.
+            string? noFocus = _focus != 0 ? null : "Select an entry in the chart or the list first.";
+            string? noMarks = _selection.Marks.Count != 0 ? null : "Mark entries first.";
+            string? emptyBasket = _selection.Basket.Count != 0 ? null : "The review basket is empty. Add entries to review first.";
+            string? reviewing = _reviewingBasket ? "A review is open." : null;
+            Offer(_markFocused, noFocus);
+            Offer(_showCapturedFolder, noFocus);
+            Offer(_markMembers, _grouping is null ? "Group the entries first; members are marked by group." : _capturingMembers ? "Group members are being marked." : null);
+            Offer(_markMatches, _capturingMembers ? "Group members are being marked." : _actualWork.HasUnconfirmedClose ? "Closing a source could not be confirmed. Keep these observations and restart FileCat." : null);
+            Offer(_clearMarks, _selection.Marks.Count != 0 || _capturingMembers ? null : "Nothing is marked.");
+            Offer(_stageBasket, _selection.Marks.Count != 0 || _focus != 0 ? null : "Mark entries, or select one, first.");
+            Offer(_reviewBasket, emptyBasket ?? reviewing);
+            Offer(_reviewCleanup, _selection.Marks.Count != 0 || _focus != 0 ? null : "Mark entries, or select one, first.");
+            Offer(_reviewBasketActions, emptyBasket);
+            Offer(_reviewMarked, noMarks ?? reviewing);
+            Offer(_reviewDuplicates, noMarks ?? reviewing);
+            Offer(_clearBasket, emptyBasket is null ? null : "The review basket is already empty.");
             _updatingMarks = true;
             try { foreach (var check in _list.GetVisualDescendants().OfType<CheckBox>()) if (check.Tag is ulong path) check.IsChecked = _selection.Marks.Contains(path); }
             finally { _updatingMarks = false; }
@@ -203,7 +201,9 @@ public sealed partial class DiskSpaceWindow
             var closer = new DialogCloser(); var list = new ListBox { MinHeight = 120, MaxHeight = 320 };
             AutomationProperties.SetName(list, basket ? "Captured basket entries" : "Captured marked entries");
             var label = new TextBlock { TextWrapping = TextWrapping.Wrap };
-            var previous = new Button { Content = "Previous basket entries" }; var next = new Button { Content = "Next basket entries" };
+            // L-11: the page buttons name what the dialog lists, as the memory view's do: the basket, or the marked entries.
+            var previous = new Button { Content = basket ? "Previous basket entries" : "Previous marked entries" };
+            var next = new Button { Content = basket ? "Next basket entries" : "Next marked entries" };
             var remove = new Button { Content = basket ? "Remove selected from basket" : "Unmark selected entry" }; var inspect = new Button { Content = basket ? "Inspect captured basket entry" : "Inspect captured marked entry" };
             list.SelectionChanged += (_, _) => ReviewButtons();
             var bar = new WrapPanel { ItemSpacing = 8, LineSpacing = 8, Children = { previous, next, remove, inspect } };

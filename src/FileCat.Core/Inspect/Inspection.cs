@@ -21,6 +21,12 @@ public sealed record InspectionSection(string Title, IReadOnlyList<(string Name,
     public IReadOnlyList<InspectionSection> Children { get; init; } = [];
 }
 
+/// <summary>What a line of a report's text is: a narrow view wraps prose but keeps a table row whole.</summary>
+public enum InspectionLineKind { Format, Warning, Blank, Title, Field, TableHeader, TableRule, TableRow, TableMore, Text }
+
+/// <summary>One line of a report's text and what it is. A field's value starts at <see cref="ValueColumn"/>, else -1.</summary>
+public readonly record struct InspectionLine(string Text, InspectionLineKind Kind, int ValueColumn = -1);
+
 /// <summary>What a static inspector found (plan §16.1): sections of named values plus warnings about malformed structure.</summary>
 public sealed record InspectionReport(string Format, IReadOnlyList<InspectionSection> Sections, IReadOnlyList<string> Warnings)
 {
@@ -28,32 +34,40 @@ public sealed record InspectionReport(string Format, IReadOnlyList<InspectionSec
     public string ToText()
     {
         var sb = new StringBuilder();
-        sb.AppendLine(Format);
-        foreach (var w in Warnings) sb.AppendLine("⚠ " + w);
-        foreach (var section in Sections) Append(sb, section, "");
+        foreach (var line in ToLines()) sb.AppendLine(line.Text);
         return sb.ToString();
     }
 
-    private static void Append(StringBuilder sb, InspectionSection section, string indent)
+    /// <summary>The lines of <see cref="ToText"/>, each with what it is, for a view that must not wrap a table row.</summary>
+    public IReadOnlyList<InspectionLine> ToLines()
     {
-        sb.AppendLine();
-        sb.Append(indent).AppendLine(section.Title);
+        var lines = new List<InspectionLine> { new(Format, InspectionLineKind.Format) };
+        foreach (var w in Warnings) lines.Add(new("⚠ " + w, InspectionLineKind.Warning));
+        foreach (var section in Sections) Append(lines, section, "");
+        return lines;
+    }
+
+    private static void Append(List<InspectionLine> lines, InspectionSection section, string indent)
+    {
+        lines.Add(new("", InspectionLineKind.Blank));
+        lines.Add(new(indent + section.Title, InspectionLineKind.Title));
         string inner = indent + "  ";
         int width = section.Fields.Count == 0 ? 0 : Math.Min(40, section.Fields.Max(f => f.Name.Length));
         foreach (var (name, value) in section.Fields)
-            sb.Append(inner).Append(name.PadRight(width)).Append("  ").AppendLine(value);
-        if (section.Table is { } table) AppendTable(sb, table, inner, section.Fields.Count > 0);
+            lines.Add(new(inner + name.PadRight(width) + "  " + value, InspectionLineKind.Field,
+                inner.Length + Math.Max(width, name.Length) + 2));
+        if (section.Table is { } table) AppendTable(lines, table, inner, section.Fields.Count > 0);
         if (section.Lines.Count > 0)
         {
-            if (section.Fields.Count > 0 || section.Table is not null) sb.AppendLine();
-            foreach (var line in section.Lines) sb.Append(inner).AppendLine(line);
+            if (section.Fields.Count > 0 || section.Table is not null) lines.Add(new("", InspectionLineKind.Blank));
+            foreach (var line in section.Lines) lines.Add(new(inner + line, InspectionLineKind.Text));
         }
-        foreach (var child in section.Children) Append(sb, child, inner);
+        foreach (var child in section.Children) Append(lines, child, inner);
     }
 
-    private static void AppendTable(StringBuilder sb, InspectionTable table, string indent, bool gap)
+    private static void AppendTable(List<InspectionLine> lines, InspectionTable table, string indent, bool gap)
     {
-        if (gap) sb.AppendLine();
+        if (gap) lines.Add(new("", InspectionLineKind.Blank));
         int columns = table.Columns.Count;
         var widths = new int[columns];
         var right = new bool[columns];
@@ -69,9 +83,9 @@ public sealed record InspectionReport(string Format, IReadOnlyList<InspectionSec
                 if (cell.Length > 0 && !IsNumber(cell)) right[c] = false;
             }
         }
-        void Row(IReadOnlyList<string> cells)
+        void Row(IReadOnlyList<string> cells, InspectionLineKind kind)
         {
-            sb.Append(indent);
+            var sb = new StringBuilder(indent);
             for (int c = 0; c < columns; c++)
             {
                 string cell = c < cells.Count ? cells[c] : "";
@@ -81,13 +95,12 @@ public sealed record InspectionReport(string Format, IReadOnlyList<InspectionSec
                 if (!last) sb.Append("  ");
             }
             // Padding the last column leaves no spaces at the end of the line.
-            while (sb.Length > 0 && sb[^1] == ' ') sb.Length--;
-            sb.AppendLine();
+            lines.Add(new(sb.ToString().TrimEnd(' '), kind));
         }
-        Row(table.Columns);
-        Row(widths.Select(w => new string('─', w)).ToArray());
-        foreach (var row in table.Rows) Row(row);
-        if (table.More is { } more) sb.Append(indent).AppendLine(more);
+        Row(table.Columns, InspectionLineKind.TableHeader);
+        Row(widths.Select(w => new string('─', w)).ToArray(), InspectionLineKind.TableRule);
+        foreach (var row in table.Rows) Row(row, InspectionLineKind.TableRow);
+        if (table.More is { } more) lines.Add(new(indent + more, InspectionLineKind.TableMore));
     }
 
     /// <summary>A count or size as the current culture writes it ("4,096", "4 096"), or a plain decimal number (not a version).</summary>
@@ -107,9 +120,13 @@ public sealed record InspectionReport(string Format, IReadOnlyList<InspectionSec
 /// </summary>
 public static class Inspectors
 {
-    public static InspectionReport? Inspect(IContentSource source, CancellationToken ct) =>
+    public static ISignatureTrustVerifier? TrustVerifier { get; set; }
+
+    public static InspectionReport? Inspect(IContentSource source, CancellationToken ct) => Inspect(source, ct, null);
+
+    internal static InspectionReport? Inspect(IContentSource source, CancellationToken ct, FileContentSource? originalCabinetSource) =>
         PeInspector.Inspect(source, ct) ?? ElfInspector.Inspect(source, ct) ?? MachOInspector.Inspect(source, ct) ?? ApkInspector.Inspect(source, ct) ??
-        MediaInspector.Inspect(source, ct) ?? ImageInspector.Inspect(source, ct) ?? HtmlInspector.Inspect(source, ct);
+        CabInspector.Inspect(source, ct, originalCabinetSource) ?? MediaInspector.Inspect(source, ct) ?? ImageInspector.Inspect(source, ct) ?? HtmlInspector.Inspect(source, ct);
 }
 
 /// <summary>Bounded little- and big-endian reads over content; short reads return what exists.</summary>

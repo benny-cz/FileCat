@@ -97,15 +97,24 @@ internal static class RecoveryProcessCensus
 
     private static bool? AskAdministrator()
     {
-        if (!File.Exists("/usr/bin/pkexec") || Environment.ProcessPath is not { } executable) return null;
+        string elevator = "/usr/bin/pkexec";
+#if FILECAT_TEST_HOOKS
+        // Release-test-only (terminal gate 1's traces on a VM with no polkit agent): the same root census through sudo -n.
+        bool sudo = Environment.GetEnvironmentVariable("FILECAT_TRACE_ROOT_CENSUS") == "sudo";
+        if (sudo) elevator = "/usr/bin/sudo";
+#endif
+        if (!File.Exists(elevator) || Environment.ProcessPath is not { } executable) return null;
         string nonce = Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
-        var start = new ProcessStartInfo("/usr/bin/pkexec")
+        var start = new ProcessStartInfo(elevator)
         {
             UseShellExecute = false,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
             CreateNoWindow = true,
         };
+#if FILECAT_TEST_HOOKS
+        if (sudo) start.ArgumentList.Add("-n");
+#endif
         start.ArgumentList.Add(executable);
         // Framework-dependent developer builds are launched through dotnet; packages use the apphost directly.
         if (Path.GetFileName(executable) == "dotnet")

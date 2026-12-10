@@ -37,6 +37,7 @@ public sealed partial class TabViewModel : ObservableObject, IDisposable
     private bool _disposed;
     private CancellationTokenSource? _pendingNavigation;
     private string? _bannerBeforePendingNavigation;
+    private string? _listingNoteBanner;
     private PreparedLocation? _preparedLocation;
 
     public TabViewModel(AppServices services, PanelViewModel panel)
@@ -225,6 +226,21 @@ public sealed partial class TabViewModel : ObservableObject, IDisposable
         ColumnsChanged?.Invoke(this, widthsOnly ? ColumnsChangedEventArgs.Widths : ColumnsChangedEventArgs.Other);
     }
 
+    internal const int MaxCustomNameLength = 200;
+    private string? _customName;
+
+    public string? CustomName
+    {
+        get => _customName;
+        set
+        {
+            string? name = string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+            if (SetProperty(ref _customName, name)) NotifyTabNameChanged();
+        }
+    }
+
+    public string TabName => CustomName ?? Title;
+
     private string _tabQualifier = string.Empty;
     /// <summary>The shortest location cue needed to distinguish equal titles in this panel.</summary>
     internal string TabQualifier
@@ -240,14 +256,15 @@ public sealed partial class TabViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>The compact, safely escaped tab-strip label.</summary>
-    public string TabHeader => (IsLocked ? ReturnToRoot ? "⌂ " : "🔒 " : string.Empty) + Formatters.SafeName(Title) +
+    public string TabHeader => (IsLocked ? ReturnToRoot ? "⌂ " : "🔒 " : string.Empty) + Formatters.SafeName(TabName) +
         (TabQualifier.Length == 0 ? string.Empty : " · " + Formatters.SafeName(TabQualifier));
 
     public string TabLockDescription => !IsLocked ? "Unlocked tab" : ReturnToRoot
         ? "Root lock: revisiting returns to " + Formatters.SafeName(LockedRoot?.Path ?? "the saved root")
         : "Navigation lock: opening another location creates a new tab";
 
-    public string TabTooltip => Formatters.SafeName(DisplayPath) + "\n" + TabLockDescription;
+    public string TabTooltip => (CustomName is { } name ? Formatters.SafeName(name) + "\n" : string.Empty) +
+        Formatters.SafeName(DisplayPath) + "\n" + TabLockDescription;
     public string TabAccessibleName => TabHeader + ", " + TabLockDescription + ", " + Formatters.SafeName(DisplayPath);
 
     /// <summary>The path as shown beside the command line, escaped like <see cref="TabHeader"/>; <see cref="DisplayPath"/> stays the real one.</summary>
@@ -262,7 +279,14 @@ public sealed partial class TabViewModel : ObservableObject, IDisposable
 
     partial void OnTitleChanged(string value)
     {
+        if (CustomName is null) NotifyTabNameChanged();
+    }
+
+    private void NotifyTabNameChanged()
+    {
+        OnPropertyChanged(nameof(TabName));
         OnPropertyChanged(nameof(TabHeader));
+        OnPropertyChanged(nameof(TabTooltip));
         OnPropertyChanged(nameof(TabAccessibleName));
     }
 
@@ -286,6 +310,51 @@ public sealed partial class TabViewModel : ObservableObject, IDisposable
     // ---- Change watching (plan §8.2): only the visible tab of each panel watches its folder ------------------
 
     private ChangeMonitor? _monitor;
+    private PendingChangeMonitor? _pendingMonitor;
+
+    // A slow FileSystemWatcher may finish after the tab (and its UI dispatcher) has closed. Its
+    // native handle must be owned before posting a callback, so closing the tab can retire it
+    // without waiting for that callback to run.
+    private sealed class PendingChangeMonitor : IDisposable
+    {
+        private readonly object _gate = new();
+        private ChangeMonitor? _ready;
+        private bool _closed;
+
+        internal void Arrive(ChangeMonitor monitor, Action post)
+        {
+            lock (_gate)
+            {
+                if (_closed) { _ = Task.Run(monitor.Dispose); return; }
+                _ready = monitor;
+            }
+            try { post(); }
+            catch { Dispose(); throw; }
+        }
+
+        internal ChangeMonitor? Take()
+        {
+            lock (_gate)
+            {
+                if (_closed) return null;
+                var monitor = _ready;
+                _ready = null;
+                return monitor;
+            }
+        }
+
+        public void Dispose()
+        {
+            ChangeMonitor? monitor;
+            lock (_gate)
+            {
+                _closed = true;
+                monitor = _ready;
+                _ready = null;
+            }
+            if (monitor is not null) _ = Task.Run(monitor.Dispose); // closing a remote watch may wait for its server
+        }
+    }
 
     /// <summary>How often the shown folder's change notifications overflowed (tests, diagnostics).</summary>
     internal int WatcherOverflows => _monitor?.Overflows ?? 0;
@@ -297,15 +366,21 @@ public sealed partial class TabViewModel : ObservableObject, IDisposable
     private bool _registryDirty;
     /// <summary>The folder changed while it was being read: it is read again once that read completes.</summary>
     private bool _folderDirty;
-    private DateTime _folderStampAtLoad;
+
+    /// <summary>Only the immediate selection of a newly opened tab can use its initial read as-is.</summary>
+    internal bool RefreshOnNextActivation { private get; set; } = true;
 
     partial void OnIsActiveTabChanged(bool value)
     {
         if (value)
         {
+            bool refreshFolder = RefreshOnNextActivation;
+            RefreshOnNextActivation = true;
             Services.Metadata.ExpireRefreshable();
             StartWatching();
-            RefreshIfFolderChanged();
+            // Changes while the tab was unwatched may leave the folder's timestamp unchanged.
+            if (refreshFolder && Location is { IsFileSystem: true } folder) OnFolderChanged(folder);
+            else if (Location is { Scheme: Schemes.Registry } && Listing.State == ListingState.Complete) Listing.Refresh();
             _freeSpaceTimer.Start();
             if (Listing.State == ListingState.Complete && !Listing.IsRefreshing) RequestFreeSpace();
         }
@@ -347,16 +422,20 @@ public sealed partial class TabViewModel : ObservableObject, IDisposable
             Watch(making.GetAwaiter().GetResult(), loc);
             return;
         }
-        _ = making.ContinueWith(t => Services.Ui.Post(() =>
+        var pending = _pendingMonitor = new PendingChangeMonitor();
+        _ = making.ContinueWith(t => pending.Arrive(t.Result, () => Services.Ui.Post(() =>
         {
+            var monitor = pending.Take();
+            if (monitor is null) return;
+            if (ReferenceEquals(_pendingMonitor, pending)) _pendingMonitor = null;
             if (_disposed || watch != _watchGeneration || !IsActiveTab || Location != loc)
             {
-                _ = Task.Run(t.Result.Dispose); // closing it may reach the server too
+                _ = Task.Run(monitor.Dispose); // closing it may reach the server too
                 return;
             }
-            Watch(t.Result, loc);
-            RefreshIfFolderChanged(); // a change between the read and the watcher
-        }), CancellationToken.None, TaskContinuationOptions.OnlyOnRanToCompletion, TaskScheduler.Default);
+            Watch(monitor, loc);
+            OnFolderChanged(loc); // catch up on changes made before the watcher started
+        })), CancellationToken.None, TaskContinuationOptions.OnlyOnRanToCompletion, TaskScheduler.Default);
     }
 
     /// <summary>
@@ -385,19 +464,21 @@ public sealed partial class TabViewModel : ObservableObject, IDisposable
         }), TaskScheduler.Default);
     }
 
-    /// <summary>The folder shown changed (a notification, or its time stamp): it is read again.</summary>
+    /// <summary>Rereads the shown folder after a change notification or a gap in watching.</summary>
     private void OnFolderChanged(Location loc)
     {
-        // The report may arrive after the tab closed or moved on (the post outlives the watcher).
-        if (_disposed || Location != loc) return;
+        // A watcher can still have a report queued when the tab is hidden, moved or closed.
+        if (_disposed || !IsActiveTab || Location != loc) return;
         if (Listing.State == ListingState.Complete && !Listing.IsRefreshing) Listing.Refresh();
         // A read already under way may have passed what changed: another follows it.
-        else _folderDirty = true;
+        else if (Listing.State == ListingState.Loading || Listing.IsRefreshing) _folderDirty = true;
     }
 
     private void StopWatching()
     {
         _watchGeneration++;
+        _pendingMonitor?.Dispose();
+        _pendingMonitor = null;
         _monitor?.Dispose();
         _monitor = null;
         _poller?.Dispose();
@@ -408,30 +489,9 @@ public sealed partial class TabViewModel : ObservableObject, IDisposable
         _folderDirty = false;
     }
 
-    /// <summary>An inactive tab was not watched: a cheap folder timestamp check decides whether to refresh.</summary>
-    private void RefreshIfFolderChanged()
-    {
-        if (Location is { Scheme: Schemes.Registry } && Listing.State == ListingState.Complete)
-        {
-            Listing.Refresh();
-            return;
-        }
-        if (Location is not { IsFileSystem: true } loc || Listing.State != ListingState.Complete) return;
-        var device = Services.Providers.For(loc).GetDeviceKey(loc);
-        var stamp = _folderStampAtLoad;
-        _ = Services.Io.Run(device, Core.Threading.IoPriority.Normal, _ => Directory.GetLastWriteTimeUtc(loc.Path)).ContinueWith(t =>
-        {
-            if (t.IsCompletedSuccessfully && t.Result != stamp)
-                Services.Ui.Post(() =>
-                {
-                    if (Location == loc && !Listing.IsRefreshing) Listing.Refresh();
-                });
-        }, TaskScheduler.Default);
-    }
-
     private void OnLoadCompleted()
     {
-        if (Location is { Scheme: Schemes.AnalysisFolder } analysisFolder && Banner is null)
+        if (Location is { Scheme: Schemes.AnalysisFolder } analysisFolder)
             Banner = LocationBanner(analysisFolder);
         if (_registryDirty && Location?.Scheme == Schemes.Registry)
         {
@@ -441,18 +501,15 @@ public sealed partial class TabViewModel : ObservableObject, IDisposable
         if (_monitor is not null) _monitor.MinInterval = TimeSpan.FromMilliseconds(Math.Clamp(Listing.LastLoadDuration.TotalMilliseconds * 3, 300, 10_000));
         // Read again what changed during the read, through the monitor's throttle: a folder in constant churn is not
         // reread back to back.
-        if (_folderDirty && !Listing.IsRefreshing)
+        if (_folderDirty && !Listing.IsRefreshing && Location is { IsFileSystem: true } folder)
         {
             _folderDirty = false;
             if (_monitor is { } monitor) monitor.Again();
-            // Only the time stamp is read here, and it already told of this change: read the folder again now.
-            else Services.Ui.Post(() => { if (!_disposed && !Listing.IsRefreshing) Listing.Refresh(); });
-        }
-        if (Location is { IsFileSystem: true } loc)
-        {
-            var device = Services.Providers.For(loc).GetDeviceKey(loc);
-            _ = Services.Io.Run(device, Core.Threading.IoPriority.Background, _ => Directory.GetLastWriteTimeUtc(loc.Path))
-                .ContinueWith(t => { if (t.IsCompletedSuccessfully) _folderStampAtLoad = t.Result; }, TaskScheduler.Default);
+            else
+            {
+                long watch = _watchGeneration;
+                Services.Ui.Post(() => { if (watch == _watchGeneration) OnFolderChanged(folder); });
+            }
         }
     }
 
@@ -481,6 +538,22 @@ public sealed partial class TabViewModel : ObservableObject, IDisposable
             string name = Path.GetFileName(Path.TrimEndingDirectorySeparator(gone.Path));
             Navigate(Location.FileSystem(LocalFileSystemProvider.NormalizeUserPath(parent)));
             Banner = $"“{name}” is no longer there: another program deleted or moved it. This is the nearest folder that still exists.";
+        }), TaskScheduler.Default);
+    }
+
+    private void LeaveVanishedArchiveFolder(Location gone)
+    {
+        if (_leaving || Services.Providers.For(gone) is not IArchiveFolderRecovery recovery) return;
+        _leaving = true;
+        long intent = NavigationGeneration;
+        _ = Services.Io.Run(Services.Providers.For(gone).GetDeviceKey(gone), Core.Threading.IoPriority.Background,
+            ct => recovery.TryNearestExistingFolder(gone, ct)).ContinueWith(t => Services.Ui.Post(() =>
+        {
+            _leaving = false;
+            if (!OwnsNavigation(intent) || Location != gone || !t.IsCompletedSuccessfully || t.Result is not { } parent) return;
+            string name = gone.Path[(gone.Path.LastIndexOf('/') + 1)..];
+            Navigate(parent);
+            Banner = $"“{name}” is no longer in this archive. This is the nearest folder that still exists.";
         }), TaskScheduler.Default);
     }
 
@@ -850,12 +923,24 @@ public sealed partial class TabViewModel : ObservableObject, IDisposable
         _ = provider;
     }
 
+    internal void CancelListingRead()
+    {
+        _folderDirty = false;
+        Listing.CancelLoading();
+    }
+
     public void Refresh()
     {
         if (_disposed) return;
         if (Location is { Scheme: Schemes.Archive } archive && Services.Archives.HasPasswordPreparation(archive))
         {
             Navigate(archive, record: false, refresh: true);
+            return;
+        }
+        // A ZIP lists its names without a password; Reread on one with protected members asks for it.
+        if (Location is { Scheme: Schemes.Zip } zip && Services.Zip.NeedsPassword(zip))
+        {
+            using (Services.Zip.RequestUnlock(zip)) Navigate(zip, record: false, refresh: true);
             return;
         }
         ComparisonLabel = null;
@@ -874,8 +959,8 @@ public sealed partial class TabViewModel : ObservableObject, IDisposable
     private Timer? _slowRefreshCheck;
 
     /// <summary>
-    /// Whether the tab shows it is busy: while it loads, or rereads because the user asked (Refresh); a reread the
-    /// folder's own changes started (a watcher's notice, a newer time stamp) only after <see cref="QuietRefreshGrace"/>.
+    /// Whether the tab shows it is busy: immediately for navigation and manual refresh, or after
+    /// <see cref="QuietRefreshGrace"/> for an automatic reread from a watcher notice or tab switch.
     /// The old rows stay meanwhile, so a folder that keeps changing (C:\Windows) no longer flashes the tab's ⟳ and
     /// "refreshing…" every second; a slow reread (a network share) still says so.
     /// </summary>
@@ -1013,7 +1098,22 @@ public sealed partial class TabViewModel : ObservableObject, IDisposable
                 key.Path.Split('\\')[0] is "HKCU" or "HKLM" or "HKU" or "HKCC" &&
                 (Listing.LoadError ?? Listing.LastRefreshError) is { } registryError &&
                 MainViewModel.AdministratorAccessDenied(registryError);
-            if (Listing.Issues.Count > 0) Banner = Listing.Issues[^1];
+            if (Listing.Issues.Count > 0)
+            {
+                _listingNoteBanner = null;
+                Banner = Listing.Issues[^1];
+            }
+            else if (Listing.Notes.Count > 0)
+            {
+                // The full text (plan §5.2.4), each note escaped like a name as the status line does.
+                _listingNoteBanner = string.Join(" ", Listing.Notes.Select(Formatters.SafeName));
+                Banner = _listingNoteBanner;
+            }
+            else if (_listingNoteBanner is { } previousNote)
+            {
+                _listingNoteBanner = null;
+                if (Banner == previousNote) Banner = null;
+            }
             if (Listing.State == ListingState.Complete)
             {
                 bool forceCapacity = _forceFreeSpaceOnListingComplete;
@@ -1021,7 +1121,11 @@ public sealed partial class TabViewModel : ObservableObject, IDisposable
                 RequestFreeSpace(forceCapacity);
                 OnLoadCompleted();
                 NoteSidecars();
-                if (Listing.LastRefreshError is DirectoryNotFoundException && Location is { IsFileSystem: true } gone) LeaveVanishedFolder(gone);
+                if (Listing.LastRefreshError is DirectoryNotFoundException && Location is { } gone)
+                {
+                    if (gone.IsFileSystem) LeaveVanishedFolder(gone);
+                    else if (gone.Scheme is Schemes.Archive or Schemes.Zip) LeaveVanishedArchiveFolder(gone);
+                }
             }
             else if (Listing.State == ListingState.Failed && Listing.LoadError is LinkListingRefusedException refused)
             {
@@ -1265,6 +1369,7 @@ public sealed partial class TabViewModel : ObservableObject, IDisposable
             Location = Location is { Scheme: Schemes.AnalysisFolder } ||
                        Location is { Scheme: Schemes.ResultSet } && !Core.Search.ResultSetProvider.IsPersistent(Location) ||
                        Location is { Scheme: Schemes.Recovery } && FileCat.Recovery.RecoveryProvider.IsDevice(Location) ? null : Location,
+            CustomName = CustomName,
             Locked = IsLocked,
             ReturnToRoot = ReturnToRoot,
             LockedRoot = LockedRoot is { Scheme: Schemes.AnalysisFolder } ? null : LockedRoot,
@@ -1282,6 +1387,7 @@ public sealed partial class TabViewModel : ObservableObject, IDisposable
 
     public void ApplyState(TabState s)
     {
+        CustomName = s.CustomName;
         IsLocked = s.Locked;
         ReturnToRoot = s.ReturnToRoot;
         LockedRoot = s.LockedRoot;

@@ -11,8 +11,13 @@ public sealed partial class DiskSpaceViewModel
     private bool _changingComparisonMetric;
     public AnalysisComparisonResult? Comparison { get; private set; }
     public bool CanCompare => !_disposed && Comparison is null && HasPrivateStorage && Tree is not null && _lease is not null;
+    /// <summary>M-16: why this tab cannot start a comparison, or null when it can.</summary>
+    internal string? CompareRefusal => Comparison is not null ? "This tab already shows a comparison." : PrivateStorageRefusal ??
+        (Tree is null || _lease is null ? "Wait until the first results are shown." : null);
     public SessionIdentity? ComparisonPreviousIdentity => _comparisonPrevious?.Snapshot.Identity;
     public SessionIdentity? ComparisonCurrentIdentity => _comparisonCurrent?.Snapshot.Identity;
+    /// <summary>The current side's captured locations, which name a comparison's tab (L-04).</summary>
+    internal System.Collections.Immutable.ImmutableArray<RootBinding> ComparisonCurrentRoots => _comparisonCurrent?.Snapshot.Roots ?? [];
     public string? ComparisonPreviousName { get; private set; }
     internal bool ComparisonIsStructural => _comparisonRootMapping is not null;
 
@@ -80,9 +85,25 @@ public sealed partial class DiskSpaceViewModel
         }
         finally { result?.Dispose(); rows?.Dispose(); }
     }
-    internal ImmutableArray<string> ComparisonBases(bool previous, AnalysisComparisonEntity? entity)
+    internal ImmutableArray<string> ComparisonBases(bool previous, AnalysisComparisonEntity? entity) =>
+        ComparisonBases(previous ? _comparisonPrevious?.Snapshot : _comparisonCurrent?.Snapshot, entity);
+
+    /// <summary>
+    /// L-21: both sides' measurement bases for the comparison inspector, read off the UI thread: each scans its whole
+    /// snapshot's nodes and facts, which a large analysis makes slow. The two snapshots are held while they are read.
+    /// </summary>
+    internal async Task<(ImmutableArray<string> Previous, ImmutableArray<string> Current)> ComparisonBasesAsync(
+        AnalysisComparisonEntity? previous, AnalysisComparisonEntity? current, CancellationToken cancellation = default)
     {
-        var snapshot = previous ? _comparisonPrevious?.Snapshot : _comparisonCurrent?.Snapshot;
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        using var actualWork = _actualWork.Enter();
+        using var before = _comparisonPrevious?.Retain(); using var now = _comparisonCurrent?.Retain();
+        var beforeSnapshot = before?.Snapshot; var nowSnapshot = now?.Snapshot;
+        return await Task.Run(() => (ComparisonBases(beforeSnapshot, previous), ComparisonBases(nowSnapshot, current)), cancellation);
+    }
+
+    private static ImmutableArray<string> ComparisonBases(AnalysisSnapshot? snapshot, AnalysisComparisonEntity? entity)
+    {
         if (snapshot is null || entity is null) return [];
         var nodes = entity.NodeIds.ToHashSet();
         var objects = snapshot.Nodes.Where(n => nodes.Contains(n.Id) && n.ObjectId is not null).Select(n => n.ObjectId!).ToHashSet(StringComparer.Ordinal);

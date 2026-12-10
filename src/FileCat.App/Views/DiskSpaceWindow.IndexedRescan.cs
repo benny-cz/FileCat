@@ -22,7 +22,7 @@ public sealed partial class DiskSpaceWindow
 
         private void AddRuntimeRescanControls(WrapPanel bar)
         {
-            _runtimeRescanHelp.Child = _runtimeRescan; bar.Children.Add(_runtimeRescanHelp); bar.Children.Add(_runtimePause); bar.Children.Add(_runtimeStop);
+            _runtimeRescanHelp.Child = _runtimeRescan; FocusFrameWhileOff(_runtimeRescanHelp, _runtimeRescan); bar.Children.Add(_runtimeRescanHelp); bar.Children.Add(_runtimePause); bar.Children.Add(_runtimeStop);
             AddBranchRefreshControls(bar);
             AutomationProperties.SetName(_runtimeRescanHelp, "Rescan captured locations");
             _runtimeRescan.Click += async (_, _) => await RescanRuntimeAsync();
@@ -54,7 +54,7 @@ public sealed partial class DiskSpaceWindow
                 !_runtimeAcquisition.HasRuntimeRescanContext ? "Wait for actual source closure. Unconfirmed source cleanup prevents another scan." :
                 !_window._admissionPool.HasCapacity ? _window._admissionPool.Refusal :
                 _actualWork.HasUnconfirmedClose ? "An owner could not close. Preserve this result and restart FileCat." : null;
-            _runtimeRescan.IsEnabled = refusal is null;
+            Offer(_runtimeRescan, refusal, "Scan the same captured locations and component policy again. Keep this result, marks and review basket; open refreshed observations in another tab.");
             string detail = refusal ?? "Scan the same captured locations and component policy again. Keep this result, marks and review basket; open refreshed observations in another tab.";
             AutomationProperties.SetHelpText(_runtimeRescanHelp, detail);
             ToolTip.SetTip(_runtimeRescanHelp, new RichTip("Rescan captured locations", detail: detail));
@@ -96,7 +96,7 @@ public sealed partial class DiskSpaceWindow
                 if (_disposed || !ReferenceEquals(_runtimeRescanCancel, cancel) || update.SessionId != _source.Descriptor.Identity.SessionId ||
                     update.Epoch != _source.Descriptor.Identity.Epoch + 1) return;
                 _runtimePhase = update.Phase;
-                _status.Text = $"Rescan: {update.Phase} · {update.ObservedPaths:N0} observed paths · {update.Issues:N0} issues. Previous observations remain displayed.";
+                _status.Text = $"Rescan: {FileCat.App.ViewModels.DiskSpaceViewModel.PhaseLabel(update.Phase)} · {update.ObservedPaths:N0} observed paths · {update.Issues:N0} issues. Previous observations remain displayed.";
                 RefreshRuntimeRescanControls();
             }));
             RefreshRuntimeRescanControls();
@@ -114,7 +114,7 @@ public sealed partial class DiskSpaceWindow
                         ? await AnalysisRefreshNavigation.MapAsync(_source, current, scope, token) : null;
                     restored = focus == 0 || captured.Grouping != AnalysisGroupingDimension.FolderHierarchy ? null : await AnalysisRefreshNavigation.MapAsync(_source, current, focus, token);
                     return captured with { Scope = mappedScope is > 0 ? AnalysisTree.Key(mappedScope.Value) : AnalysisTree.RootKey };
-                }, () => restored);
+                }, () => restored, tabRole: "rescan");
                 if (!_disposed) _status.Text = "Refreshed observations opened in another tab. This result, marks and review basket were kept.";
             }
             catch (Exception error) when (Expected(error))

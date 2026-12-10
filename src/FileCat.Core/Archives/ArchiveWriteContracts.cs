@@ -1,9 +1,10 @@
 using System.Text;
+using System.Text.Json.Serialization;
 
 namespace FileCat.Core.Archives;
 
 // Wire values are explicit: journals and edit sessions must not depend on enum declaration order.
-public enum ArchiveWriteFormat { Zip = 0, Tar = 1, TarGzip = 2, TarBzip2 = 3, TarZstd = 4, SevenZip = 5, Gzip = 6, Bzip2 = 7, Zstd = 8, Rar5 = 9 }
+public enum ArchiveWriteFormat { Zip = 0, Tar = 1, TarGzip = 2, TarBzip2 = 3, TarZstd = 4, SevenZip = 5, Gzip = 6, Bzip2 = 7, Zstd = 8, Rar5 = 9, Cab = 10 }
 public enum ArchiveAdmissionState { Unknown, Assessing, Writable, ReadOnly, Unavailable }
 public enum ArchiveMemberType { File = 0, Directory = 1 }
 public enum ArchiveWriteReason
@@ -42,10 +43,12 @@ public sealed record ArchiveWriteProfile
     public ArchiveSevenZipOptions? SevenZip { get; }
     public ArchiveRar5Options? Rar5 { get; }
     public ArchiveEncryptionOptions Encryption { get; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ArchiveCabOptions? Cab { get; }
 
     public ArchiveWriteProfile(ArchiveWriteFormat format, int version = 1, int compressionLevel = 0,
         int dictionaryBytes = 8 * 1024 * 1024, ArchiveSevenZipOptions? sevenZip = null,
-        ArchiveRar5Options? rar5 = null, ArchiveEncryptionOptions? encryption = null)
+        ArchiveRar5Options? rar5 = null, ArchiveEncryptionOptions? encryption = null, ArchiveCabOptions? cab = null)
     {
         encryption ??= ArchiveEncryptionOptions.None;
         if (!Enum.IsDefined(format) || version is not (1 or 2))
@@ -54,18 +57,28 @@ public sealed record ArchiveWriteProfile
         {
             bool valid = format switch
             {
-                ArchiveWriteFormat.SevenZip => sevenZip is not null && rar5 is null && compressionLevel is >= 0 and <= 3 &&
+                ArchiveWriteFormat.SevenZip => cab is null && sevenZip is not null && rar5 is null && compressionLevel is >= 0 and <= 3 &&
                     (sevenZip.Codec != ArchiveSevenZipCodec.Copy || compressionLevel == 0) &&
                     dictionaryBytes >= 1 << 20 && dictionaryBytes <= 16 << 20 && System.Numerics.BitOperations.IsPow2((uint)dictionaryBytes) &&
                     (sevenZip.Codec is ArchiveSevenZipCodec.Lzma or ArchiveSevenZipCodec.Lzma2 || dictionaryBytes == 8 << 20),
-                ArchiveWriteFormat.Rar5 => rar5 is not null && sevenZip is null && compressionLevel is >= 0 and <= 5 && dictionaryBytes == 128 << 10,
+                ArchiveWriteFormat.Rar5 => cab is null && rar5 is not null && sevenZip is null && compressionLevel is >= 0 and <= 5 && dictionaryBytes == 128 << 10,
+                ArchiveWriteFormat.Cab => cab is not null && sevenZip is null && rar5 is null && encryption == ArchiveEncryptionOptions.None &&
+                    cab.Method switch
+                    {
+                        ArchiveCabMethod.Stored => compressionLevel == 0 && dictionaryBytes == 0,
+                        ArchiveCabMethod.Mszip => compressionLevel is >= 1 and <= 3 && dictionaryBytes == 0,
+                        ArchiveCabMethod.Lzx => compressionLevel is 2 or 3 && dictionaryBytes is >= 1 << 15 and <= 1 << 21 &&
+                            System.Numerics.BitOperations.IsPow2((uint)dictionaryBytes),
+                        ArchiveCabMethod.Preserve => compressionLevel == 3 && dictionaryBytes == 0,
+                        _ => false,
+                    },
                 _ => false,
             };
             if (!valid) throw ArchiveEncryptionOptions.Invalid();
             Format = format; Version = version; CompressionLevel = compressionLevel; DictionaryBytes = dictionaryBytes;
-            SevenZip = sevenZip; Rar5 = rar5; Encryption = encryption; return;
+            SevenZip = sevenZip; Rar5 = rar5; Encryption = encryption; Cab = cab; return;
         }
-        if (format == ArchiveWriteFormat.Rar5 || sevenZip is not null || rar5 is not null || encryption != ArchiveEncryptionOptions.None)
+        if (format is ArchiveWriteFormat.Rar5 or ArchiveWriteFormat.Cab || sevenZip is not null || rar5 is not null || cab is not null || encryption != ArchiveEncryptionOptions.None)
             throw ArchiveEncryptionOptions.Invalid();
         // Version 1 stays byte-for-byte compatible. Zero is its format-specific default, not a generic slider.
         bool levelValid = format switch
@@ -92,6 +105,14 @@ public sealed record ArchiveWriteProfile
     public static ArchiveWriteProfile ForRar5(ArchiveRar5Compression compression = ArchiveRar5Compression.Normal,
         ArchiveEncryptionOptions? encryption = null) => new(ArchiveWriteFormat.Rar5, 2, (int)compression, 128 << 10,
             rar5: new(), encryption: encryption);
+
+    public static ArchiveWriteProfile ForCab(ArchiveCabMethod method, int windowExponent = 0, int level = 0)
+    {
+        if (method == ArchiveCabMethod.Lzx ? windowExponent is < 15 or > 21 : windowExponent != 0)
+            throw ArchiveEncryptionOptions.Invalid();
+        return new(ArchiveWriteFormat.Cab, 2, level, method == ArchiveCabMethod.Lzx ? 1 << windowExponent : 0,
+            cab: new(method));
+    }
 }
 
 /// <summary>One physical occurrence in one complete catalog. No case folding or path normalization is permitted.</summary>
@@ -182,6 +203,15 @@ public static class ArchiveWritePolicy
 /// <summary>Per-pass counters. Reserve before allocating or consuming bytes; a refusal cannot reset a counter.</summary>
 public sealed class ArchiveWriteBudget
 {
+    private readonly long maxRetainedHeapBytes;
+    public ArchiveWriteBudget() : this(ArchiveWritePolicy.MaxRetainedHeapBytes) { }
+    internal ArchiveWriteBudget(long maxRetainedHeapBytes)
+    {
+        if (maxRetainedHeapBytes is < 0 or > ArchiveWritePolicy.MaxRetainedHeapBytes)
+            throw new ArgumentOutOfRangeException(nameof(maxRetainedHeapBytes));
+        this.maxRetainedHeapBytes = maxRetainedHeapBytes;
+    }
+
     public long LogicalBytes { get; private set; }
     public long MetadataBytes { get; private set; }
     public long RetainedHeapBytes { get; private set; }
@@ -212,7 +242,7 @@ public sealed class ArchiveWriteBudget
         if (encodedBytes > ArchiveWritePolicy.MaxEntryMetadataBytes || pairs > ArchiveWritePolicy.MaxPaxPairsPerEntry)
             throw Limit();
         Reserve(MetadataBytes, encodedBytes, ArchiveWritePolicy.MaxMetadataBytes);
-        Reserve(RetainedHeapBytes, retainedHeapBytes, ArchiveWritePolicy.MaxRetainedHeapBytes);
+        Reserve(RetainedHeapBytes, retainedHeapBytes, maxRetainedHeapBytes);
         Reserve(PaxPairs, pairs, ArchiveWritePolicy.MaxPaxPairs);
         MetadataBytes += encodedBytes;
         RetainedHeapBytes += retainedHeapBytes;
@@ -226,7 +256,7 @@ public sealed class ArchiveWriteBudget
     internal void AddAggregateMetadata(long encodedBytes, long retainedHeapBytes)
     {
         Reserve(MetadataBytes, encodedBytes, ArchiveWritePolicy.MaxMetadataBytes);
-        Reserve(RetainedHeapBytes, retainedHeapBytes, ArchiveWritePolicy.MaxRetainedHeapBytes);
+        Reserve(RetainedHeapBytes, retainedHeapBytes, maxRetainedHeapBytes);
         MetadataBytes += encodedBytes; RetainedHeapBytes += retainedHeapBytes;
     }
 
@@ -235,7 +265,7 @@ public sealed class ArchiveWriteBudget
         // Per-entry limits were checked during capture. Transfer aggregate retained costs before allocating
         // the plan's own maps/manifests; source logical bytes/member counts are checked by plan admission itself.
         Reserve(MetadataBytes, cost.MetadataBytes, ArchiveWritePolicy.MaxMetadataBytes);
-        Reserve(RetainedHeapBytes, cost.HeapBytes, ArchiveWritePolicy.MaxRetainedHeapBytes);
+        Reserve(RetainedHeapBytes, cost.HeapBytes, maxRetainedHeapBytes);
         Reserve(NameChars, cost.NameChars, ArchiveWritePolicy.MaxRetainedNameChars);
         MetadataBytes += cost.MetadataBytes; RetainedHeapBytes += cost.HeapBytes; NameChars += cost.NameChars;
     }

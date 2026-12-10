@@ -17,7 +17,7 @@
 # PowerShell 7 (pwsh): Windows PowerShell 5.1's .NET Framework lacks Path.GetRelativePath, which the notice checks use.
 #Requires -Version 7
 param(
-    [string]$Version = "1.0.0-dev",
+    [string]$Version = "1.1.0-dev",
     [string]$ProductVersion,
     [string]$CandidateRef,
     [string]$Runtime = "win-x64",
@@ -46,14 +46,16 @@ if ($LASTEXITCODE -ne 0 -or $sourceCommit -cnotmatch '^[0-9a-f]{40}$' -or [strin
     throw 'Cannot establish the exact source identity for artifact SBOMs.'
 }
 $product = if ([string]::IsNullOrWhiteSpace($ProductVersion)) { $Version } else { $ProductVersion }
+# A release candidate X.Y.Z-rc.N is built as product version X.Y.Z, the numeric part of its own version (I634).
+$candidatePattern = '^(?<release>(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*))-rc\.[1-9][0-9]*$'
 if (-not [string]::IsNullOrWhiteSpace($CandidateRef)) {
-    if ($Version -cnotmatch '^1\.0\.0-rc\.[1-9][0-9]*$' -or $CandidateRef -cne "refs/tags/v$Version" -or $product -cne '1.0.0') {
-        throw 'An RC package requires its exact candidate ref and explicit product version 1.0.0.'
+    if ($Version -cnotmatch $candidatePattern -or $CandidateRef -cne "refs/tags/v$Version" -or $product -cne $Matches.release) {
+        throw 'An RC package requires its exact candidate ref and explicit product version (the numeric part of the RC version).'
     }
     if ($env:GITHUB_ACTIONS -eq 'true' -and ($env:GITHUB_REF -cne $CandidateRef -or $env:GITHUB_SHA -cne $sourceCommit)) {
         throw 'The RC ref and source must match the checked-out GitHub event.'
     }
-} elseif ($Version -cmatch '^1\.0\.0-rc\.' -or $product -cne $Version) {
+} elseif ($Version -cmatch '^[0-9]+\.[0-9]+\.[0-9]+-rc\.' -or $product -cne $Version) {
     throw 'An RC package requires an explicit candidate ref and product version; other packages cannot override their version.'
 }
 $versionPrefix = ($product -split '-')[0]
@@ -62,9 +64,9 @@ if (-not [string]::IsNullOrWhiteSpace($CandidateRef)) {
     $versionArgs += "-p:InformationalVersion=$product+$sourceCommit"
     $versionArgs += '-p:IncludeSourceRevisionInInformationalVersion=false'
 }
-# A candidate is FileCat 1.0.0 built from its RC reference, and its bytes say so throughout (I634): the informational
-# version (About, --version, the update check) and every file name carry 1.0.0, so the qualified files can be published
-# as 1.0.0 unchanged. The reference stays in the producer manifests and the candidate's draft; the commit is in the
+# A candidate is its release version (for example FileCat 1.1.0) built from its RC reference, and its bytes say so
+# throughout (I634): the informational version (About, --version, the update check) and every file name carry the
+# release version, so the qualified files can be published unchanged. The reference stays in the producer manifests and the candidate's draft; the commit is in the
 # informational version.
 $packageVersion = if ([string]::IsNullOrWhiteSpace($CandidateRef)) { $Version } else { $product }
 # The SBOMs name their source. Uncommitted build inputs are refused in CI and named by a state hash elsewhere,

@@ -17,66 +17,10 @@ internal static class ArchiveWorker
     /// policy, then executes this binary again in worker mode, which installs seccomp and Landlock before the fixed role reads
     /// one byte of archive input. Only the six fixed roles with this task's nonce are accepted.
     /// </summary>
-    public static bool IsLinuxArgument(string argument) => OperatingSystem.IsLinux() &&
-        argument is FileCat.Core.Archives.Linux.LinuxArchiveIsolation.LauncherArgument or FileCat.Core.Archives.Linux.LinuxArchiveIsolation.WorkerArgument;
-
-    public static int RunLinux(string[] args)
-    {
-        if (!OperatingSystem.IsLinux()) return 64;
-        if (args[0] == FileCat.Core.Archives.Linux.LinuxArchiveIsolation.LauncherArgument)
-            return FileCat.Core.Archives.Linux.LinuxArchiveIsolation.RunLauncher(args);
-        try
-        {
-            return FileCat.Core.Archives.Linux.LinuxArchiveIsolation.RunWorker(args, startup =>
-            {
-                string[] request = args[4..^2];
-                if (request.Length != 2 || request[1] != startup.Nonce.ToString("D")) return 64;
-                Func<Stream, Stream, CancellationToken, int>? role = request[0] switch
-                {
-                    "archive-assess" => (input, output, ct) => FileCat.Archives.Writing.ArchiveAssessmentWorker.RunAfterIsolation(input, output, startup.Nonce, ct),
-                    "archive-assess-v2" => (input, output, ct) => FileCat.Archives.Writing.ArchiveAssessmentWorker.RunAfterIsolation(input, output, startup.Nonce, ct, 2),
-                    "archive-transform" => (input, output, ct) => FileCat.Archives.Writing.ArchiveTransformWorker.RunAfterIsolation(input, output, startup.Nonce, ct),
-                    "archive-transform-v2" => (input, output, ct) => FileCat.Archives.Writing.ArchiveTransformWorker.RunAfterIsolation(input, output, startup.Nonce, ct, 2),
-                    "archive-verify" => (input, output, ct) => FileCat.Archives.Writing.ArchiveAssessmentWorker.RunVerificationAfterIsolation(input, output, startup.Nonce, ct),
-                    "archive-verify-v2" => (input, output, ct) => FileCat.Archives.Writing.ArchiveAssessmentWorker.RunVerificationAfterIsolation(input, output, startup.Nonce, ct, 2),
-                    _ => null,
-                };
-                return role is null ? 64 : FileCat.Core.Archives.ArchiveWorkerCancellation.Run(startup.CancellationDescriptor, role);
-            });
-        }
-        catch (Exception ex) when (ex is IOException or ArgumentException or PlatformNotSupportedException or UnauthorizedAccessException)
-        { Console.Error.WriteLine("The confined Linux archive worker could not start."); return 65; }
-    }
-
-    /// <summary>
-    /// macOS sandboxed lane: the parent starts the App Sandbox launcher beside this executable, which applies the limits the
-    /// sandbox leaves open, gives up its bootstrap port and executes this binary in worker mode. The worker checks every one
-    /// of those facts and the sandbox's denials before the fixed role reads one byte of archive input (MacArchiveIsolation).
-    /// </summary>
-    public static bool IsMacArgument(string argument) => OperatingSystem.IsMacOS() &&
-        argument == FileCat.Core.Archives.MacOS.MacArchiveIsolation.WorkerArgument;
-
-    public static int RunMac(string[] args)
-    {
-        if (!OperatingSystem.IsMacOS()) return 64;
-        try
-        {
-            return FileCat.Core.Archives.MacOS.MacArchiveIsolation.RunWorker(args, startup =>
-            {
-                if (startup.Request.Length != 2 || startup.Request[1] != startup.Nonce.ToString("D")) return 64;
-                Func<Stream, Stream, CancellationToken, int>? role = startup.Request[0] switch
-                {
-                    "archive-assess-v2" => (input, output, ct) => FileCat.Archives.Writing.ArchiveAssessmentWorker.RunAfterIsolation(input, output, startup.Nonce, ct, 2),
-                    "archive-transform-v2" => (input, output, ct) => FileCat.Archives.Writing.ArchiveTransformWorker.RunAfterIsolation(input, output, startup.Nonce, ct, 2),
-                    "archive-verify-v2" => (input, output, ct) => FileCat.Archives.Writing.ArchiveAssessmentWorker.RunVerificationAfterIsolation(input, output, startup.Nonce, ct, 2),
-                    _ => null,
-                };
-                return role is null ? 64 : FileCat.Core.Archives.ArchiveWorkerCancellation.Run(startup.CancellationDescriptor, role);
-            });
-        }
-        catch (Exception ex) when (ex is IOException or ArgumentException or PlatformNotSupportedException or UnauthorizedAccessException)
-        { Console.Error.WriteLine("The sandboxed macOS archive worker could not start: " + ex.Message); return 65; }
-    }
+    public static bool IsLinuxArgument(string argument) => FileCat.Archives.Writing.ArchiveWorkerEntry.IsLinuxArgument(argument);
+    public static int RunLinux(string[] args) => FileCat.Archives.Writing.ArchiveWorkerEntry.RunLinux(args);
+    public static bool IsMacArgument(string argument) => FileCat.Archives.Writing.ArchiveWorkerEntry.IsMacArgument(argument);
+    public static int RunMac(string[] args) => FileCat.Archives.Writing.ArchiveWorkerEntry.RunMac(args);
 
     public static int Run(string[] args)
     {

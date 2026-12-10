@@ -44,11 +44,16 @@ public sealed partial class MainViewModel
         if (context is CommandContext.Find or CommandContext.FindCriteria or CommandContext.FindResults)
             return CommandAvailability.No("Open Find to use this action; its shortcut can be changed in the keyboard reference.");
         if (context is CommandContext.DiskSpace or CommandContext.DiskSpaceReview)
-            return CommandAvailability.No("Open Disk space to use this action. Its shortcut can be changed in the keyboard reference.");
+            return CommandAvailability.No("Open Disk usage to use this action. Its shortcut can be changed in the keyboard reference.");
         var tab = ActiveTab;
         var loc = tab?.Location;
-        if (loc?.Scheme == Schemes.AnalysisFolder && id.StartsWith(CommandIds.BookmarkSetPrefix, StringComparison.Ordinal))
-            return CommandAvailability.No(AnalysisPanelFolderProvider.BookmarkRefusal);
+        if (tab is { Location.Scheme: Schemes.AnalysisFolder })
+        {
+            if (id.StartsWith(CommandIds.BookmarkSetPrefix, StringComparison.Ordinal))
+                return CommandAvailability.No(AnalysisPanelFolderProvider.BookmarkRefusal);
+            if (AnalysisResultsAvailability(id, tab.Listing) is { } analysisAvailability)
+                return analysisAvailability;
+        }
         var caps = loc is null ? LocationCapabilities.None : Services.Providers.For(loc).GetCapabilities(loc);
         bool hasItem = tab is not null && tab.Listing.TryGetFocused(out var f) && f.Kind != EntryKind.Parent || tab?.Listing.HasMarks == true;
         bool registryItem = TryGetFocusedRegistryItem(out var focusedRegistry);
@@ -66,6 +71,18 @@ public sealed partial class MainViewModel
         }
         switch (id)
         {
+            case CommandIds.Unpack:
+            {
+                var selection = tab?.Listing.GetSelection();
+                try
+                {
+                    return selection?.Any(IsUnpackArchive) == true
+                        ? CommandAvailability.Yes : CommandAvailability.No("Focus or mark archives to unpack.");
+                }
+                finally { (selection as SelectionSnapshot)?.Release(); }
+            }
+            case CommandIds.OpenWith:
+                return OpenWithAvailability(OpenWithTarget(tab));
             case CommandIds.PermissionsOwnership:
                 if (Scope?.StorageAvailability?.Invoke() is { Enabled: false })
                     return CommandAvailability.No("Wait for the results to finish before inspecting permissions.");
@@ -235,6 +252,8 @@ public sealed partial class MainViewModel
         var tab = ActiveTab;
         var panel = Workspace.ActivePanel;
         var listing = tab?.Listing;
+        if (tab is { Location.Scheme: Schemes.AnalysisFolder } &&
+            (!await VerifyAnalysisPanelCommandAsync(tab, id) || Scope is null && _dialogs is { IsOpen: true })) return;
 
         if (id.StartsWith(CommandIds.BookmarkGoPrefix, StringComparison.Ordinal))
         {
@@ -276,6 +295,9 @@ public sealed partial class MainViewModel
             case CommandIds.OpenWithSystem:
                 OpenFocused(withSystem: true);
                 break;
+            case CommandIds.OpenWith:
+                await OpenWithAsync(OpenWithTarget(tab));
+                break;
             case CommandIds.Parent:
                 tab?.GoUp();
                 break;
@@ -294,7 +316,8 @@ public sealed partial class MainViewModel
             case CommandIds.Refresh:
                 Services.PrincipalNames.Invalidate();
                 Services.Metadata.Invalidate(); // Reread means every column, permissions and versions too
-                if (tab?.Location is { Scheme: Schemes.Recovery } scanned) Services.Recovery.Forget(scanned); // and a fresh scan
+                // And a fresh scan. Off the UI thread: the provider's lock waits while a scan in another tab runs.
+                if (tab?.Location is { Scheme: Schemes.Recovery } scanned) await Task.Run(() => Services.Recovery.Forget(scanned));
                 tab?.Refresh();
                 break;
             case CommandIds.GoTo:
@@ -358,6 +381,9 @@ public sealed partial class MainViewModel
             case CommandIds.NewTab:
                 if (panel is not null && tab?.Location is { } l) panel.OpenTab(l);
                 break;
+            case CommandIds.RenameTab:
+                if (tab is not null) await RenameTabAsync(tab);
+                break;
             case CommandIds.DuplicateTab:
                 if (panel is not null && tab?.Location is { } dl)
                 {
@@ -368,7 +394,7 @@ public sealed partial class MainViewModel
                 }
                 break;
             case CommandIds.CopyTabToTarget:
-                if (RequireTarget() is { } tp && tab?.Location is { } cl) tp.OpenTab(cl);
+                if (RequireTarget() is { } tp && tab?.Location is { } cl) tp.OpenTab(cl).CustomName = tab.CustomName;
                 break;
             case CommandIds.CloseTab:
                 if (tab is not null) panel?.CloseTab(tab);
@@ -718,7 +744,8 @@ public sealed partial class MainViewModel
     }
 
     private string DisplayPathOf(ItemRef item) =>
-        item.FileSystemPath ?? Services.Providers.Display(item.Parent).TrimEnd('\\', '/') + "\\" + item.Name;
+        item.FileSystemPath ?? (item.Parent.Scheme == Schemes.AnalysisFolder ? item.Name :
+            Services.Providers.Display(item.Parent).TrimEnd('\\', '/') + "\\" + item.Name);
 
 
     /// <summary>Help → Check for updates: an explicit request, so it runs even with the automatic check off.</summary>
@@ -901,12 +928,13 @@ public sealed partial class MainViewModel
         var tab = ActiveTab;
         var target = RequireTarget();
         if (tab?.Location is null || target is null || !tab.Listing.TryGetFocused(out var f)) return;
+        var original = tab.Location.Scheme == Schemes.AnalysisFolder && f.Tag is ItemRef { Kind: EntryKind.File } file ? file : null;
         var loc = f.Kind == EntryKind.Parent
             ? Services.Providers.For(tab.Location).GetParent(tab.Location)
-            : Services.Providers.For(tab.Location).GetChildLocation(tab.Location, f) ?? tab.Location;
+            : Services.Providers.For(tab.Location).GetChildLocation(tab.Location, f) ?? original?.Parent ?? tab.Location;
         if (loc is null) return;
-        if (newTab) target.OpenTab(loc);
-        else target.ActiveTab?.Navigate(loc);
+        if (newTab) target.OpenTab(loc, original?.Name);
+        else target.ActiveTab?.Navigate(loc, original?.Name);
     }
 
     private void ToggleMarkAndSize()
@@ -1185,9 +1213,13 @@ public sealed partial class MainViewModel
     private async Task CopyTextAsync(Func<IReadOnlyList<ItemRef>, string> format)
     {
         var sel = ActiveTab?.Listing.GetSelection();
-        if (sel is null || sel.Count == 0 || View.Clipboard is not { } cb) return;
-        await Avalonia.Input.Platform.ClipboardExtensions.SetTextAsync(cb, format(sel));
-        Notify($"Copied {Formatters.Plural(sel.Count, "entry", "entries")} to the clipboard.");
+        try
+        {
+            if (sel is null || sel.Count == 0 || View.Clipboard is not { } cb) return;
+            await Avalonia.Input.Platform.ClipboardExtensions.SetTextAsync(cb, format(sel));
+            Notify($"Copied {Formatters.Plural(sel.Count, "entry", "entries")} to the clipboard.");
+        }
+        finally { ItemSources.Release(sel); }
     }
 
     /// <summary>Insert at the command-line selection when its editor owns the keyboard.</summary>
@@ -1201,7 +1233,8 @@ public sealed partial class MainViewModel
             return Math.Clamp(selectionStart ?? CommandLineText.Length, 0, CommandLineText.Length);
         var item = tab.Listing.GetItemRef(tab.Listing.FocusedStoreIndex);
         var text = full ? DisplayPathOf(item) : f.Name;
-        var quoted = Core.Tools.ShellQuoting.Quote(text, Services.Settings.Terminal.Shell);
+        // Quoted for the terminal setting's shell; a bare name that starts with '-' is written with its folder (H-19).
+        var quoted = Core.Tools.ShellQuoting.QuoteForCommandLine(text, Services.Settings.Terminal.Shell, relativeName: !full);
         var current = CommandLineText;
         int start = Math.Clamp(selectionStart ?? current.Length, 0, current.Length);
         int end = Math.Clamp(selectionEnd ?? start, 0, current.Length);

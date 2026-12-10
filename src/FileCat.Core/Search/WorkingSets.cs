@@ -47,19 +47,22 @@ public sealed class WorkingSets : IDisposable
     public const int MaxMembers = 100_000;
     private const string Provenance = "Working set: references to items in other places";
 
-    private readonly string _file;
+    private readonly SharedStateFile<WorkingSetState> _stateFile;
     private readonly ResultSetProvider _provider;
+    private readonly AccountMutationCoordinator? _mutationCoordinator;
     private readonly object _lock = new();
     private readonly object _saveLock = new();
     private readonly List<ResultSet> _sets = [];
     private readonly Timer _saveTimer;
     private bool _dirty, _disposed;
 
-    public WorkingSets(string file, ResultSetProvider provider)
+    public WorkingSets(string file, ResultSetProvider provider, AccountMutationCoordinator? mutationCoordinator = null)
     {
-        _file = file;
+        _stateFile = new SharedStateFile<WorkingSetState>(file, StateJsonContext.Default.WorkingSetState,
+            WorkingSetState.CurrentSchema, () => new WorkingSetState(), "working sets", arrayByIdField: "Sets");
         _provider = provider;
-        var state = JsonFileStore.Load(file, StateJsonContext.Default.WorkingSetState, WorkingSetState.CurrentSchema, () => new WorkingSetState(), out var status);
+        _mutationCoordinator = mutationCoordinator;
+        var state = _stateFile.Load(out var status);
         Status = status;
         foreach (var record in state.Sets ?? [])
         {
@@ -220,7 +223,15 @@ public sealed class WorkingSets : IDisposable
                     }).ToList(),
                 };
             }
-            try { JsonFileStore.Save(_file, state, StateJsonContext.Default.WorkingSetState); }
+            try
+            {
+                using var owner = _mutationCoordinator?.TryAcquire();
+                if (_mutationCoordinator is not null && owner is null)
+                    throw new IOException("Another FileCat session owns account file changes; the working-set save was deferred.");
+                owner?.Verify();
+                _stateFile.Save(state);
+                owner?.Verify();
+            }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
                 lock (_lock) _dirty = true; // kept for the next change or exit

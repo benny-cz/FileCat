@@ -15,14 +15,27 @@ public sealed partial class DiskSpaceWindow
     private sealed partial class IndexedSessionView : IAnalysisSavedReferenceTarget
     {
         private readonly AppServices? _services;
-        private readonly Button _saveInventory = new() { Content = "Save named analysis" }, _openInventory = new() { Content = "Open saved analysis" };
+        // L-07: the same names as the memory view's commands; the dialogs keep their titles.
+        private readonly Button _saveInventory = new() { Content = "Save…" }, _openInventory = new() { Content = "Open saved…" };
         private readonly Button _compareInventory = new() { Content = "Compare…" };
-        private bool _persistenceBusy, _revisionSaved;
+        private bool _revisionSaved;
+        private CommandFocus? _commandFocus;
+        /// <summary>A save, open, compare or export of this tab is running; its command gets the keyboard back after it (M-22).</summary>
+        private bool _persistenceBusy
+        {
+            get => field;
+            set { if (field == value) return; field = value; (_commandFocus ??= new(this)).Busy(value); }
+        }
         private string? _savedInventoryName;
         private Guid? _savedInventoryId;
         private string? _persistenceNotice;
         private string? PersistenceStatus { set { _persistenceNotice = value; _status.Text = value; } }
-        private void AppendPersistenceNotice() { if (_persistenceNotice is { } notice) _status.Text += "\n" + notice; }
+        // M-25: the notice stays in the status line once, however often the view is published.
+        private void AppendPersistenceNotice()
+        {
+            if (_persistenceNotice is not { } notice || (_status.Text ?? "").Contains(notice, StringComparison.Ordinal)) return;
+            _status.Text = string.IsNullOrEmpty(_status.Text) ? notice : _status.Text + "\n" + notice;
+        }
         internal void RememberOpenedInventory(AnalysisInventoryReceipt receipt)
         { _savedInventoryName = receipt.Name; _savedInventoryId = receipt.InventoryId; _revisionSaved = true; }
         private CancellationTokenSource? _inventoryCancel;
@@ -44,7 +57,8 @@ public sealed partial class DiskSpaceWindow
             ToolTip.SetTip(_exportExternal, new RichTip("Export entire captured inventory", detail: "Choose a folder and unused filename. The sensitivity review explains that filters and chart scope do not reduce the complete inventory."));
             _exportReport.IsVisible = _services is not null; actions.Children.Add(_exportReport); _exportReport.Click += async (_, _) => await ExportReportAsync();
             ToolTip.SetTip(_exportReport, new RichTip("Export a captured report", detail: "Choose Markdown, HTML, spreadsheet-safe CSV or the current PNG/SVG chart, the explicit captured scope, and whether to omit names and locations. Existing destination files are kept."));
-            var history = new Button { Content = "History…", IsEnabled = _services is not null };
+            // M-16: without a FileCat profile there is no history to browse, so the command is not offered.
+            var history = new Button { Content = "History…", IsVisible = _services is not null };
             history.Click += async (_, _) => await ShowHistoryAsync(); actions.Children.Add(history);
             _saveInventory.Click += async (_, _) => await SaveInventoryAsync(); _openInventory.Click += async (_, _) => await OpenInventoryAsync();
             ToolTip.SetTip(_saveInventory, new RichTip("Save the whole captured inventory", detail: "Save all recorded paths and metadata without file contents. The display filter does not limit the inventory. Current display settings are retained; marks and the basket are not saved."));
@@ -54,16 +68,14 @@ public sealed partial class DiskSpaceWindow
         private void RefreshIndexedPersistence()
         {
             if (_disposed) return;
-            _saveInventory.IsEnabled = HasInventoryStore && !_persistenceBusy;
-            _openInventory.IsEnabled = HasInventoryStore && !_persistenceBusy;
-            _compareInventory.IsEnabled = HasInventoryStore && !_persistenceBusy && _window.CanAddSession;
-            _openIndexedComparison.IsEnabled = HasInventoryStore && !_persistenceBusy;
-            _importExternal.IsEnabled = HasInventoryStore && !_persistenceBusy;
-            _exportExternal.IsEnabled = HasInventoryStore && !_persistenceBusy;
-            _exportReport.IsEnabled = HasInventoryStore && !_persistenceBusy;
-            string reason = HasInventoryStore ? "" : "This view has no available private inventory store. Open it from a FileCat profile to save named analyses.";
-            AutomationProperties.SetHelpText(_saveInventory, reason); AutomationProperties.SetHelpText(_openInventory, reason);
-            AutomationProperties.SetHelpText(_compareInventory, HasInventoryStore && !_window.CanAddSession ? "Close an analysis tab to make room for a comparison." : reason);
+            // M-16: each disabled command says why.
+            string? store = _services is null ? "This window has no FileCat profile to keep analyses in." :
+                _services.Io.IsStopped ? "FileCat is stopping its storage work." :
+                _actualWork.HasUnconfirmedClose ? "Closing a source could not be confirmed. Keep these observations and restart FileCat." :
+                _persistenceBusy ? PersistenceBusy : null;
+            Offer(_saveInventory, store); Offer(_openInventory, store);
+            Offer(_compareInventory, store ?? (_window.CanAddSession ? null : "Eight analyses are open. Close one to compare."));
+            Offer(_openIndexedComparison, store); Offer(_importExternal, store); Offer(_exportExternal, store); Offer(_exportReport, store);
         }
         void IAnalysisSavedReferenceTarget.ForgetSavedReference(Guid id, string name, bool comparison)
         {
@@ -104,18 +116,21 @@ public sealed partial class DiskSpaceWindow
             try
             {
                 var view = CapturePublishedView(); await using var captured = await _source.RetainAsync(cancel.Token);
-                var name = new TextBox { Text = "Analysis " + DateTime.Now.ToString("yyyy-MM-dd HHmmss", CultureInfo.InvariantCulture) + ".fcdsa", MaxLength = 120 };
+                var name = new TextBox { Text = "Analysis " + DiskSpaceViewModel.FileStamp(DateTime.Now) + ".fcdsa", MaxLength = 120 };
                 AutomationProperties.SetName(name, "Inventory filename"); var error = new TextBlock { TextWrapping = TextWrapping.Wrap };
                 var body = new StackPanel { Spacing = 8, Children =
                 {
                     new TextBlock { Text = "Save the entire captured inventory, including paths, identities and metadata. File contents are excluded. The display filter and current table page do not limit this save. Marks and the review basket are not saved.", TextWrapping = TextWrapping.Wrap },
-                    new TextBlock { Text = "Saved analyses folder: " + AnalysisNames.Display(_services!.Paths.AnalysisSnapshotsDirectory) + "\nObserved " + captured.Descriptor.Identity.StartedUtc.ToString("u") + " – " + captured.Descriptor.Identity.ObservedUtc.ToString("u") +
+                    new TextBlock { Text = "Saved analyses folder: " + AnalysisNames.Display(_services!.Paths.AnalysisSnapshotsDirectory) + "\nObserved " + DiskSpaceViewModel.LocalInterval(captured.Descriptor.Identity.StartedUtc, captured.Descriptor.Identity.ObservedUtc) +
                         (captured.Descriptor.Coverage == NamespaceCoverage.CompleteUnderPolicy ? " · complete under the recorded scan policy." : " · partial observations remain partial."), TextWrapping = TextWrapping.Wrap }, name, error
                 } };
                 name.TextChanged += (_, _) => error.Text = string.IsNullOrEmpty(name.Text) ? "" : InventoryFilenameError(name.Text);
                 var closer = new DialogCloser(); _inventoryCloser = closer;
+                WatchEnter(name);
                 var result = await _window._dialogs.ShowCustomAsync("Save named analysis", body,
                     [new DialogButton("Cancel", false, IsDefault: true, IsCancel: true), new DialogButton("Save new inventory", true) { IsAvailable = () => InventoryFilenameError(name.Text) is null }], name, closer: closer);
+                // M-21: Cancel stays the default, but a name ended with Enter is told that nothing was saved.
+                if (result is not true && !_disposed && EnterPressed(name) && !string.IsNullOrWhiteSpace(name.Text)) _status.Text = NotSavedByEnter;
                 if (result is not true || _disposed) return;
                 var existing = await InventoryProgressAsync("Checking inventory name", token => AnalysisOwnedStoreAccess.FindReplacementTargetAsync(_services!, name.Text!, token), cancel);
                 if (_disposed) return;
@@ -210,7 +225,7 @@ public sealed partial class DiskSpaceWindow
                 var closer = new DialogCloser(); _inventoryCloser = closer;
                 InventoryChoice? SelectedChoice() => choices.SelectedItem is InventoryChoice selected && selected.Name == name.Text ? selected : null;
                 var result = await _window._dialogs.ShowCustomAsync(comparing ? "Choose previous analysis" : "Open saved analysis", body,
-                    [new DialogButton("Cancel", false, IsDefault: true, IsCancel: true), new DialogButton(comparing ? "Compare captured inventories" : "Open inventory", true) { IsAvailable = () => InventoryFilenameError(name.Text) is null && !loading && SelectedChoice()?.Replacement is null && _window.CanAddSession && (!comparing || AnalysisIndexedComparison.IndexCapacityRefusal is null) },
+                    [new DialogButton("Cancel", false, IsCancel: true), new DialogButton(comparing ? "Compare captured inventories" : "Open inventory", true, IsDefault: true) { IsAvailable = () => InventoryFilenameError(name.Text) is null && !loading && SelectedChoice()?.Replacement is null && _window.CanAddSession && (!comparing || AnalysisIndexedComparison.IndexCapacityRefusal is null) },
                     new DialogButton("Delete selected analysis…", SavedAnalysisMaintenanceAction.Delete) { IsAvailable = () => !loading && SelectedChoice()?.Entry is not null },
                     new DialogButton("Restore pending analysis…", SavedAnalysisMaintenanceAction.Restore) { IsAvailable = () => !loading && SelectedChoice()?.Pending?.PayloadPresent == true },
                     new DialogButton("Review pending replacement…", SavedAnalysisMaintenanceAction.Replacement) { IsAvailable = () => !loading && SelectedChoice()?.Replacement is not null }], name, closer: closer);

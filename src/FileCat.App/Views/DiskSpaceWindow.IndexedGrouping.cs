@@ -112,7 +112,7 @@ public sealed partial class DiskSpaceWindow
             if (!_rangeSelectionChanging && _list.SelectedItem is { } selected) { CancelTableRange(); SetRangeAnchor(selected); }
             switch (_list.SelectedItem)
             {
-                case AnalysisDatasetGroup group: InspectGroup(group); break;
+                case AnalysisDatasetGroup group: InspectGroup(group); _inspecting = Task.CompletedTask; break;
                 case AnalysisDatasetGroupRow row:
                     _groupFocus = null; _selectedGroupedItem = DisplayItem(row); ResetCharges(_groupKey, row.Member.Path.Id);
                     _ = InspectAsync(row.Member.Path.Id); break;
@@ -194,6 +194,9 @@ public sealed partial class DiskSpaceWindow
             bool focusTable = _list.IsKeyboardFocusWithin; _publishing = true;
             try
             {
+                // Review round 1, #6: a page of a longer level shows each row against the level's total, as folders do.
+                RefreshListShares(page.Rows.Select(DisplayItem).OfType<AnalysisTreeItem>(), page.Offset == 0 && !page.HasMore, [],
+                    AnalysisGroupedChart.Area(page.Scope?.Totals ?? groups.Totals, groups.Metric));
                 _list.ItemsSource = page.Rows;
                 _list.SelectedItem = page.Rows.FirstOrDefault(row => row is AnalysisDatasetGroup group ? group.Definition.Key == _groupFocus :
                     row is AnalysisDatasetGroupRow member && member.Member.Path.Id == _focus);
@@ -202,31 +205,29 @@ public sealed partial class DiskSpaceWindow
             if (focusTable) _list.Focus();
             var totals = page.Scope?.Totals ?? groups.Totals; var logical = page.Scope?.MemberLogical ?? groups.LogicalTotals;
             string grouping = AnalysisGroupingRules.Title(groups.Dimension);
-            string amount = DiskSpaceViewModel.MetricTitle(groups.Metric) + ": " + Amount(totals, groups.Metric);
-            string facts = $"{logical.Files:N0} {(page.Scope?.Kind == AnalysisGroupKind.SharedAcrossGroups ? "captured reference paths" : "matching file paths")} · File size: {DiskSpaceViewModel.Bytes(logical.KnownBytes)} known" +
-                (logical.UnknownFiles == 0 ? "" : $" · {logical.UnknownFiles:N0} unknown file sizes");
-            if (totals.IdentityUnverified != 0) facts += groups.Metric == AnalysisMetric.OnDisk
-                ? " · Includes identity-unverified path allocation; aliases may repeat."
-                : " · Identity-unverified path bytes are excluded from unique chart area.";
+            var (amount, facts) = PlainReading(totals, logical, groups.Metric, page.Scope?.Kind == AnalysisGroupKind.SharedAcrossGroups ? "reference paths" : "files",
+                MeasureUnknown(totals, groups.Metric));
+            if (totals.IdentityUnverified != 0) facts += " · " + DiskSpaceViewModel.IdentityNote(totals.IdentityUnverified, groups.Metric);
             string readingScope = page.Scope is { } current ? current.Definition.Label + " · " + grouping : grouping;
             if (groups.GeometrySkipped != 0) readingScope = "Other small items · " + readingScope;
             UpdateIndexedReading(readingScope, amount, facts, groups.Descriptor.Coverage, groups.Descriptor.Freshness,
                 groups.Filter?.Request.UnknownOnly == true);
-            _status.Text = "Grouped view ready. " + CoverageHeadline(groups.Descriptor.Coverage, groups.Descriptor.Freshness) + ".";
-            if (groups.Filter is { } applied) _status.Text += $" {applied.DefinitePaths:N0} definite matches; {applied.UnknownPaths:N0} uncertain results.";
+            _status.Text = "Grouped view ready.";
+            _coverageLine.Text = CoverageHeadline(groups.Descriptor.Coverage, groups.Descriptor.Freshness) + ".";
+            if (groups.Filter is { } applied) _coverageLine.Text += $" {applied.DefinitePaths:N0} definite matches; {applied.UnknownPaths:N0} uncertain results.";
             _coverageDetail = "Missing measurements: " + (totals.Missing.Count == 0 ? "0" : Missing(totals)) + "." +
                 (page.Chart.DetailLimited ? " Chart detail is summarized; every captured member remains in the paged table." : "");
-            if (groups.Filter?.Request.UnknownOnly == true) _status.Text += " Showing uncertain filter results.";
-            if (groups.Filter?.Request.PanelFilter is not null) _status.Text += " Panel filter applied to results.";
+            if (groups.Filter?.Request.UnknownOnly == true) _coverageLine.Text += " Showing uncertain filter results.";
+            if (groups.Filter?.Request.PanelFilter is not null) _coverageLine.Text += " Panel filter applied to results.";
             _range.Text = (page.Total == 0 ? "No entries" : $"Entries {page.Offset + 1:N0}–{page.NextOffset:N0} of {page.Total:N0}") + " · " +
-                (page.Sort switch { AnalysisTableSort.Name => "Name", AnalysisTableSort.FilePaths => "File paths", AnalysisTableSort.FileSize => "File size", AnalysisTableSort.MeasurementState => "Metadata state", _ => "Active metric" }) +
+                (page.Sort switch { AnalysisTableSort.Name => "Name", AnalysisTableSort.FilePaths => "Files", AnalysisTableSort.FileSize => "File size", AnalysisTableSort.MeasurementState => "State", _ => DiskSpaceViewModel.MeasureHeading(groups.Metric) }) +
                 (page.Descending ? " · Descending" : " · Ascending");
             _breadcrumbs.Children.Clear(); _breadcrumbs.Children.Add(ActionButton("All groups", () => _ = NavigateGroupAsync(null, geometrySkipped: 0), "Explore every accounting group in this captured query."));
             if (page.Scope is { } scope) _breadcrumbs.Children.Add(ActionButton(AnalysisNames.Display(scope.Definition.Label, 128), () => _ = NavigateGroupAsync(scope.Definition.Key, geometrySkipped: 0), "Explore this captured accounting group."));
             if (groups.GeometrySkipped != 0)
             {
                 _breadcrumbs.Children.Add(new TextBlock { Text = "Other small items", TextWrapping = TextWrapping.Wrap });
-                _status.Text += " Exact Other subset."; _range.Text += " · exact geometry subset";
+                _coverageLine.Text += " Exact Other subset."; _range.Text += " · exact geometry subset";
             }
             _buckets.Children.Clear();
             if (page.Scope is { HasSharedAccounting: true } shared)
@@ -261,8 +262,9 @@ public sealed partial class DiskSpaceWindow
             {
                 var group = page.Rows.OfType<AnalysisDatasetGroup>().FirstOrDefault(group => group.Definition.Key == key);
                 if (enter) _ = NavigateGroupAsync(key, geometrySkipped: 0);
-                else if (group is not null) { _list.SelectedItem = group; InspectGroup(group); }
-                else _ = InspectChartGroupAsync(key);
+                else if (group is not null) { _list.SelectedItem = group; InspectGroup(group); _inspecting = Task.CompletedTask; }
+                // Review round 3, M2: a group the table's page does not list is read first; the entry menu waits for it.
+                else _inspecting = InspectChartGroupAsync(key);
             }
             else if (item.NodeId is { } path)
             {
@@ -275,16 +277,29 @@ public sealed partial class DiskSpaceWindow
             }
             else if (page.Scope is { } scope) { InspectGroup(scope); ResetCharges(scope.Definition.Key, 0); _ = ChargesAsync(0); }
         }
-        private async Task InspectChartGroupAsync(string key)
+        /// <summary>
+        /// Reads a group that the table's page does not list, then inspects it. Review round 4, L-D: null when the group is
+        /// inspected (or another inspection took its place); the error when the read failed, so the entry selected before
+        /// is still the one inspected.
+        /// </summary>
+        private async Task<string?> InspectChartGroupAsync(string key)
         {
-            if (_disposed || _actualWork.HasUnconfirmedClose || _grouping is not { } groups) return;
+            if (_disposed || _actualWork.HasUnconfirmedClose || _grouping is not { } groups) return "The analysis view cannot read groups now.";
             using var work = _actualWork.Enter(); int version = ++_inspection;
             try
             {
                 var group = await groups.ReadGroupAsync(key);
                 if (!_disposed && version == _inspection && ReferenceEquals(groups, _grouping)) InspectGroup(group);
+                return null;
             }
-            catch (Exception error) when (Expected(error)) { RememberViewCloseFailure(error); if (!_disposed && version == _inspection) _details.Text = AnalysisNames.Display(error.Message, 500); }
+            catch (Exception error) when (Expected(error))
+            {
+                RememberViewCloseFailure(error);
+                string reason = AnalysisNames.Display(error.Message, 500);
+                // As a path's read that fails: its end replaces what the inspector's status said while it ran (review round 4, nit 3).
+                if (!_disposed && version == _inspection) { _inspectorStatus.Text = "Inspector unavailable."; _details.Text = reason; }
+                return reason;
+            }
         }
         private void InspectGroup(AnalysisDatasetGroup group)
         {
@@ -294,7 +309,7 @@ public sealed partial class DiskSpaceWindow
             ++_inspection; _focus = 0; _groupFocus = group.Definition.Key; _selectedGroupedItem = null; _shownInspection = null;
             RefreshSelection();
             foreach (var button in _evidence) button.IsEnabled = false;
-            _details.Text = AnalysisNames.Display(group.Definition.Label, 256) + "\nAccounting group · " + AnalysisGroupingRules.Title(groups.Dimension) + "\nActive metric: " + Amount(group.Totals, groups.Metric) +
+            _details.Text = AnalysisNames.Display(group.Definition.Label, 256) + "\nAccounting group · " + AnalysisGroupingRules.Title(groups.Dimension) + "\n" + DiskSpaceViewModel.MeasureHeading(groups.Metric) + ": " + Amount(group.Totals, groups.Metric) +
                 $"\n{group.Members:N0} captured members / references; {group.Charges:N0} accounting charges.\nFile size: {DiskSpaceViewModel.Bytes(group.MemberLogical.KnownBytes)} known; {group.MemberLogical.UnknownFiles:N0} unknown path sizes.\n" +
                 (group.Kind == AnalysisGroupKind.SharedAcrossGroups ? "Shared charges are counted here once. Member references keep their captured file sizes and receive no duplicate area.\n" :
                  group.Kind == AnalysisGroupKind.DirectoryAllocation ? "Directory metadata allocation is separate from file contents. These members reference captured directories.\n" : "Charges are assigned using all captured aliases before the display filter.\n") +
@@ -305,7 +320,7 @@ public sealed partial class DiskSpaceWindow
         private static string Amount(AnalysisTotals totals, AnalysisMetric metric) => !totals.CompatibleBasis ? "Incompatible measurement bases" :
             AnalysisGroupedChart.Area(totals, metric) == 0 && (totals.Missing.Count != 0 || metric == AnalysisMetric.UniqueFileSize && totals.IdentityUnverified != 0) ? "Unknown" :
             (metric == AnalysisMetric.Files ? totals.Known.ToString("N0", CultureInfo.CurrentCulture) : DiskSpaceViewModel.Bytes(AnalysisGroupedChart.Area(totals, metric))) + " known";
-        private static string Missing(AnalysisTotals totals) => totals.Missing.Count == 0 ? "None recorded" : string.Join(", ", totals.Missing.OrderBy(p => p.Key).Select(p => $"{p.Key}: {p.Value:N0}"));
+        private static string Missing(AnalysisTotals totals) => DiskSpaceViewModel.MissingLabel(totals.Missing);
         private void AddGroupEvidence()
         {
             _groupCharges.Click += (_, _) => _ = ChargesAsync(0); _firstCharges.Click += (_, _) => _ = ChargesAsync(0);
@@ -334,7 +349,7 @@ public sealed partial class DiskSpaceWindow
                 var text = new StringBuilder("Captured accounting charges · " + (owner == 0 ? "shared subtotal" : owner is null ? "whole group" : "assigned member") + "\n");
                 text.AppendLine($"Charges {page.Offset:N0}–{page.NextOffset:N0} of {page.Total:N0}. Captured aliases are references, not additional chart area.");
                 foreach (var charge in page.Rows)
-                    text.AppendLine(AnalysisNames.Display(charge.ComponentId ?? "Primary content", 128) + ": " + (charge.Measurement.IsKnown ? charge.Measurement.Value!.Value.ToString(CultureInfo.InvariantCulture) : charge.Measurement.State.ToString()) +
+                    text.AppendLine(AnalysisNames.Display(charge.ComponentId ?? "Primary content", 128) + ": " + (charge.Measurement.IsKnown ? charge.Measurement.Value!.Value.ToString(CultureInfo.InvariantCulture) : DiskSpaceViewModel.MeasurementLabel(charge.Measurement.State)) +
                         (groups.Metric == AnalysisMetric.Files ? " paths" : " bytes") + " · basis " + AnalysisNames.Display(charge.BasisId ?? "Not reported", 128) +
                         $" · {charge.ObservedAliases:N0} observed aliases · " + (charge.IdentityUnverified ? "Identity unverified" : "Captured identity") + (charge.DirectorySelf ? " · Directory metadata" : ""));
                 text.AppendLine("These accounting records do not authorize filesystem actions.");

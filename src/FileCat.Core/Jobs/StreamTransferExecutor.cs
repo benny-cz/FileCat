@@ -1,3 +1,4 @@
+using FileCat.Core.Content;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Resources;
 
@@ -46,6 +47,8 @@ internal sealed class StreamTransferExecutor(Job job, IFileSystemOperations fs, 
     private sealed record BackingFile(string Path, string? FinalPath, string Identity);
     private readonly List<BackingFile> _backingFiles = [];
     private Location[] _sourceParents = [];
+    private bool _guardedMixed;
+    private ArchiveReadOperation? _archiveRead;
 
     public static bool CanHandle(JobRequest r, ProviderRegistry providers) =>
         r.Sources.Count > 0 && Listing.ItemSources.Parents(r.Sources)!.All(p => providers.IsRegistered(p.Scheme) &&
@@ -53,9 +56,29 @@ internal sealed class StreamTransferExecutor(Job job, IFileSystemOperations fs, 
 
     public override void Execute()
     {
+        try { Transfer(); }
+        finally { _archiveRead?.End(); }
+    }
+
+    private void Transfer()
+    {
         var destDir = Job.Request.Destination!.Path;
         // Checked before anything is created: a refused destination must stay untouched.
         _sourceParents = Job.Request.Sources.Select(s => s.Parent).Distinct().ToArray();
+        _guardedMixed = Job.Request.RequireSourceListingRevision && Job.Request.Sources.Any(s => s.Parent.IsFileSystem);
+        if (_guardedMixed && (OperatingSystem.IsLinux() is false ||
+            Job.Request.ExpectedDestinationPath is not { CreatesDirectory: false } ||
+            Job.Request.Sources.Any(s => s.IsContainer ||
+                !Job.Request.Options.Flatten && s.RelativeFolder is { Length: > 0 } ||
+                BackingPath(s) is null)))
+        {
+            for (int i = 0; i < Job.Request.Sources.Count; i++) { Job.ItemFailed(); Job.RootFailed(i); }
+            Issue(IssueSeverity.Error, destDir,
+                "Mixed provider F5 currently needs reviewed Linux files from local paths or archives, " +
+                "an existing local destination folder and a flat target mapping. Nothing was written.",
+                StepOutcome.CanceledBeforeChange);
+            return;
+        }
         foreach (var parent in _sourceParents)
         {
             if (providers.Get(parent.Scheme).CheckTransferDestination(parent, destDir) is not { } refusal) continue;
@@ -74,16 +97,57 @@ internal sealed class StreamTransferExecutor(Job job, IFileSystemOperations fs, 
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
         {
             for (int i = 0; i < Job.Request.Sources.Count; i++) { Job.ItemFailed(); Job.RootFailed(i); }
-            Issue(IssueSeverity.Error, destDir, "Not copied: the source container paths could not be checked: " + ex.Message, StepOutcome.Failed);
+            Issue(IssueSeverity.Error, destDir, "Not copied: the source paths could not be checked: " + ex.Message, StepOutcome.Failed);
+            return;
+        }
+        if (Job.Request.RequireSourceListingRevision)
+        {
+            bool current = true;
+            foreach (var group in Job.Request.Sources.GroupBy(root => root.Parent.Scheme))
+            {
+                Job.Checkpoint();
+                try
+                {
+                    current &= group.Key == Schemes.FileSystem
+                        ? ReviewedLocalSourcesCurrent(group.ToArray())
+                        : providers.Get(group.Key) is ISelectedSourceReview review &&
+                            review.MatchesSelectedSources(group.ToArray(), Job.Token);
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or NotSupportedException)
+                { current = false; }
+            }
+            if (!current)
+            {
+                for (int i = 0; i < Job.Request.Sources.Count; i++) { Job.ItemFailed(); Job.RootFailed(i); }
+                Issue(IssueSeverity.Error, destDir,
+                    "Not copied: a selected source changed or could not be checked after review. Refresh and select it again.",
+                    StepOutcome.Failed, "review-stale");
+                return;
+            }
+        }
+        // A reviewed destination (the terminal's) must still be the folder that was reviewed: refused before any write.
+        if (!ReviewedDestinationCurrent())
+        {
+            for (int i = 0; i < Job.Request.Sources.Count; i++) { Job.ItemFailed(); Job.RootFailed(i); }
             return;
         }
         if (!Directory.Exists(destDir) && !CreateDestinationDirectory(_sourceParents[0], destDir, destDir, "create the destination folder")) return;
-        _originMark = FindOriginMark(Job.Request.Sources[0].Parent);
         var sources = Job.Request.Sources;
         for (int index = 0; index < sources.Count; index++)
         {
             Job.Checkpoint();
             var root = sources[index];
+            // A batch can contain roots from different archives or servers. Carry the origin of this
+            // root through its descendants, never the first root's mark into unrelated outputs.
+            try { _originMark = root.Parent.IsFileSystem ? null : FindOriginMark(root.Parent); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or NotSupportedException)
+            {
+                Job.ItemFailed();
+                Issue(IssueSeverity.Error, root.Name, "Not copied: this source's origin could not be checked: " +
+                    ErrorText.Describe(ex), StepOutcome.Failed);
+                Job.RootFailed(index);
+                continue;
+            }
             var name = sources.Count == 1 && !string.IsNullOrEmpty(Job.Request.NewName) ? Job.Request.NewName! : root.Name;
             if (SafeNames.Validate(name) is { } bad)
             {
@@ -92,7 +156,8 @@ internal sealed class StreamTransferExecutor(Job job, IFileSystemOperations fs, 
                 Job.RootFailed(index);
                 continue;
             }
-            if ((root.Flags & EntryFlags.Link) != 0)
+            if ((root.Flags & EntryFlags.Link) != 0 &&
+                (Job.Kind != JobKind.Copy || root.Kind != EntryKind.File || !providers.For(root.Parent).CanCopySelectedFileLink(root)))
             {
                 Job.ItemSkipped();
                 Issue(IssueSeverity.Info, root.Name, LinkSkipMessage(root.Parent), StepOutcome.Skipped);
@@ -185,21 +250,49 @@ internal sealed class StreamTransferExecutor(Job job, IFileSystemOperations fs, 
         // as well as checking current paths later; a rename must not discard the earlier identity.
         var seen = new HashSet<string>(PathUtil.SafetyComparer);
         foreach (var item in Job.Request.Sources)
-        for (var location = item.Parent.Container; location is not null; location = location.Container)
+        {
+            if (item.Parent.IsFileSystem && Job.Request.ExpectedSources?.ContainsKey(item) == true &&
+                item.FileSystemPath is { } localPath)
+                RememberBacking(localPath);
+            for (var location = item.Parent.Container; location is not null; location = location.Container)
+                if (location.IsFileSystem) RememberBacking(location.Path);
+        }
+
+        void RememberBacking(string selected)
         {
             Job.Checkpoint();
-            if (!location.IsFileSystem) continue;
-            var path = Path.GetFullPath(location.Path);
-            if (!seen.Add(path)) continue;
+            var path = Path.GetFullPath(selected);
+            if (!seen.Add(path)) return;
             var final = Fs.GetFinalPath(path);
             var identity = Fs.GetFileIdentity(final ?? path);
             // A path alone cannot follow a container renamed during a copy. Without its initial
             // stable identity, later cleanup or publication could mistake those bytes for output.
             // Refuse before opening content or creating any destination entry.
             if (string.IsNullOrEmpty(identity))
-                throw new IOException("The source image or container file identity is unavailable. The copy was stopped to preserve its bytes.");
+                throw new IOException("The selected source file or container identity is unavailable. The copy was stopped to preserve its bytes.");
             _backingFiles.Add(new(path, final, identity));
         }
+    }
+
+    private bool ReviewedLocalSourcesCurrent(IReadOnlyList<ItemRef> items)
+    {
+        if (!OperatingSystem.IsLinux() || Job.Request.ExpectedSources is not { } expected) return false;
+        foreach (var item in items)
+        {
+            Job.Checkpoint();
+            if (item.IsContainer || item.FileSystemPath is not { } path ||
+                !expected.TryGetValue(item, out var review) || review is null ||
+                !review.Matches(path, Fs, Job.Checkpoint)) return false;
+        }
+        return true;
+    }
+
+    private static string? BackingPath(ItemRef item)
+    {
+        if (item.FileSystemPath is { } local) return local;
+        for (var location = item.Parent.Container; location is not null; location = location.Container)
+            if (location.IsFileSystem && Path.IsPathFullyQualified(location.Path)) return location.Path;
+        return null;
     }
 
     private void CheckBackingTarget(string target, bool observeCancellation = true)
@@ -253,8 +346,7 @@ internal sealed class StreamTransferExecutor(Job job, IFileSystemOperations fs, 
     private bool CopyContainer(ItemRef dir, string dst, string destRoot)
     {
         var provider = providers.Get(dir.Parent.Scheme);
-        var entry = new EntryData(dir.Name, dir.Kind);
-        var location = provider.GetChildLocation(dir.Parent, entry);
+        var location = provider.GetChildLocation(dir);
         if (location is null)
         {
             Job.ItemFailed();
@@ -337,6 +429,19 @@ internal sealed class StreamTransferExecutor(Job job, IFileSystemOperations fs, 
         return all;
     }
 
+    private bool ReviewedDestinationCurrent()
+    {
+        if (Job.Request.ExpectedDestinationPath is not { } review) return true;
+        try
+        {
+            if (review.Matches(Fs, Job.Checkpoint)) return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException) { }
+        Issue(IssueSeverity.Error, review.Directory,
+            "The destination folder changed or could not be checked. Review the extraction again.", StepOutcome.CanceledBeforeChange);
+        return false;
+    }
+
     private bool CopyItem(ItemRef item, string dst, string destRoot)
     {
         Job.SetCurrent(item.Name);
@@ -362,7 +467,10 @@ internal sealed class StreamTransferExecutor(Job job, IFileSystemOperations fs, 
             // the owner's policy) is not offered for replacement, and a policy to replace asks instead: before anything
             // is extracted, not refused after it.
             bool efs = IsEfsProtected(existing);
-            bool replaceable = !existing.IsDirectory && !existing.IsLink && !efs && Fs.CanReplaceReviewed(dst);
+            bool replaceable = !existing.IsDirectory && !existing.IsLink && !efs &&
+                (_guardedMixed
+                    ? LinuxCopyArtifact.CanGuardedReplace(Job.Request.ExpectedDestinationPath!, dst, null)
+                    : Fs.CanReplaceReviewed(dst));
             var policy = Job.Request.Options.Conflicts;
             if (!replaceable && policy is ConflictPolicy.Replace or ConflictPolicy.ReplaceIfNewer) policy = ConflictPolicy.Ask;
             DecisionAction Ask(FileSystemItemInfo shown)
@@ -432,6 +540,22 @@ internal sealed class StreamTransferExecutor(Job job, IFileSystemOperations fs, 
             Issue(IssueSeverity.Error, item.Name, "This item has no readable content (for example an encrypted archive entry).", StepOutcome.Failed);
             return false;
         }
+        using var heldSource = content as LinuxReviewedFileContentSource;
+        LinuxCopyArtifact? guarded = null;
+        try
+        {
+            if (_guardedMixed)
+                guarded = new LinuxCopyArtifact(Journal, BackingPath(item)!, target, target,
+                    Job.Request.ExpectedDestinationPath!, anonymous: true);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            if (!ReferenceEquals(content, heldSource)) content.Dispose();
+            Job.ItemFailed();
+            Issue(IssueSeverity.Error, target, "The reviewed destination could not be held: " + ex.Message, StepOutcome.Failed);
+            return false;
+        }
+        using var guardedArtifact = guarded;
         var dir = Path.GetDirectoryName(target)!;
         var staged = Path.Combine(dir, $"{JournalRecovery.StagedPrefix}{Job.ShortId}-{Interlocked.Increment(ref _staged)}.tmp");
         bool stagedOwned = false;
@@ -463,7 +587,7 @@ internal sealed class StreamTransferExecutor(Job job, IFileSystemOperations fs, 
             // Clear ownership before calling a provider that may throw during disposal.
             var owned = content;
             content = null;
-            owned?.Dispose();
+            if (!ReferenceEquals(owned, heldSource)) owned?.Dispose();
         }
         void CheckLength()
         {
@@ -475,6 +599,7 @@ internal sealed class StreamTransferExecutor(Job job, IFileSystemOperations fs, 
         void RetainVersion()
         {
             revision = content!.GetRevision();
+            if (heldSource is not null) _originMark = heldSource.ReadOriginMark();
             long stated = content.Length;
             if (revision is { Length: < -1 }) throw new IOException("The source stated an invalid copy revision length.");
             // Progressive archive members enforce their own declared-size slack, ratio and checksum limits.
@@ -482,7 +607,7 @@ internal sealed class StreamTransferExecutor(Job job, IFileSystemOperations fs, 
             expectedLength = content is Content.ProgressiveContent ? null
                 : revision is { Length: >= 0 } r ? r.Length : stated >= 0 ? stated : null;
             partial = content is IPartialContent;
-            resumable = content.CanSeek && revision is { Length: >= 0 } && !partial;
+            resumable = content.CanSeek && revision is { Length: >= 0 } && !partial && heldSource is null;
             CheckLength();
         }
         try
@@ -494,13 +619,16 @@ internal sealed class StreamTransferExecutor(Job job, IFileSystemOperations fs, 
                 // Conflict decisions and opening/querying content can take time or change topology.
                 // Revalidate the actual staging folder before creating a file there.
                 if (!DestinationAllowed(item.Parent, dir)) return false;
+                heldSource?.CheckStillReviewed();
                 CheckBackingTarget(target);
                 // Durable once per folder, so recovery finds staged leftovers there.
-                if (_stagingDirs.Add(dir)) Journal.StagingDirectory(dir);
-                using (var outStream = new FileStream(staged, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None, 1, FileOptions.SequentialScan))
+                if (guarded is null && _stagingDirs.Add(dir)) Journal.StagingDirectory(dir);
+                using (var outStream = guarded is null
+                    ? new FileStream(staged, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None, 1, FileOptions.SequentialScan)
+                    : new FileStream(guarded.Create(), FileAccess.ReadWrite, 1, false))
                 {
-                    // A refused CreateNew never transfers ownership of an existing path to this copy.
-                    stagedOwned = true;
+                    if (guarded is null) stagedOwned = true;
+                    else guarded.Record(outStream.SafeFileHandle);
                     // The folder's name is held, but while it was empty a standard user could have made it a mount point
                     // to another folder for an elevated FileCat to write into. With this file in it, it can no longer
                     // become one; if it already had, nothing is written there (AC-20).
@@ -560,22 +688,24 @@ internal sealed class StreamTransferExecutor(Job job, IFileSystemOperations fs, 
                     // carry only the minute, or for older files the day, where its MDTM gives the second (I43).
                     long modified = revision is { ModifiedTicks: > MinimumFileTimeTicks } stated ? stated.ModifiedTicks : item.Modified;
                     if (modified > 0) File.SetLastWriteTimeUtc(outStream.SafeFileHandle, new DateTime(modified, DateTimeKind.Utc));
+                    if (guarded is not null) outStream.Flush(true);
                 }
                 if (_originMark is not null)
                 {
                     // Origin attributes are writes too: reading or querying content may have changed admission.
                     if (DestinationRefusal(item.Parent, dir) is { } refusal) throw new IOException(refusal);
-                    CheckBackingTarget(staged);
-                    if (!Fs.WriteOriginMark(staged, _originMark))
+                    if (guarded is null) CheckBackingTarget(staged);
+                    if (!(guarded?.WriteOriginMark(_originMark) ?? Fs.WriteOriginMark(staged, _originMark)))
                         Issue(IssueSeverity.Warning, item.Name, "Security metadata lost: the download origin (Mark of the Web) could not be written to the extracted file.", StepOutcome.Committed);
                 }
+                guarded?.Flush();
                 // "Read back and compare content", before the copy takes its name. Recovered content with lost parts reads the
                 // same guesses again, so it is not read back; its caveat says what it is.
                 if (Job.Request.Options.Verify == VerifyMode.ReadBack && !partial)
                 {
                     DisposeContent();
-                    CheckBackingTarget(staged);
-                    if (VerifyCopy(provider, item, staged, written, revision) is not true and var verified)
+                    if (guarded is null) CheckBackingTarget(staged);
+                    if (VerifyCopy(provider, item, staged, written, revision, guarded) is not true and var verified)
                     {
                         Job.AddBytes(-written);
                         DiscardOwnedStaging();
@@ -593,8 +723,11 @@ internal sealed class StreamTransferExecutor(Job job, IFileSystemOperations fs, 
             }
             // Reading, verification or closing a provider can change the path. Refuse before publication and use
             // the same owned-staging/progress cleanup as other failed copies. Separate checks are not atomic rename.
-            CheckBackingTarget(staged);
+            if (guarded is null) CheckBackingTarget(staged);
             CheckBackingTarget(target);
+            heldSource?.CheckStillReviewed();
+            if (guarded is not null && (!guarded.IsNamedAt(target) || !guarded.ParentStillNamed()))
+                throw new IOException("The held copy stage or reviewed destination folder changed before publication.");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or OperationCanceledException)
         {
@@ -615,7 +748,8 @@ internal sealed class StreamTransferExecutor(Job job, IFileSystemOperations fs, 
             throw;
         }
         // Publishing a new item is group-committed like local copies (plan §9.3); replacing one is flushed first.
-        int step = Journal.Intent(replace ? "replace" : "publish", item.Name, target, staged, durable: replace);
+        int step = Journal.Intent(replace ? "replace" : "publish", item.Name, target,
+            guarded is null ? staged : null, durable: replace);
         bool refused = false, retained = false;
         string? replaceRefusal = null;
         bool ok = TryIo(target, "publish the extracted item", () =>
@@ -624,12 +758,19 @@ internal sealed class StreamTransferExecutor(Job job, IFileSystemOperations fs, 
             // A successful staging check does not admit a later publication after content/decision work.
             // Check again inside the retry action; a changed or unknown source disk must still refuse.
             if (DestinationRefusal(item.Parent, dir) is { } refusal) throw new IOException(refusal);
+            if (Job.Request.ExpectedDestinationPath is { } reviewed && !reviewed.Matches(Fs, Job.Checkpoint))
+                throw new IOException("The destination folder changed after the review; nothing more is published there.");
+            heldSource?.CheckStillReviewed();
             CheckBackingTarget(target);
-            CheckBackingTarget(staged);
+            if (guarded is null) CheckBackingTarget(staged);
+            else if (!guarded.IsNamedAt(target) || !guarded.ParentStillNamed())
+                throw new IOException("The held copy stage or reviewed destination folder changed before publication.");
             if (replace)
             {
                 // It binds the reviewed identity and bytes (or length and time) through its own held handle.
-                var bound = ReplaceReviewed(staged, target, targetReview, step);
+                var bound = guarded is null
+                    ? ReplaceReviewed(staged, target, targetReview, step)
+                    : guarded.PublishReplace(target, targetReview, step, Job.Token);
                 // Held open by another program: asked as in use, and Retry tries the same replacement again.
                 if (bound.InUse is { } busy) throw busy;
                 if (!bound.Published)
@@ -641,18 +782,29 @@ internal sealed class StreamTransferExecutor(Job job, IFileSystemOperations fs, 
                         Issue(IssueSeverity.Warning, bound.RetainedPath,
                             "The original destination remains at this recovery name.", StepOutcome.PartiallyApplied);
                 }
-                else if (bound.RetainedPath is not null)
-                    Issue(IssueSeverity.Warning, bound.RetainedPath,
-                        bound.Reason ?? "The replaced destination remains at this recovery name.", StepOutcome.PartiallyApplied);
+                else ReportRetained(bound, "The replaced destination remains at this recovery name.", target);
                 return;
             }
-            Fs.Move(staged, target, replaceExisting: false);
+            if (guarded is null) Fs.Move(staged, target, replaceExisting: false);
+            else guarded.PublishNoReplace(target);
         });
         ok &= !refused;
         // Moved aside and unable to return to its name, the original is a partial change, never one canceled before any
         // (review finding W9 of f134ba37).
-        var unpublished = retained ? StepOutcome.PartiallyApplied : StepOutcome.CanceledBeforeChange;
-        Journal.Done(step, ok ? StepOutcome.Committed : refused ? unpublished : StepOutcome.Failed);
+        var unpublished = guarded is { Published: true } or { ReplacementTouchedNamespace: true }
+            ? StepOutcome.Uncertain : retained ? StepOutcome.PartiallyApplied : StepOutcome.CanceledBeforeChange;
+        if (ok && guarded is not null &&
+            (!guarded.IsNamedAt(target) || !guarded.ParentStillNamed() ||
+             Job.Request.ExpectedDestinationPath is { } reviewed && !reviewed.Matches(Fs, Job.Checkpoint)))
+        {
+            ok = false;
+            Journal.RequireRecovery();
+            Issue(IssueSeverity.Error, target,
+                "The destination changed after publication. Review the retained journal and filesystem.",
+                StepOutcome.Uncertain);
+        }
+        if (!ok && unpublished == StepOutcome.Uncertain) Journal.RequireRecovery();
+        Journal.Done(step, ok ? StepOutcome.Committed : guarded is not null ? unpublished : refused ? unpublished : StepOutcome.Failed);
         if (!ok)
         {
             Job.AddBytes(-written);
@@ -663,6 +815,7 @@ internal sealed class StreamTransferExecutor(Job job, IFileSystemOperations fs, 
                 unpublished);
             return false;
         }
+        guarded?.Confirm();
         Job.ItemDone();
         // A recovered file with lost parts is still worth having, but never passed off as complete (plan §17.1).
         if (caveat is not null)
@@ -677,7 +830,8 @@ internal sealed class StreamTransferExecutor(Job job, IFileSystemOperations fs, 
     /// server, decompressed again from an archive — and compared with the copy on disk by SHA-256. False: they differ;
     /// null: the source could not be read again and the user skipped.
     /// </summary>
-    private bool? VerifyCopy(ResourceProvider provider, ItemRef item, string staged, long length, ContentRevision? copiedRevision)
+    private bool? VerifyCopy(ResourceProvider provider, ItemRef item, string staged, long length,
+        ContentRevision? copiedRevision, LinuxCopyArtifact? guarded = null)
     {
         Job.SetCurrent(item.Name + " (verifying)");
         Job.AddVerifyTotal(2 * length);
@@ -698,7 +852,9 @@ internal sealed class StreamTransferExecutor(Job job, IFileSystemOperations fs, 
                 using (var again = OpenExtractionSource(provider, item) ?? throw new IOException("The item has no readable content any more."))
                     theirs = HashContent(again, length, copiedRevision, Progress);
                 streamDone = 0;
-                var ours = PortableFileOperations.HashFile(staged, System.Security.Cryptography.HashAlgorithmName.SHA256, Job.Token, Progress, length);
+                var ours = guarded is null
+                    ? PortableFileOperations.HashFile(staged, System.Security.Cryptography.HashAlgorithmName.SHA256, Job.Token, Progress, length)
+                    : Convert.FromHexString(guarded.Hash(Progress, Job.Token));
                 return theirs.AsSpan().SequenceEqual(ours);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or NotSupportedException)
@@ -761,11 +917,20 @@ internal sealed class StreamTransferExecutor(Job job, IFileSystemOperations fs, 
 
     private const int ResumeCheckBytes = 64 * 1024;
 
-    private static IContentSource? OpenExtractionSource(ResourceProvider provider, ItemRef item)
+    private IContentSource? OpenExtractionSource(ResourceProvider provider, ItemRef item)
     {
-        var opened = OperatingSystem.IsWindows() && provider is IUnprotectedContentOutput derived
-            ? derived.OpenUnprotectedOutput(item, ContentOutputKind.Extraction)
-            : provider.OpenContent(item);
+        // A reviewed local source is read through its held review; an archive or provider member through main's
+        // operation-scoped reader (Windows extraction reads through the unprotected-output route there).
+        if (item.Parent.IsFileSystem)
+        {
+            if (Job.Request.ExpectedSources?.TryGetValue(item, out var reviewed) == true &&
+                item.FileSystemPath is { } path)
+                return new LinuxReviewedFileContentSource(path, reviewed, Fs, Job.Checkpoint);
+            if (Job.Request.RequireSourceListingRevision)
+                throw new IOException("A selected local source lacks a held file review.");
+        }
+        var opened = ArchiveReadOperation.OpenContent(provider, item, _archiveRead ??= new(Job.Token) { Lasting = true },
+            OperatingSystem.IsWindows() ? ContentOutputKind.Extraction : null, out _);
         return Content.ProgressiveContent.Sequential(opened);
     }
 

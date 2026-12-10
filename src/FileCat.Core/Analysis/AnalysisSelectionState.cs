@@ -26,6 +26,8 @@ public sealed class AnalysisSelectionState
     public void SetFocus(string key) => Focus = key;
     public void ResetNavigation(string scope = AnalysisTree.RootKey)
     { ArgumentNullException.ThrowIfNull(scope); Scope = scope; Focus = null; _back.Clear(); _forward.Clear(); }
+    /// <summary>Names the shown level by another key that shows the same entries (a single folder for the root), keeping focus and history.</summary>
+    public void ReplaceScope(string scope) { ArgumentNullException.ThrowIfNull(scope); Scope = scope; }
     private static void Push(LinkedList<string> history, string scope)
     {
         history.AddLast(scope);

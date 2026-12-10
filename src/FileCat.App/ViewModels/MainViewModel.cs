@@ -46,8 +46,12 @@ public sealed partial class MainViewModel : ObservableObject
     {
         Services = services;
         services.Archives.PreparePasswordNavigation = PrepareArchiveReadNavigationAsync;
+        services.Zip.PreparePasswordNavigation = PrepareZipReadNavigationAsync;
         Workspace = new WorkspaceViewModel(services);
         services.ShowAnalysisPanelFolder = ShowReadOnlyAnalysisFolder;
+        services.ShowAnalysisPanelTarget = ShowAnalysisPanelTarget;
+        services.SelectAnalysisPanelTarget = target => ShowAnalysisPanelLocation(target.Parent, target.Name);
+        services.ActivePanelFolder = ActiveDiskSpaceFolder;
         AttachRemoteInteraction();
         _drives = services.Drives.Listen(change => services.Ui.Post(() => OnDrivesChanged(change)));
         services.Saved += OnStateSaved;
@@ -345,6 +349,14 @@ public sealed partial class MainViewModel : ObservableObject
     /// never saves over the original — not on exit, not in the minute's autosave (plan §19.1).
     /// </summary>
     public bool WorkspaceReadOnly { get; private set; }
+    private WorkspaceAutosaveSlot? _workspaceAutosaveSlot;
+    private bool _workspaceAutosaveRequiresSlot;
+
+    internal void ConfigureWorkspaceAutosave(WorkspaceAutosaveSlot? slot, bool requireSlot)
+    {
+        _workspaceAutosaveSlot = slot;
+        _workspaceAutosaveRequiresSlot = requireSlot;
+    }
     private bool WorkspaceOversized { get; set; }
     private bool WorkspaceUnavailable { get; set; }
 
@@ -391,11 +403,19 @@ public sealed partial class MainViewModel : ObservableObject
             return;
         }
         if (WorkspaceReadOnly) return;
+        if (_workspaceAutosaveRequiresSlot && _workspaceAutosaveSlot is null) return;
+        try { _workspaceAutosaveSlot?.Verify(); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ObjectDisposedException)
+        {
+            Services.ReportSaveFailure("window layout", ex);
+            return;
+        }
         try
         {
-            JsonFileStore.Save(Services.Paths.WorkspaceFile, Workspace.ToState(LastPlacement), StateJsonContext.Default.WorkspaceState);
+            JsonFileStore.Save(_workspaceAutosaveSlot?.WorkspacePath ?? Services.Paths.WorkspaceFile,
+                Workspace.ToState(LastPlacement), StateJsonContext.Default.WorkspaceState);
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ObjectDisposedException)
         {
             Services.ReportSaveFailure("window layout", ex);
         }

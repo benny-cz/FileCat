@@ -83,7 +83,10 @@ public sealed partial class MainViewModel
             int problems = rows.Count(r => r.Problem is not null);
             summary.Text = problems > 0
                 ? $"{Formatters.Plural(problems, "item has a problem", "items have problems")}; nothing runs until every command can."
-                : $"{Formatters.Plural(rows.Count, "command runs", "commands run")} one after another, each in its item's folder." + (rows.Count > 500 ? " The first 500 are shown." : "");
+                : $"{Formatters.Plural(rows.Count, "command runs", "commands run")} one after another, each in its item's folder." +
+                    // Programs come from PATH, never from that folder (I16): one there runs by its path.
+                    (spec.ShellMode ? $" A program in that folder runs only by its path, such as {(OperatingSystem.IsWindows() ? ".\\name" : "./name")}." : "") +
+                    (rows.Count > 500 ? " The first 500 are shown." : "");
             summary.Classes.Set("error", problems > 0);
         }
         var debounce = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
@@ -102,7 +105,7 @@ public sealed partial class MainViewModel
                 {
                     HorizontalAlignment = HorizontalAlignment.Left,
                     Classes = { "muted", "small" }, TextWrapping = TextWrapping.Wrap, MaxWidth = 640,
-                    Text = "{file} full path · {name} name · {stem} name without extension · {ext} extension · {dir} item's folder · {target} target panel folder · {index} 1, 2, 3… · Up and Down recall earlier commands",
+                    Text = "{file} full path · {name} name · {stem} name without extension · {ext} extension · {dir} item's folder · {target} target panel folder · {index} 1, 2, 3… · FileCat quotes each value, so write them without quotes · Up and Down recall earlier commands",
                 },
                 shell,
                 preview,

@@ -34,6 +34,22 @@ static class AppHost
         return bound;
     }
 
+    /// <summary>The app name a launcher carries where <paramref name="template"/> has its placeholder: the name of a plain
+    /// DLL file, or null. A renamed launcher (the terminal's <c>filecat-tui</c> bound to <c>FileCat.dll</c>) is named
+    /// differently from its app; <see cref="TryRelate"/> still checks every byte against the template bound to it.</summary>
+    public static string? BoundName(byte[] template, byte[] shipped)
+    {
+        int at = template.AsSpan().IndexOf(Placeholder);
+        if (at < 0 || template.AsSpan(at + 1).IndexOf(Placeholder) >= 0 || shipped.Length < at + Placeholder.Length) return null;
+        ReadOnlySpan<byte> field = shipped.AsSpan(at, Placeholder.Length);
+        int end = field.IndexOf((byte)0);
+        if (end <= 0 || field[end..].ContainsAnyExcept((byte)0)) return null;
+        string name;
+        try { name = new UTF8Encoding(false, true).GetString(field[..end]); }
+        catch (DecoderFallbackException) { return null; }
+        return name.EndsWith(".dll", StringComparison.Ordinal) && name.Length > 4 && name.IndexOfAny(['/', '\\', ':']) < 0 ? name : null;
+    }
+
     /// <summary>Whether <paramref name="shipped"/> is the bound template, changed only in the ways publishing, signing
     /// and packaging change it; <paramref name="relation"/> then says how, and otherwise <paramref name="mismatch"/> says
     /// what differs.</summary>

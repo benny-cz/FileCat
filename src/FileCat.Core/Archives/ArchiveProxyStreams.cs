@@ -17,6 +17,7 @@ public sealed class ArchiveIoAuthority : IDisposable
     private readonly Func<int, Stream> _openSource;
     private readonly ArchiveStageProxy _stage;
     private readonly long _maximumSourceIo;
+    private readonly CancellationToken _cancellation;
     private long _sourceIo;
     private long _sourceOpens;
     private Stream? _current;
@@ -24,7 +25,7 @@ public sealed class ArchiveIoAuthority : IDisposable
     private bool _poisoned;
 
     public ArchiveIoAuthority(IReadOnlyList<ArchiveInputGrant> grants, Func<int, Stream> openSource,
-        ArchiveStageProxy stage, long maximumSourceIo)
+        ArchiveStageProxy stage, long maximumSourceIo, CancellationToken cancellation = default)
     {
         // Complete 7z observation/reuse/final revision checks need six source passes; BCJ2 needs four capture passes.
         // The caller still fixes the actual role/profile allowance, and the derivation below binds it to real grants.
@@ -45,6 +46,7 @@ public sealed class ArchiveIoAuthority : IDisposable
         _openSource = openSource;
         _stage = stage;
         _maximumSourceIo = maximumSourceIo;
+        _cancellation = cancellation;
     }
 
     public ArchiveWorkerFrame Handle(ArchiveWorkerFrame request)
@@ -96,7 +98,14 @@ public sealed class ArchiveIoAuthority : IDisposable
                             catch { opened.Dispose(); throw; }
                         }
                         _current!.Position = offset;
-                        read = _current.Read(reply.AsSpan(12));
+                        // A short native completion is filled inside this request, so that it never spends the grant a
+                        // second time (CAB plan §5.7.1); a read of nothing stops the filling: the file ended early.
+                        read = 0;
+                        for (int got = -1; read < count && got != 0; read += got)
+                        {
+                            if (read != 0) _cancellation.ThrowIfCancellationRequested();
+                            got = _current.Read(reply.AsSpan(12 + read));
+                        }
                         if (read == 0 && count != 0) throw Changed();
                     }
                     if (read != count) Array.Resize(ref reply, 12 + read);

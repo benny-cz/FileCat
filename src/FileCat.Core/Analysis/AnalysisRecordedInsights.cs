@@ -108,8 +108,11 @@ internal sealed partial class AnalysisRecipePreviews
         UInt128 order = issue.State switch { MeasurementState.Failed => 4, MeasurementState.Changed => 3, MeasurementState.Unsupported => 2, _ => 1 };
         var priority = (true, order, ulong.MaxValue - row);
         if (!AdmitRow(priority)) return;
+        // I-01: the reason in words first; the recorded code and state stay for anyone who wants them, the state in words
+        // (L-03, review round 1, #16), as Coverage details shows them.
+        var (reason, advice) = AnalysisReadFailure.Describe(issue.Code);
         var evidence = new AnalysisRecipeFinding(AnalysisRecipeMatch.Candidate,
-            $"{issue.State} observation · issue {AnalysisNames.Display(issue.Code, 160)}.");
+            $"{reason}. {advice} {AnalysisReadFailure.Recorded(issue, 160)}");
         Enqueue(new(path?.Id ?? 0, root, path is null ? "Location observation" : AnalysisNames.DisplayName(path, 256), Unmeasured, evidence), priority);
     }
 

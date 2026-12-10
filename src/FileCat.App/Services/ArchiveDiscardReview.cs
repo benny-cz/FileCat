@@ -27,13 +27,8 @@ internal sealed class ArchiveDiscardReview : IArchiveRetainedCleanupReview
     public string ActionLabel => "Remove unfinished files";
     public string CompletedText => "Removed the unfinished files of an archive change that was never saved.";
 
-    internal static bool CanOffer(InterruptedJob job)
-    {
-        var facts = job.ArchiveTransactions;
-        return ArchiveCleanupReview.CommonScope(job) && facts.ContentUpdates.Count == 0 && facts.ContentCleanups.Count == 0 &&
-            facts.CreationCleanups.Count == 0 && facts.ExchangeUpdates.Count == 0 && ArchiveDiscardFacts.IsDiscardable(facts.Transactions[0]) &&
-            facts.Discards.All(discard => discard.Nonce == facts.Transactions[0].Nonce) && facts.Discards.Count <= 1;
-    }
+    internal static bool CanOffer(InterruptedJob job) =>
+        ArchiveRetainedRecoveryPolicy.Classify(job) == ArchiveRetainedRecoveryKind.DiscardUnpublished;
 
     internal ArchiveDiscardReview(IArchiveDiscardLease lease)
     {

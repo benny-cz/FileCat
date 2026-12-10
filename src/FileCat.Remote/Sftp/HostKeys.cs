@@ -46,12 +46,15 @@ public sealed class HostKeyTrust
     private const int MaxLineChars = 64 << 10, MaxEntriesPerServer = 1024;
     private readonly string _ownFile;
     private readonly IReadOnlyList<string> _seedFiles;
+    private readonly AccountMutationCoordinator? _mutationCoordinator;
     private readonly object _lock = new();
 
-    public HostKeyTrust(string ownFile, IReadOnlyList<string>? seedFiles = null)
+    public HostKeyTrust(string ownFile, IReadOnlyList<string>? seedFiles = null,
+        AccountMutationCoordinator? mutationCoordinator = null)
     {
         _ownFile = ownFile;
         _seedFiles = seedFiles ?? DefaultSeedFiles();
+        _mutationCoordinator = mutationCoordinator;
     }
 
     public static IReadOnlyList<string> DefaultSeedFiles()
@@ -108,6 +111,19 @@ public sealed class HostKeyTrust
 
     /// <summary>Remembers the key in FileCat's own file, replacing any earlier key of the same type for the server.</summary>
     public void Remember(string host, int port, byte[] keyBlob)
+        => RememberCore(host, port, keyBlob, approved: null);
+
+    /// <summary>Persist only the exact trust question the person approved; a changed question needs new consent.</summary>
+    public void Remember(HostKeyCheck approved, byte[] keyBlob)
+    {
+        ArgumentNullException.ThrowIfNull(approved);
+        if (approved.Status is not (HostKeyStatus.Unknown or HostKeyStatus.Changed) ||
+            approved.KeyType != KeyTypeOf(keyBlob) || approved.Fingerprint != Fingerprint(keyBlob))
+            throw new IOException("The approved host-key question does not match the presented key.");
+        RememberCore(approved.Host, approved.Port, keyBlob, approved);
+    }
+
+    private void RememberCore(string host, int port, byte[] keyBlob, HostKeyCheck? approved)
     {
         if (ProcessAuthority.IsElevatedOrRoot)
             throw new IOException($"FileCat does not read or save user-profile host-key trust while running {ProcessAuthority.RunningAs}. " +
@@ -116,27 +132,45 @@ public sealed class HostKeyTrust
         string pattern = port == 22 ? host : $"[{host}]:{port}";
         lock (_lock)
         {
-            var keep = new List<string>();
-            if (File.Exists(_ownFile))
+            using var owner = _mutationCoordinator?.TryAcquire();
+            if (_mutationCoordinator is not null && owner is null)
+                throw new IOException("Another FileCat session owns account file changes; host-key trust was not saved.");
+            owner?.Verify();
+            SharedTrustWriter.WithClaim(_ownFile, verify =>
             {
-                var lines = BoundedTrustText.ReadLines(_ownFile, MaxKnownHostsBytes);
-                if (lines is null)
+                if (approved is not null)
                 {
-                    AppLog.Warn("FileCat's known-hosts file exceeds its input budget; existing trust entries were left untouched.");
-                    return;
+                    HostKeyCheck current = Check(host, port, keyBlob);
+                    if (current.Status == HostKeyStatus.Trusted) return;
+                    if (current != approved)
+                        throw new IOException("Host-key trust changed in another session. Review the current key again.");
                 }
-                foreach (var line in lines)
+                var keep = new List<string>();
+                if (File.Exists(_ownFile))
                 {
-                    var entry = KnownHostEntry.Parse(line);
-                    if (entry is not null && !entry.Revoked && entry.KeyType == type && entry.Matches(host, port)) continue;
-                    keep.Add(line);
+                    var lines = BoundedTrustText.ReadLines(_ownFile, MaxKnownHostsBytes);
+                    if (lines is null)
+                    {
+                        if (approved is not null)
+                            throw new IOException("FileCat's known-hosts file exceeds its input budget; trust was not saved.");
+                        AppLog.Warn("FileCat's known-hosts file exceeds its input budget; existing trust entries were left untouched.");
+                        return;
+                    }
+                    foreach (var line in lines)
+                    {
+                        var entry = KnownHostEntry.Parse(line);
+                        if (entry is not null && !entry.Revoked && entry.KeyType == type && entry.Matches(host, port)) continue;
+                        keep.Add(line);
+                    }
                 }
-            }
-            keep.Add($"{pattern} {type} {Convert.ToBase64String(keyBlob)}");
-            Directory.CreateDirectory(Path.GetDirectoryName(_ownFile)!);
-            string temp = _ownFile + ".tmp";
-            File.WriteAllText(temp, string.Join('\n', keep) + "\n", new UTF8Encoding(false));
-            File.Move(temp, _ownFile, overwrite: true);
+                keep.Add($"{pattern} {type} {Convert.ToBase64String(keyBlob)}");
+                SharedTrustWriter.ReplaceLines(_ownFile, keep, MaxKnownHostsBytes, () =>
+                {
+                    owner?.Verify();
+                    verify();
+                });
+            });
+            owner?.Verify();
         }
     }
 

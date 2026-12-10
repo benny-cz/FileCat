@@ -45,7 +45,7 @@ public sealed partial class DiskSpaceWindow
             $"and {DiskSpaceViewModel.Bytes((UInt128)AnalysisLimits.ProfileScratchBytes)} across the active profile. " +
             "FileCat checks available space before writing and preserves a free-space reserve.");
 
-        return _dialogs.ShowCustomAsync("Disk space resource limits", body,
-            [new DialogButton("Close limits", true, IsDefault: true, IsCancel: true)]);
+        return _dialogs.ShowCustomAsync("Disk usage resource limits", body,
+            [new DialogButton("Close", true, IsDefault: true, IsCancel: true)]);
     }
 }

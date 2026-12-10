@@ -215,11 +215,16 @@ public static class BulkRenameRunner
     /// <param name="journal">Temporary rename intents are flushed before the first move. A failed rollback leaves its
     /// intent open and the journal unfinished, so interrupted-operation recovery can still find it.</param>
     /// <param name="completed">One notification per outcome, including outcomes completed before cancellation.</param>
+    /// <param name="verifyStaged">With <paramref name="alwaysStage"/>, checks the object set aside under its temporary name
+    /// (and again just before it takes its new name); a refusal puts it back under its old name, unrenamed. Together they
+    /// bind each rename to the reviewed object rather than to whatever occupies its path.</param>
     public static IReadOnlyList<Outcome> Run(IReadOnlyList<Pair> pairs, IFileSystemOperations fs, Action checkpoint,
-        Func<Pair, FileSystemItemInfo, string?>? guard = null, JobJournal? journal = null, Action<int, Outcome>? completed = null)
+        Func<Pair, FileSystemItemInfo, string?>? guard = null, JobJournal? journal = null, Action<int, Outcome>? completed = null,
+        Func<int, string, string?>? verifyStaged = null, bool alwaysStage = false)
     {
         var sources = new HashSet<string>(pairs.Select(p => p.Source), PathUtil.SafetyComparer);
-        bool dependent = pairs.Any(p => sources.Contains(p.Target) && !string.Equals(p.Source, p.Target, StringComparison.OrdinalIgnoreCase));
+        bool dependent = alwaysStage ||
+            pairs.Any(p => sources.Contains(p.Target) && !string.Equals(p.Source, p.Target, StringComparison.OrdinalIgnoreCase));
         var outcomes = new Outcome?[pairs.Count];
         var staged = new string?[pairs.Count];
         var steps = new int[pairs.Count];
@@ -237,6 +242,11 @@ public static class BulkRenameRunner
                 journal!.Done(steps[i], outcome.Done ? StepOutcome.Committed : StepOutcome.Failed, outcome.Error);
         }
         Outcome Refused(int i, string reason) => new(pairs[i].Source, pairs[i].Target, false, reason, 0, 0) { Kept = true };
+        Outcome KeptBack(int i, string reason)
+        {
+            var back = RollBack(i, reason, false);
+            return back.UnresolvedTemporaryPath is null ? back with { Kept = true } : back;
+        }
         Outcome RollBack(int i, string reason, bool canceled)
         {
             var p = pairs[i];
@@ -271,7 +281,8 @@ public static class BulkRenameRunner
                     if (guard?.Invoke(p, info) is { } refused) { Finish(i, Refused(i, refused)); continue; }
                     try { fs.Move(p.Source, TempOf(i), false); staged[i] = TempOf(i); }
                     catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-                    { Finish(i, new(p.Source, p.Target, false, ErrorText.Describe(ex), 0, 0)); }
+                    { Finish(i, new(p.Source, p.Target, false, ErrorText.Describe(ex), 0, 0)); continue; }
+                    if (verifyStaged?.Invoke(i, TempOf(i)) is { } changed) Finish(i, KeptBack(i, changed));
                 }
             }
             publishing = true;
@@ -289,6 +300,7 @@ public static class BulkRenameRunner
                     Finish(i, Refused(i, "The item no longer exists.")); continue;
                 }
                 if (staged[i] is null && guard?.Invoke(p, info) is { } refused) { Finish(i, Refused(i, refused)); continue; }
+                if (staged[i] is { } set && verifyStaged?.Invoke(i, set) is { } replaced) { Finish(i, KeptBack(i, replaced)); continue; }
                 bool caseOnly = string.Equals(from, p.Target, StringComparison.OrdinalIgnoreCase);
                 try
                 {
@@ -355,7 +367,31 @@ internal sealed class BulkRenameExecutor(Job job, IFileSystemOperations fs, JobJ
             index.Add(i);
         }
         Job.AddTotals(pairs.Count, 0);
-        var outcomes = BulkRenameRunner.Run(pairs, Fs, Job.Checkpoint, journal: Journal);
+        // A reviewed request (the terminal's) binds each rename to the object it reviewed: the path must still match the
+        // review, the object is set aside under a FileCat temporary name first, and only an object with the reviewed
+        // identity there takes its new name; anything else is put back under its old name.
+        Func<BulkRenameRunner.Pair, FileSystemItemInfo, string?>? guard = null;
+        Func<int, string, string?>? verifyStaged = null;
+        if (Job.Request.ExpectedSources is { } expected)
+        {
+            SourcePathReview? ReviewOf(int pair) => expected.TryGetValue(sources[index[pair]], out var review) ? review : null;
+            guard = (pair, _) =>
+            {
+                int k = pairs.IndexOf(pair);
+                return k >= 0 && ReviewOf(k) is { } review && review.Matches(pair.Source, Fs, Job.Checkpoint) ? null
+                    : "It changed after the review, so it keeps its name.";
+            };
+            verifyStaged = (k, temp) =>
+            {
+                if (ReviewOf(k) is not { Identity: { } identity } review) return "Its reviewed identity is unavailable, so it keeps its name.";
+                var info = Fs.TryGetInfo(temp);
+                return info is not null && Fs.GetFileIdentity(temp) == identity && info.IsDirectory == review.Info.IsDirectory &&
+                    info.IsLink == review.Info.IsLink && info.Size == review.Info.Size && info.ModifiedUtc == review.Info.ModifiedUtc
+                    ? null : "Another object took its place after the review; it was put back and keeps its name.";
+            };
+        }
+        var outcomes = BulkRenameRunner.Run(pairs, Fs, Job.Checkpoint, guard, Journal, verifyStaged: verifyStaged,
+            alwaysStage: verifyStaged is not null);
         var undo = new List<UndoStep>();
         for (int k = 0; k < outcomes.Count; k++)
         {

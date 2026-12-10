@@ -51,6 +51,7 @@ public abstract partial class AnalysisChartControl
         double pixels = layout is SunburstControl ? Math.PI * Math.Min(layout.PlotBounds.Width, layout.PlotBounds.Height) : layout.PlotBounds.Width * layout.PlotBounds.Height;
         var rows = layout.DisplayRows(view.Scope, total, (layout is SunburstControl ? 3 : 24) / Math.Max(1, pixels), 2048);
         var parts = layout.Layout(rows.Where(row => row.Value > 0).ToImmutableArray(), layout.PlotBounds, total);
+        layout.SunburstLevels = parts.Length == 0 ? 1 : parts.Max(part => part.Depth) + 1;
         var palette = ThemeManager.Current;
         string ColorText(Color c) => $"#{c.R:X2}{c.G:X2}{c.B:X2}";
         var shapes = ImmutableArray.CreateBuilder<AnalysisChartShape>();
@@ -59,7 +60,7 @@ public abstract partial class AnalysisChartControl
         string ink = ColorText(AnalysisChartPalette.On(AnalysisChartPalette.Panel(palette), Color.Parse(palette.Text)));
         void Text(string value, double x, double y, double available, double size = 13, string? color = null, bool centered = false) =>
             texts.Add(new(AnalysisNames.Display(AnalysisChartScene.XmlText(AnalysisNames.Display(value, 512)), 512), new Rect(x, y, Math.Max(1, available), size + 6), color ?? ink, size, centered));
-        Text((comparison is null ? "FileCat disk space · " : "FileCat comparison · ") + ViewName, 20, 16, width - 240, 22);
+        Text((comparison is null ? "FileCat disk usage · " : "FileCat comparison · ") + ViewName, 20, 16, width - 240, 22);
         if (header.Coverage != NamespaceCoverage.CompleteUnderPolicy) Text("PARTIAL", width - 200, 16, 180, 22);
         string metric = header.Metric switch { AnalysisMetric.FileSize => "File size (bytes)", AnalysisMetric.UniqueFileSize => "Unique file size (bytes)", AnalysisMetric.OnDisk => "On disk — reported (bytes)", _ => "Files (paths)" };
         Text("Metric: " + metric + " · Known scope value: " + total.ToString(CultureInfo.InvariantCulture), 20, 50, width - 40);
@@ -86,7 +87,7 @@ public abstract partial class AnalysisChartControl
             string? path = null;
             if (layout is SunburstControl)
             {
-                double radius = Math.Min(bounds.Width, bounds.Height) / 2, ring = (1 - layout.SunburstHoleRatio) / 4;
+                double radius = Math.Min(bounds.Width, bounds.Height) / 2, ring = layout.SunburstRing;
                 double outer = radius * (layout.SunburstHoleRatio + (part.Depth + 1) * ring), inner = radius * (layout.SunburstHoleRatio + part.Depth * ring);
                 double sweep = Math.Min(part.Sweep, 2 * Math.PI - .000001), end = part.Start + sweep;
                 string Point(double angle, double r) => F(bounds.Center.X + Math.Cos(angle) * r) + " " + F(bounds.Center.Y + Math.Sin(angle) * r);
@@ -95,7 +96,7 @@ public abstract partial class AnalysisChartControl
             }
             shapes.Add(new(bounds, path, ColorText(paint.Fill), ColorText(paint.Border), item.Synthetic || item.IdentityUnverified > 0));
             string label = redact ? "Item " + (++ordinal).ToString(CultureInfo.InvariantCulture) : AnalysisNames.Display(item.Name, 90);
-            if (layout is TreemapControl && bounds.Width > 72 && bounds.Height >= 30)
+            if (layout is TreemapControl && (!part.Branch || part.Band) && bounds.Width > 72 && bounds.Height >= 30)
             {
                 Text(label, bounds.X + 7, bounds.Y + 5, bounds.Width - 14, color: ColorText(paint.Text));
                 if (bounds.Height >= 48) Text(DiskSpaceViewModel.ValueText(item, view.Tree.Metric), bounds.X + 7, bounds.Y + 24, bounds.Width - 14, color: ColorText(paint.Text));
@@ -118,19 +119,35 @@ public abstract partial class AnalysisChartControl
         {
             double y = 184 + extra + legendRow++ * 25;
             var paint = AnalysisChartPalette.For(category.Key, palette);
-            shapes.Add(new(new Rect(width - 250, y, 14, 14), null, ColorText(paint.Fill), ColorText(paint.Border), false));
-            Text(category.Label, width - 230, y - 2, 210, 12);
+            // H-02: as in the window's legend, each entry is a rounded chip in its color, its name on it in the chip's text color.
+            var chip = new Rect(width - 250, y - 2, 230, 20);
+            shapes.Add(new(chip, AnalysisChartChips.RoundedChip(chip, 10), ColorText(paint.Fill), ColorText(paint.Border), false));
+            Text(category.Label, chip.X + 10, chip.Y + 1, chip.Width - 20, 12, ColorText(paint.Text));
         }
         if (comparison is not null) Text("Growth colors describe observed changes, not signed area. Full captured hierarchy; table filters do not restrict this image.", 20, height - 110, width - 40, 12);
         Text("Areas show known captured measures; unknown values are not zero. Shared charges are not reclaimable space.", 20, height - 86, width - 40, 12);
-        Text(comparison is null ? "Small items may be aggregated; this chart does not replace the complete table or inventory. Freshness: " + header.Freshness
-            : "Small items may be aggregated. Previous freshness: " + comparison.PreviousFreshness + " · Current freshness: " + comparison.CurrentFreshness, 20, height - 64, width - 40, 12);
+        Text(comparison is null ? "Small items may be aggregated; this chart does not replace the complete table or inventory. Observations: " + FileCat.App.ViewModels.DiskSpaceViewModel.FreshnessLabel(header.Freshness) + "."
+            : "Small items may be aggregated. Previous observations: " + FileCat.App.ViewModels.DiskSpaceViewModel.FreshnessLabel(comparison.PreviousFreshness) +
+              " · Current observations: " + FileCat.App.ViewModels.DiskSpaceViewModel.FreshnessLabel(comparison.CurrentFreshness) + ".", 20, height - 64, width - 40, 12);
         Text((redact ? "Names, locations and source identifiers omitted." : "Sensitive displayed names and scope included.") +
             (header.Taint.HasFlag(AnalysisTaint.PrivilegedDerived) ? " Includes privileged-derived observations." : "") +
             (header.Taint.HasFlag(AnalysisTaint.ImportedUnverified) ? " Imported, unverified observations." : ""), 20, height - 42, width - 40, 12);
         return new(width, height, ColorText(AnalysisChartPalette.Panel(palette)), shapes.ToImmutable(), texts.ToImmutable());
     }
     private static string F(double value) => value.ToString("0.########", CultureInfo.InvariantCulture);
+}
+
+internal static class AnalysisChartChips
+{
+    /// <summary>An SVG path for a rectangle with fully rounded ends (radius at most half its height).</summary>
+    internal static string RoundedChip(Rect r, double radius)
+    {
+        double k = Math.Min(radius, Math.Min(r.Width, r.Height) / 2);
+        string N(double v) => v.ToString("0.###", CultureInfo.InvariantCulture);
+        return $"M{N(r.X + k)},{N(r.Y)} H{N(r.Right - k)} A{N(k)},{N(k)} 0 0 1 {N(r.Right)},{N(r.Y + k)} V{N(r.Bottom - k)} " +
+            $"A{N(k)},{N(k)} 0 0 1 {N(r.Right - k)},{N(r.Bottom)} H{N(r.X + k)} A{N(k)},{N(k)} 0 0 1 {N(r.X)},{N(r.Bottom - k)} V{N(r.Y + k)} " +
+            $"A{N(k)},{N(k)} 0 0 1 {N(r.X + k)},{N(r.Y)} Z";
+    }
 }
 
 internal sealed record AnalysisChartShape(Rect Bounds, string? Path, string Fill, string Border, bool Dashed);

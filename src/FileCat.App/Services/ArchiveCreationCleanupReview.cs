@@ -13,11 +13,9 @@ internal sealed class ArchiveCreationCleanupReview : IArchiveRetainedCleanupRevi
     public IReadOnlyList<string> FilesToRemove { get; }
     public IReadOnlyList<string> ObservedAbsent { get; }
     public bool RemovesBackup => false;
-    public string TargetDescription => "The current archive matches the verified creation. Only its recorded private sidecars will be removed.";
-    internal static bool CanOffer(InterruptedJob job) => ArchiveCleanupReview.CommonScope(job) &&
-        job.ArchiveTransactions.ContentUpdates.Count == 0 && job.ArchiveTransactions.ContentCleanups.Count == 0 &&
-        job.ArchiveTransactions.Transactions[0].Original is null && job.ArchiveTransactions.CreationCleanups.Count == 1 &&
-        job.ArchiveTransactions.Transactions[0].Nonce == job.ArchiveTransactions.CreationCleanups[0].Nonce;
+    public string TargetDescription => "The journal records a verified creation. The current archive and private files are checked again before cleanup.";
+    internal static bool CanOffer(InterruptedJob job) =>
+        ArchiveRetainedRecoveryPolicy.Classify(job) == ArchiveRetainedRecoveryKind.CreationCleanup;
     internal ArchiveCreationCleanupReview(IArchiveCreationCleanupLease lease, string archivePath)
     {
         this.lease = lease; ArchivePath = archivePath;

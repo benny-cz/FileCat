@@ -17,6 +17,7 @@ internal static partial class Program
     private static int Main(string[] args)
     {
         if (args is [WindowsEfsCapiWorker.Argument, var pipe, var parent]) return WindowsEfsCapiWorker.Run(pipe, parent);
+        if (args is [ShellHostProtocol.TrustArgument]) return CabinetTrust.Serve();
         if (!OperatingSystem.IsWindows() || args.Length == 0 || args[0] != ShellHostProtocol.ServeArgument) return 2;
         bool testFaults = args.Contains(ShellHostProtocol.TestFaultsArgument);
         Mitigations.Apply();

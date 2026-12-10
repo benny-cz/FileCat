@@ -12,6 +12,8 @@ namespace FileCat.App.ViewModels;
 
 public sealed partial class MainViewModel
 {
+    private const string SignedCabinetChangeHint = "This cabinet is digitally signed. The change removes its signature; the job asks you to confirm that before it rebuilds the cabinet.";
+
     private sealed class NativeArchiveCommand(ArchiveTargetReview target, ArchiveMemberCommandReview members,
         ArchiveJobPassword? password) : IDisposable
     {
@@ -19,6 +21,8 @@ public sealed partial class MainViewModel
         internal ArchiveMemberCommandReview Members { get; } = members;
         private ArchiveJobPassword? secret = password;
         internal ArchiveJobPassword? Password => secret;
+        internal bool SignedCabinet => Target.Profile.Format == ArchiveWriteFormat.Cab &&
+            ArchiveCabFeatures.CarriesSignature(Target.Assessment.Manifest.Features);
         internal ArchiveJobPassword? TakePassword() { var value = secret; secret = null; return value; }
         public void Dispose() { secret?.Dispose(); secret = null; }
     }
@@ -46,7 +50,7 @@ public sealed partial class MainViewModel
             if (requestedProfile.Format != profile.Format) throw new NotSupportedException("The saved edit profile does not match this archive.");
             // Re-discover protection with the current password; retain the explicitly saved codec options.
             profile = new(requestedProfile.Format, requestedProfile.Version, requestedProfile.CompressionLevel,
-                requestedProfile.DictionaryBytes, requestedProfile.SevenZip, requestedProfile.Rar5);
+                requestedProfile.DictionaryBytes, requestedProfile.SevenZip, requestedProfile.Rar5, cab: requestedProfile.Cab);
         }
         var probe = new ArchivePlan(path, null, [], Profile: profile) { MoveSources = moveSources };
         if (!Services.Jobs.CanReviewArchive(probe))
@@ -86,7 +90,8 @@ public sealed partial class MainViewModel
         // A controlled refusal says why in the plan's words for this format (§11.7), for example that a ZIP holds metadata
         // the worker profile cannot preserve and is therefore read-only here; the worker's own message is technical.
         catch (ArchiveWriteException error)
-        { if (!Services.Io.IsStopped) Notify("Cannot update this archive: " + ArchiveWriteMessages.ForUser(error, profile.Format, null), true); return null; }
+        { if (!Services.Io.IsStopped) Notify("Cannot update this archive: " +
+            (ArchiveWriteMessages.Attached(error) ?? ArchiveWriteMessages.ForUser(error, profile.Format, null)), true); return null; }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or NotSupportedException or ArgumentException or System.ComponentModel.Win32Exception)
         { if (!Services.Io.IsStopped) Notify("Cannot update this archive: " + Formatters.SafeName(error.Message), true); return null; }
         finally { password?.Dispose(); }
@@ -114,6 +119,7 @@ public sealed partial class MainViewModel
         var body = new StackPanel { Spacing = 10, Children = {
             new TextBlock { Text = System.IO.Path.GetFileName(path), TextWrapping = TextWrapping.Wrap, MaxWidth = 620, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left },
             new TextBlock { Text = retry ? "The password did not unlock a verifiable archive. Try again, or cancel to leave it unchanged."
+                : reading && format == ArchiveWriteFormat.Zip ? "Enter the password to open this archive's protected members. It is kept only while its tabs or borrowed content remain open."
                 : reading ? "Enter the password to browse and extract this archive. It is kept only while its tabs or borrowed content remain open."
                 : "Enter the existing password to check this archive. Its protection will be preserved.", TextWrapping = TextWrapping.Wrap, MaxWidth = 620, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left },
             password, problem,
@@ -209,7 +215,8 @@ public sealed partial class MainViewModel
             string samples = ArchiveJobReviewText.Samples(scopes.Values.Take(8).Select(NativeScopeText));
             if (!await Dialogs.ConfirmAsync("Remove from archive", $"Remove {total:N0} stored entries from {System.IO.Path.GetFileName(command.Target.Path)}? " +
                 "Selected folders include all their descendants and stored directory records. Removed members do not go to " + RecycleText.Destination + ". " +
-                "The whole archive will be rebuilt and checked.\n" + samples, "Remove", danger: true)) return;
+                "The whole archive will be rebuilt and checked.\n" + samples +
+                (command.SignedCabinet ? "\n" + SignedCabinetChangeHint : ""), "Remove", danger: true)) return;
             var reviewed = await ReviewNativeMemberChangesAsync(command, scopes.Values.Select(scope => scope.Change(ArchiveChangeKind.Delete)).ToArray());
             // Plan §11.4: focus the nearest surviving row, never another copy that shares a removed name.
             string? neighbor = SurvivingNeighbor(origin, frozen.Select(item => item.Name).ToHashSet(StringComparer.Ordinal));
@@ -270,8 +277,9 @@ public sealed partial class MainViewModel
                 string? answer = sameRow ? await View.RenameInlineAsync(prompt) : (await Dialogs.PromptAsync(prompt))?.Text;
                 if (answer is null) return;
                 draft = answer;
-                if ((directory || scope.Copies > 1) && !await Dialogs.ConfirmAsync("Rename in archive",
-                    $"Rename {NativeScopeText(scope)} to “{Formatters.SafeName(answer)}”? The whole archive will be rebuilt and checked.", "Rename")) return;
+                if ((directory || scope.Copies > 1 || command.SignedCabinet) && !await Dialogs.ConfirmAsync("Rename in archive",
+                    $"Rename {NativeScopeText(scope)} to “{Formatters.SafeName(answer)}”? The whole archive will be rebuilt and checked." +
+                    (command.SignedCabinet ? " " + SignedCabinetChangeHint : ""), "Rename")) return;
                 string destination = InArchive(folder, answer) + (directory ? "/" : "");
                 var reviewed = await ReviewNativeMemberChangesAsync(command, [scope.Change(ArchiveChangeKind.Rename, destination)]);
                 if (reviewed is null) return;

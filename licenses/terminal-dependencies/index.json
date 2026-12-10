@@ -1,0 +1,1689 @@
+{
+ "SchemaVersion": 1,
+ "Scope": "Resolved FileCat.Terminal.CompatHost (filecat-tui) NuGet graph, including RID alternatives; this is not a list of components actually shipped in each terminal artifact",
+ "Generator": "eng/TerminalNotices/make-terminal-notice-snapshot.py",
+ "Files": [
+  {
+   "Path": "nuget/bouncycastle.cryptography/2.7.0/LICENSE.md",
+   "Bytes": 1186,
+   "SHA256": "be0592a6c76f398356fbf252a4fb43476fb3ca3c45331428c2f4f22c499e8311",
+   "Source": "NuGet archive member",
+   "ArchiveMember": "LICENSE.md",
+   "PackageID": "bouncycastle.cryptography",
+   "PackageVersion": "2.7.0",
+   "PackageArchiveSHA256": "f091ffccab4d03993e660bace277659a79dee0972f54d7f1f4bd46d680966241"
+  },
+  {
+   "Path": "nuget/fluentftp/55.0.0/LICENSE.TXT",
+   "Bytes": 1092,
+   "SHA256": "bb961fbe36659e8a1bb5769fc8041b504e4ecea2de445b6d2e3875077d5a7fbc",
+   "Source": "NuGet archive member",
+   "ArchiveMember": "LICENSE.TXT",
+   "PackageID": "fluentftp",
+   "PackageVersion": "55.0.0",
+   "PackageArchiveSHA256": "2f3127a23801c5a4336f153714b66d6213701cade63d874a8e9558533fcc720a"
+  },
+  {
+   "Path": "nuget/microsoft.extensions.configuration.abstractions/11.0.0/THIRD-PARTY-NOTICES.TXT",
+   "Bytes": 93617,
+   "SHA256": "e3a241a6cf35167d82bf7e081de9641c59d10d2dbd8824409817bed31980d407",
+   "Source": "NuGet archive member",
+   "ArchiveMember": "THIRD-PARTY-NOTICES.TXT",
+   "PackageID": "microsoft.extensions.configuration.abstractions",
+   "PackageVersion": "11.0.0",
+   "PackageArchiveSHA256": "408e96ed0ec019c9ca54ef2b30c7ac9de91e6dc06628c5681d2a9761c18bd85b"
+  },
+  {
+   "Path": "nuget/microsoft.extensions.configuration.binder/11.0.0/THIRD-PARTY-NOTICES.TXT",
+   "Bytes": 93617,
+   "SHA256": "e3a241a6cf35167d82bf7e081de9641c59d10d2dbd8824409817bed31980d407",
+   "Source": "NuGet archive member",
+   "ArchiveMember": "THIRD-PARTY-NOTICES.TXT",
+   "PackageID": "microsoft.extensions.configuration.binder",
+   "PackageVersion": "11.0.0",
+   "PackageArchiveSHA256": "26412d74b95c74fd56f79669d46f941858345f4caf1ab9b1db8a42a6b68c2dc9"
+  },
+  {
+   "Path": "nuget/microsoft.extensions.configuration.fileextensions/11.0.0/THIRD-PARTY-NOTICES.TXT",
+   "Bytes": 93617,
+   "SHA256": "e3a241a6cf35167d82bf7e081de9641c59d10d2dbd8824409817bed31980d407",
+   "Source": "NuGet archive member",
+   "ArchiveMember": "THIRD-PARTY-NOTICES.TXT",
+   "PackageID": "microsoft.extensions.configuration.fileextensions",
+   "PackageVersion": "11.0.0",
+   "PackageArchiveSHA256": "64db4d36fdcd3b3765116b922eb29e5face0f5b0e83dfb93a8ea27ade5fdc4f8"
+  },
+  {
+   "Path": "nuget/microsoft.extensions.configuration.json/11.0.0/THIRD-PARTY-NOTICES.TXT",
+   "Bytes": 93617,
+   "SHA256": "e3a241a6cf35167d82bf7e081de9641c59d10d2dbd8824409817bed31980d407",
+   "Source": "NuGet archive member",
+   "ArchiveMember": "THIRD-PARTY-NOTICES.TXT",
+   "PackageID": "microsoft.extensions.configuration.json",
+   "PackageVersion": "11.0.0",
+   "PackageArchiveSHA256": "6f8daadcabb8aaabe904163032aa0acca700fa09f25506ea64514ea8dd529406"
+  },
+  {
+   "Path": "nuget/microsoft.extensions.configuration/11.0.0/THIRD-PARTY-NOTICES.TXT",
+   "Bytes": 93617,
+   "SHA256": "e3a241a6cf35167d82bf7e081de9641c59d10d2dbd8824409817bed31980d407",
+   "Source": "NuGet archive member",
+   "ArchiveMember": "THIRD-PARTY-NOTICES.TXT",
+   "PackageID": "microsoft.extensions.configuration",
+   "PackageVersion": "11.0.0",
+   "PackageArchiveSHA256": "ebbd6d1496707e76ec87ef53661d65416e93d152bbaf0afdc6e125b9056eea2f"
+  },
+  {
+   "Path": "nuget/microsoft.extensions.dependencyinjection.abstractions/11.0.0/THIRD-PARTY-NOTICES.TXT",
+   "Bytes": 93617,
+   "SHA256": "e3a241a6cf35167d82bf7e081de9641c59d10d2dbd8824409817bed31980d407",
+   "Source": "NuGet archive member",
+   "ArchiveMember": "THIRD-PARTY-NOTICES.TXT",
+   "PackageID": "microsoft.extensions.dependencyinjection.abstractions",
+   "PackageVersion": "11.0.0",
+   "PackageArchiveSHA256": "2bb9ba44ab003c647b323e2c8a632b2e2ed54d735346340e1ea7787eaf37f270"
+  },
+  {
+   "Path": "nuget/microsoft.extensions.fileproviders.abstractions/11.0.0/THIRD-PARTY-NOTICES.TXT",
+   "Bytes": 93617,
+   "SHA256": "e3a241a6cf35167d82bf7e081de9641c59d10d2dbd8824409817bed31980d407",
+   "Source": "NuGet archive member",
+   "ArchiveMember": "THIRD-PARTY-NOTICES.TXT",
+   "PackageID": "microsoft.extensions.fileproviders.abstractions",
+   "PackageVersion": "11.0.0",
+   "PackageArchiveSHA256": "d59a0e432f045a04a91d63219c5a6cf9a15c2e68f60a53a35a97d20cbc458b84"
+  },
+  {
+   "Path": "nuget/microsoft.extensions.fileproviders.physical/11.0.0/THIRD-PARTY-NOTICES.TXT",
+   "Bytes": 93617,
+   "SHA256": "e3a241a6cf35167d82bf7e081de9641c59d10d2dbd8824409817bed31980d407",
+   "Source": "NuGet archive member",
+   "ArchiveMember": "THIRD-PARTY-NOTICES.TXT",
+   "PackageID": "microsoft.extensions.fileproviders.physical",
+   "PackageVersion": "11.0.0",
+   "PackageArchiveSHA256": "ddea7788afac7ba58730b1fc908f3bbadea380b169e7b1c29ae8d7b624f1a996"
+  },
+  {
+   "Path": "nuget/microsoft.extensions.filesystemglobbing/11.0.0/THIRD-PARTY-NOTICES.TXT",
+   "Bytes": 93617,
+   "SHA256": "e3a241a6cf35167d82bf7e081de9641c59d10d2dbd8824409817bed31980d407",
+   "Source": "NuGet archive member",
+   "ArchiveMember": "THIRD-PARTY-NOTICES.TXT",
+   "PackageID": "microsoft.extensions.filesystemglobbing",
+   "PackageVersion": "11.0.0",
+   "PackageArchiveSHA256": "30bcc2204d9c27756662058e940c6e665d47e86b46deccaa5ad844791fede548"
+  },
+  {
+   "Path": "nuget/microsoft.extensions.logging.abstractions/11.0.0/THIRD-PARTY-NOTICES.TXT",
+   "Bytes": 93617,
+   "SHA256": "e3a241a6cf35167d82bf7e081de9641c59d10d2dbd8824409817bed31980d407",
+   "Source": "NuGet archive member",
+   "ArchiveMember": "THIRD-PARTY-NOTICES.TXT",
+   "PackageID": "microsoft.extensions.logging.abstractions",
+   "PackageVersion": "11.0.0",
+   "PackageArchiveSHA256": "8bf2e244848021a81502e342d7ae282f60f04c9d57a8c4e2ea5219293941fc71"
+  },
+  {
+   "Path": "nuget/microsoft.extensions.options/11.0.0/THIRD-PARTY-NOTICES.TXT",
+   "Bytes": 93617,
+   "SHA256": "e3a241a6cf35167d82bf7e081de9641c59d10d2dbd8824409817bed31980d407",
+   "Source": "NuGet archive member",
+   "ArchiveMember": "THIRD-PARTY-NOTICES.TXT",
+   "PackageID": "microsoft.extensions.options",
+   "PackageVersion": "11.0.0",
+   "PackageArchiveSHA256": "bf32112e786768ba6ed07f4a84ded2ce81d9d316e3c0f56a494f4f75e1f618a5"
+  },
+  {
+   "Path": "nuget/microsoft.extensions.primitives/11.0.0/THIRD-PARTY-NOTICES.TXT",
+   "Bytes": 93617,
+   "SHA256": "e3a241a6cf35167d82bf7e081de9641c59d10d2dbd8824409817bed31980d407",
+   "Source": "NuGet archive member",
+   "ArchiveMember": "THIRD-PARTY-NOTICES.TXT",
+   "PackageID": "microsoft.extensions.primitives",
+   "PackageVersion": "11.0.0",
+   "PackageArchiveSHA256": "9a50d36b575222def721c36babaeace2b0af6f6007671fae0ec9008a5ada3913"
+  },
+  {
+   "Path": "nuget/microsoft.web.webview2/1.0.3179.45/LICENSE.txt",
+   "Bytes": 1487,
+   "SHA256": "0af8f1b807512aae39c2ac1aa4d0cae65cabecb6fd554b8439a5162a0d6eca55",
+   "Source": "NuGet archive member",
+   "ArchiveMember": "LICENSE.txt",
+   "PackageID": "microsoft.web.webview2",
+   "PackageVersion": "1.0.3179.45",
+   "PackageArchiveSHA256": "70bd381c5d67f97a6a80294001cde125ab5b24b6d36098ad901d8e15efd752d0"
+  },
+  {
+   "Path": "nuget/microsoft.web.webview2/1.0.3179.45/NOTICE.txt",
+   "Bytes": 3894,
+   "SHA256": "106423785c5b7eba0a8e61d1837f2132e9c828e20ad530f565d981c1df60dd90",
+   "Source": "NuGet archive member",
+   "ArchiveMember": "NOTICE.txt",
+   "PackageID": "microsoft.web.webview2",
+   "PackageVersion": "1.0.3179.45",
+   "PackageArchiveSHA256": "70bd381c5d67f97a6a80294001cde125ab5b24b6d36098ad901d8e15efd752d0"
+  },
+  {
+   "Path": "nuget/onigwrap/1.0.11/THIRD-PARTY-NOTICES.TXT",
+   "Bytes": 4875,
+   "SHA256": "5662cc07e23c65fd5d3790d9b8a4d7113f1de881de150a0e93296a2faa1418a9",
+   "Source": "NuGet archive member",
+   "ArchiveMember": "THIRD-PARTY-NOTICES.TXT",
+   "PackageID": "onigwrap",
+   "PackageVersion": "1.0.11",
+   "PackageArchiveSHA256": "1a205b67c2c26dee11939c7024448a4fce8065ade8f85e14f8dae4b9d634f803"
+  },
+  {
+   "Path": "nuget/system.codedom/10.0.0/THIRD-PARTY-NOTICES.TXT",
+   "Bytes": 78041,
+   "SHA256": "6d15e10a101c6bfff2ab4429ed061bf76c456fc4b23ad6b03e0d0f8377148a21",
+   "Source": "NuGet archive member",
+   "ArchiveMember": "THIRD-PARTY-NOTICES.TXT",
+   "PackageID": "system.codedom",
+   "PackageVersion": "10.0.0",
+   "PackageArchiveSHA256": "7df3177b7e57544e3d19de9b6f3d904664e4083793b929c661f29367afccb52f"
+  },
+  {
+   "Path": "nuget/system.diagnostics.diagnosticsource/11.0.0/THIRD-PARTY-NOTICES.TXT",
+   "Bytes": 93617,
+   "SHA256": "e3a241a6cf35167d82bf7e081de9641c59d10d2dbd8824409817bed31980d407",
+   "Source": "NuGet archive member",
+   "ArchiveMember": "THIRD-PARTY-NOTICES.TXT",
+   "PackageID": "system.diagnostics.diagnosticsource",
+   "PackageVersion": "11.0.0",
+   "PackageArchiveSHA256": "16e694e83a96da9e27e15038b10c0a37a87605433287cb464fc4d1f9e4597647"
+  },
+  {
+   "Path": "nuget/system.io.pipelines/11.0.0/THIRD-PARTY-NOTICES.TXT",
+   "Bytes": 93617,
+   "SHA256": "e3a241a6cf35167d82bf7e081de9641c59d10d2dbd8824409817bed31980d407",
+   "Source": "NuGet archive member",
+   "ArchiveMember": "THIRD-PARTY-NOTICES.TXT",
+   "PackageID": "system.io.pipelines",
+   "PackageVersion": "11.0.0",
+   "PackageArchiveSHA256": "4437f27fa5a33dbee9e3c79630469bba2f96cb9e200dae670658c30f8fcda941"
+  },
+  {
+   "Path": "nuget/system.management/10.0.0/THIRD-PARTY-NOTICES.TXT",
+   "Bytes": 78041,
+   "SHA256": "6d15e10a101c6bfff2ab4429ed061bf76c456fc4b23ad6b03e0d0f8377148a21",
+   "Source": "NuGet archive member",
+   "ArchiveMember": "THIRD-PARTY-NOTICES.TXT",
+   "PackageID": "system.management",
+   "PackageVersion": "10.0.0",
+   "PackageArchiveSHA256": "361dca3a5b2fe80c4692b5a21e1bae4db46e222dada75dcdadb07081080ab928"
+  },
+  {
+   "Path": "nuget/system.text.encodings.web/11.0.0/THIRD-PARTY-NOTICES.TXT",
+   "Bytes": 93617,
+   "SHA256": "e3a241a6cf35167d82bf7e081de9641c59d10d2dbd8824409817bed31980d407",
+   "Source": "NuGet archive member",
+   "ArchiveMember": "THIRD-PARTY-NOTICES.TXT",
+   "PackageID": "system.text.encodings.web",
+   "PackageVersion": "11.0.0",
+   "PackageArchiveSHA256": "158559041c95d986f68e09ae61791dc5615e14453fb9380a06ed638e7987e151"
+  },
+  {
+   "Path": "nuget/system.text.json/11.0.0/THIRD-PARTY-NOTICES.TXT",
+   "Bytes": 93617,
+   "SHA256": "e3a241a6cf35167d82bf7e081de9641c59d10d2dbd8824409817bed31980d407",
+   "Source": "NuGet archive member",
+   "ArchiveMember": "THIRD-PARTY-NOTICES.TXT",
+   "PackageID": "system.text.json",
+   "PackageVersion": "11.0.0",
+   "PackageArchiveSHA256": "03f5c915d50d0d9601354c3e529e40965581866075bbbddf756b4164842a080d"
+  },
+  {
+   "Path": "runtime/microsoft.netcore.app.runtime.linux-arm64/10.0.14/LICENSE.TXT",
+   "Bytes": 1116,
+   "SHA256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
+   "Source": "Exact published .NET runtime pack archive",
+   "ArchiveMember": "LICENSE.TXT",
+   "PackageID": "Microsoft.NETCore.App.Runtime.linux-arm64",
+   "PackageVersion": "10.0.14",
+   "PackageArchiveSHA256": "116dbc39c4be97ae85f44c301f9f853cc0d13053f5d84cbb7bdface970077482"
+  },
+  {
+   "Path": "runtime/microsoft.netcore.app.runtime.linux-arm64/10.0.14/THIRD-PARTY-NOTICES.TXT",
+   "Bytes": 76623,
+   "SHA256": "66f1d4e44973185519bb4aa8a9718eb22fc7af2cc532e3ae9cfc4c127ee7fc54",
+   "Source": "Exact published .NET runtime pack archive",
+   "ArchiveMember": "THIRD-PARTY-NOTICES.TXT",
+   "PackageID": "Microsoft.NETCore.App.Runtime.linux-arm64",
+   "PackageVersion": "10.0.14",
+   "PackageArchiveSHA256": "116dbc39c4be97ae85f44c301f9f853cc0d13053f5d84cbb7bdface970077482"
+  },
+  {
+   "Path": "runtime/microsoft.netcore.app.runtime.linux-x64/10.0.14/LICENSE.TXT",
+   "Bytes": 1116,
+   "SHA256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
+   "Source": "Exact published .NET runtime pack archive",
+   "ArchiveMember": "LICENSE.TXT",
+   "PackageID": "Microsoft.NETCore.App.Runtime.linux-x64",
+   "PackageVersion": "10.0.14",
+   "PackageArchiveSHA256": "bcd40d8b1259dc7b88a88b638aff1fa15b1563d2cf2377ea9f7650ebc4005d40"
+  },
+  {
+   "Path": "runtime/microsoft.netcore.app.runtime.linux-x64/10.0.14/THIRD-PARTY-NOTICES.TXT",
+   "Bytes": 76623,
+   "SHA256": "66f1d4e44973185519bb4aa8a9718eb22fc7af2cc532e3ae9cfc4c127ee7fc54",
+   "Source": "Exact published .NET runtime pack archive",
+   "ArchiveMember": "THIRD-PARTY-NOTICES.TXT",
+   "PackageID": "Microsoft.NETCore.App.Runtime.linux-x64",
+   "PackageVersion": "10.0.14",
+   "PackageArchiveSHA256": "bcd40d8b1259dc7b88a88b638aff1fa15b1563d2cf2377ea9f7650ebc4005d40"
+  },
+  {
+   "Path": "runtime/microsoft.netcore.app.runtime.osx-arm64/10.0.14/LICENSE.TXT",
+   "Bytes": 1116,
+   "SHA256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
+   "Source": "Exact published .NET runtime pack archive",
+   "ArchiveMember": "LICENSE.TXT",
+   "PackageID": "Microsoft.NETCore.App.Runtime.osx-arm64",
+   "PackageVersion": "10.0.14",
+   "PackageArchiveSHA256": "9c15146d70feb23de1b6d27074539380f87706cf293aac173190105a55bdaee7"
+  },
+  {
+   "Path": "runtime/microsoft.netcore.app.runtime.osx-arm64/10.0.14/THIRD-PARTY-NOTICES.TXT",
+   "Bytes": 76623,
+   "SHA256": "66f1d4e44973185519bb4aa8a9718eb22fc7af2cc532e3ae9cfc4c127ee7fc54",
+   "Source": "Exact published .NET runtime pack archive",
+   "ArchiveMember": "THIRD-PARTY-NOTICES.TXT",
+   "PackageID": "Microsoft.NETCore.App.Runtime.osx-arm64",
+   "PackageVersion": "10.0.14",
+   "PackageArchiveSHA256": "9c15146d70feb23de1b6d27074539380f87706cf293aac173190105a55bdaee7"
+  },
+  {
+   "Path": "runtime/microsoft.netcore.app.runtime.win-arm64/10.0.14/LICENSE.TXT",
+   "Bytes": 1139,
+   "SHA256": "d7a68596ab69b06f51ca278a6545148e4269a9381c26d597c13df5d88e08cf5b",
+   "Source": "Exact published .NET runtime pack archive",
+   "ArchiveMember": "LICENSE.TXT",
+   "PackageID": "Microsoft.NETCore.App.Runtime.win-arm64",
+   "PackageVersion": "10.0.14",
+   "PackageArchiveSHA256": "b939042d9e9a8c1fe7b7e8632a199e6809b630faad42a35e57e92c3d3c9eed51"
+  },
+  {
+   "Path": "runtime/microsoft.netcore.app.runtime.win-arm64/10.0.14/THIRD-PARTY-NOTICES.TXT",
+   "Bytes": 78041,
+   "SHA256": "6d15e10a101c6bfff2ab4429ed061bf76c456fc4b23ad6b03e0d0f8377148a21",
+   "Source": "Exact published .NET runtime pack archive",
+   "ArchiveMember": "THIRD-PARTY-NOTICES.TXT",
+   "PackageID": "Microsoft.NETCore.App.Runtime.win-arm64",
+   "PackageVersion": "10.0.14",
+   "PackageArchiveSHA256": "b939042d9e9a8c1fe7b7e8632a199e6809b630faad42a35e57e92c3d3c9eed51"
+  },
+  {
+   "Path": "runtime/microsoft.netcore.app.runtime.win-x64/10.0.14/LICENSE.TXT",
+   "Bytes": 1139,
+   "SHA256": "d7a68596ab69b06f51ca278a6545148e4269a9381c26d597c13df5d88e08cf5b",
+   "Source": "Exact published .NET runtime pack archive",
+   "ArchiveMember": "LICENSE.TXT",
+   "PackageID": "Microsoft.NETCore.App.Runtime.win-x64",
+   "PackageVersion": "10.0.14",
+   "PackageArchiveSHA256": "a3ea61b4a2da6d28e562dd1cdacf80eb4dd6b9727b0a2b47f9d6aba90dbbcb1f"
+  },
+  {
+   "Path": "runtime/microsoft.netcore.app.runtime.win-x64/10.0.14/THIRD-PARTY-NOTICES.TXT",
+   "Bytes": 78041,
+   "SHA256": "6d15e10a101c6bfff2ab4429ed061bf76c456fc4b23ad6b03e0d0f8377148a21",
+   "Source": "Exact published .NET runtime pack archive",
+   "ArchiveMember": "THIRD-PARTY-NOTICES.TXT",
+   "PackageID": "Microsoft.NETCore.App.Runtime.win-x64",
+   "PackageVersion": "10.0.14",
+   "PackageArchiveSHA256": "a3ea61b4a2da6d28e562dd1cdacf80eb4dd6b9727b0a2b47f9d6aba90dbbcb1f"
+  },
+  {
+   "Path": "spdx/MIT/f715b3660bb164c3d0b81cba9ce94e3c558c4048/MIT.txt",
+   "Bytes": 1078,
+   "SHA256": "b05785f9f18e6716bab63424b11454513b9943a222595b70411009202fc592b5",
+   "Source": "Exact SPDX license-list-data text for the package-declared NuGet license expression",
+   "Repository": "spdx/license-list-data",
+   "Revision": "f715b3660bb164c3d0b81cba9ce94e3c558c4048",
+   "SourcePath": "text/MIT.txt",
+   "GitBlobSHA1": "d817195dad53ec992418c28ffca5fbd1cd86502a",
+   "SourceURL": "https://github.com/spdx/license-list-data/blob/f715b3660bb164c3d0b81cba9ce94e3c558c4048/text/MIT.txt"
+  },
+  {
+   "Path": "upstream/LTRData/DiscUtils/745ca1993227864ceaf3095eda1efd1c761e56be/LICENSE.txt",
+   "Bytes": 1091,
+   "SHA256": "7f62225e8d08b717f9e580e3768d64791df324dd1ff509a6b5d2a684b9e058c4",
+   "Source": "Package-declared upstream Git source",
+   "Repository": "LTRData/DiscUtils",
+   "Revision": "745ca1993227864ceaf3095eda1efd1c761e56be",
+   "SourcePath": "LICENSE.txt",
+   "GitBlobSHA1": "f96005f0392ff2566b420405cbc966e344f77cbd",
+   "SourceURL": "https://github.com/LTRData/DiscUtils/blob/745ca1993227864ceaf3095eda1efd1c761e56be/LICENSE.txt"
+  },
+  {
+   "Path": "upstream/TestableIO/System.IO.Abstractions/c12f3b1dd05fb5728f838a9bfcf5203d9c4eeb67/LICENSE",
+   "Bytes": 1113,
+   "SHA256": "9b4f46dc8e65bb14714479eb4de76b7a1e2e7f9eff7ab1eb0e9dea712f19b1ed",
+   "Source": "Package-declared upstream Git source",
+   "Repository": "TestableIO/System.IO.Abstractions",
+   "Revision": "c12f3b1dd05fb5728f838a9bfcf5203d9c4eeb67",
+   "SourcePath": "LICENSE",
+   "GitBlobSHA1": "64c7af08be001f0e338dcea519613da3ce6c370b",
+   "SourceURL": "https://github.com/TestableIO/System.IO.Abstractions/blob/c12f3b1dd05fb5728f838a9bfcf5203d9c4eeb67/LICENSE"
+  },
+  {
+   "Path": "upstream/Testably/Testably.Abstractions/ae901911f9dafb826fc40b564c1053743105e2ec/LICENSE",
+   "Bytes": 1072,
+   "SHA256": "024f2e034ea52d1b47be884bda1bd9b776ceddbfb2a7cc4d49f79255c8ed483c",
+   "Source": "Package-declared upstream Git source",
+   "Repository": "Testably/Testably.Abstractions",
+   "Revision": "ae901911f9dafb826fc40b564c1053743105e2ec",
+   "SourcePath": "LICENSE",
+   "GitBlobSHA1": "ed9abe46d76ffab09aa9f29656bacdcc4a9eb7a1",
+   "SourceURL": "https://github.com/Testably/Testably.Abstractions/blob/ae901911f9dafb826fc40b564c1053743105e2ec/LICENSE"
+  },
+  {
+   "Path": "upstream/aikawayataro/Onigwrap/dd8a1cbbe3190c18033b96f2922b95c1761ae793/LICENSE",
+   "Bytes": 1057,
+   "SHA256": "4dc9331502c288d277ec8aabe9322f833e9507c9b123ac95086ca44088616e38",
+   "Source": "Package-declared upstream Git source",
+   "Repository": "aikawayataro/Onigwrap",
+   "Revision": "dd8a1cbbe3190c18033b96f2922b95c1761ae793",
+   "SourcePath": "LICENSE",
+   "GitBlobSHA1": "da7d90e3de403e932b3c32e8086afea9e95c1d3c",
+   "SourceURL": "https://github.com/aikawayataro/Onigwrap/blob/dd8a1cbbe3190c18033b96f2922b95c1761ae793/LICENSE"
+  },
+  {
+   "Path": "upstream/danipen/TextMateSharp/2db0b199c7cd96f889905ca1680a55246009bdc6/LICENSE.md",
+   "Bytes": 1072,
+   "SHA256": "096ba61f14d930ab7728a53fe891150e4356d2614ad7c341eeedcfa36b99e3b4",
+   "Source": "Package-declared upstream Git source",
+   "Repository": "danipen/TextMateSharp",
+   "Revision": "2db0b199c7cd96f889905ca1680a55246009bdc6",
+   "SourcePath": "LICENSE.md",
+   "GitBlobSHA1": "86a0bace12b32e14e1af8b15184105efd6203cca",
+   "SourceURL": "https://github.com/danipen/TextMateSharp/blob/2db0b199c7cd96f889905ca1680a55246009bdc6/LICENSE.md"
+  },
+  {
+   "Path": "upstream/dotnet/dotnet/297acf930fb0f5c07fd4e51d78e521b4ad2e5d1f/LICENSE.TXT",
+   "Bytes": 1115,
+   "SHA256": "ae48df11a335dc1a615f4f938b69cba73bcf4485c4f97af49b38efb0f216353b",
+   "Source": "Package-declared upstream Git source",
+   "Repository": "dotnet/dotnet",
+   "Revision": "297acf930fb0f5c07fd4e51d78e521b4ad2e5d1f",
+   "SourcePath": "LICENSE.TXT",
+   "GitBlobSHA1": "a616ed188dfce68ee308f674350ad242d8588c2b",
+   "SourceURL": "https://github.com/dotnet/dotnet/blob/297acf930fb0f5c07fd4e51d78e521b4ad2e5d1f/LICENSE.TXT"
+  },
+  {
+   "Path": "upstream/dotnet/dotnet/b0f34d51fccc69fd334253924abd8d6853fad7aa/LICENSE.TXT",
+   "Bytes": 1115,
+   "SHA256": "ae48df11a335dc1a615f4f938b69cba73bcf4485c4f97af49b38efb0f216353b",
+   "Source": "Package-declared upstream Git source",
+   "Repository": "dotnet/dotnet",
+   "Revision": "b0f34d51fccc69fd334253924abd8d6853fad7aa",
+   "SourcePath": "LICENSE.TXT",
+   "GitBlobSHA1": "a616ed188dfce68ee308f674350ad242d8588c2b",
+   "SourceURL": "https://github.com/dotnet/dotnet/blob/b0f34d51fccc69fd334253924abd8d6853fad7aa/LICENSE.TXT"
+  },
+  {
+   "Path": "upstream/spectreconsole/wcwidth/1097dd9e3eb724a6cede8b4e0ad0a76154510bf6/LICENSE.md",
+   "Bytes": 1075,
+   "SHA256": "29f03aba55e0761c5cb75a266839cd5cd25f013514fbe034bfb5a9b7529e8cce",
+   "Source": "Package-declared upstream Git source",
+   "Repository": "spectreconsole/wcwidth",
+   "Revision": "1097dd9e3eb724a6cede8b4e0ad0a76154510bf6",
+   "SourcePath": "LICENSE.md",
+   "GitBlobSHA1": "3ebfc868bb9c872830204584e47812f45eb737da",
+   "SourceURL": "https://github.com/spectreconsole/wcwidth/blob/1097dd9e3eb724a6cede8b4e0ad0a76154510bf6/LICENSE.md"
+  },
+  {
+   "Path": "upstream/tui-cs/Terminal.Gui/5cc059119ba9d2c8d8d8db3bb2f7980d7cea6118/LICENSE",
+   "Bytes": 1085,
+   "SHA256": "2a7331c273b7c121f5e1f6f10e13d279a739ac310c49b56f2fb251d0490988d0",
+   "Source": "Package-declared upstream Git source",
+   "Repository": "tui-cs/Terminal.Gui",
+   "Revision": "5cc059119ba9d2c8d8d8db3bb2f7980d7cea6118",
+   "SourcePath": "LICENSE",
+   "GitBlobSHA1": "3fe6dedd422557b4c86ef1b78898b9a6fa0c27b6",
+   "SourceURL": "https://github.com/tui-cs/Terminal.Gui/blob/5cc059119ba9d2c8d8d8db3bb2f7980d7cea6118/LICENSE"
+  },
+  {
+   "Path": "upstream/xoofx/markdig/6a410393ba74c5da30e21202a3a4ea463216829d/license.txt",
+   "Bytes": 1318,
+   "SHA256": "7423242b4ae72bccdf19a06cd3c20790df8519a164a08f37b31cb4a40034d827",
+   "Source": "Package-declared upstream Git source",
+   "Repository": "xoofx/markdig",
+   "Revision": "6a410393ba74c5da30e21202a3a4ea463216829d",
+   "SourcePath": "license.txt",
+   "GitBlobSHA1": "f508d41113231f34cdf1c60276c3ffc5455de0c7",
+   "SourceURL": "https://github.com/xoofx/markdig/blob/6a410393ba74c5da30e21202a3a4ea463216829d/license.txt"
+  }
+ ],
+ "Packages": [
+  {
+   "ID": "BouncyCastle.Cryptography",
+   "Version": "2.7.0",
+   "NuGetContentHash": "U+12df8UEWHgBi04YVf/Lgi2dy3SItlIYvHjjEVa/BngCQIzDCDRBk50DDByCfDvSbe5pRNFr3b7UrVK2kMcLw==",
+   "PackageArchiveSHA256": "f091ffccab4d03993e660bace277659a79dee0972f54d7f1f4bd46d680966241",
+   "NuGetLicenseDeclaration": {
+    "Text": "MIT",
+    "Attributes": {
+     "type": "expression"
+    }
+   },
+   "NuGetRepositoryDeclaration": {
+    "Text": null,
+    "Attributes": {
+     "type": "git",
+     "url": "https://github.com/bcgit/bc-csharp",
+     "branch": "refs/heads/release/v2.7",
+     "commit": "4007498b13582d90ee1eda5d9920c324428b98b3"
+    }
+   },
+   "NuGetCopyrightDeclaration": "Copyright © Legion of the Bouncy Castle Inc. 2000-2026",
+   "Coverage": "nuget-files-retained",
+   "RetainedNoticePaths": [
+    "nuget/bouncycastle.cryptography/2.7.0/LICENSE.md"
+   ],
+   "FullTextRetained": true
+  },
+  {
+   "ID": "ColorHelper",
+   "Version": "1.8.1",
+   "NuGetContentHash": "rblWXd/02TfwJjX53xEfQnbnDRKxCm09VtavV8JaIcmIFWt9efNf6xTQ3WeXgy/she5R31eRTtnizFoUoDrs5w==",
+   "PackageArchiveSHA256": "c9555917e8db4ffa15ce69e19723644808bd063aee0e38da99715eed891d91f8",
+   "NuGetLicenseDeclaration": {
+    "Text": "MIT",
+    "Attributes": {
+     "type": "expression"
+    }
+   },
+   "NuGetRepositoryDeclaration": {
+    "Text": null,
+    "Attributes": {
+     "url": "https://github.com/iamartyom/ColorHelper"
+    }
+   },
+   "LicenseReference": {
+    "Identifier": "MIT",
+    "NuGetReferenceURL": "https://licenses.nuget.org/MIT",
+    "SPDXRepository": "spdx/license-list-data",
+    "SPDXRevision": "f715b3660bb164c3d0b81cba9ce94e3c558c4048",
+    "SPDXSourcePath": "text/MIT.txt",
+    "SHA256": "b05785f9f18e6716bab63424b11454513b9943a222595b70411009202fc592b5"
+   },
+   "Coverage": "nuget-spdx-expression-reference-text-retained",
+   "RetainedNoticePaths": [
+    "spdx/MIT/f715b3660bb164c3d0b81cba9ce94e3c558c4048/MIT.txt"
+   ],
+   "FullTextRetained": true
+  },
+  {
+   "ID": "FluentFTP",
+   "Version": "55.0.0",
+   "NuGetContentHash": "5ufTSEjrItvSsPWz5IZ7OTilYu42YM9fGQbogrJZsvCrKat/tz+sWHCDt0/izVvi8ZYfy3G9bZR8D9goyJ9BuA==",
+   "PackageArchiveSHA256": "2f3127a23801c5a4336f153714b66d6213701cade63d874a8e9558533fcc720a",
+   "NuGetLicenseDeclaration": {
+    "Text": "MIT",
+    "Attributes": {
+     "type": "expression"
+    }
+   },
+   "NuGetRepositoryDeclaration": {
+    "Text": null,
+    "Attributes": {
+     "type": "git",
+     "url": "https://github.com/robinrodricks/FluentFTP",
+     "commit": "05c3066a1d5d08d4dba63062ce5142c762daaa5a"
+    }
+   },
+   "NuGetCopyrightDeclaration": "Copyright (c) 2015 Robin Rodricks and FluentFTP Contributors",
+   "Coverage": "nuget-files-retained",
+   "RetainedNoticePaths": [
+    "nuget/fluentftp/55.0.0/LICENSE.TXT"
+   ],
+   "FullTextRetained": true
+  },
+  {
+   "ID": "JetBrains.Annotations",
+   "Version": "2026.2.0",
+   "NuGetContentHash": "drvAEaI7Xf4wU6dx4UTB9MoZWXZlraaQ0qoeThPQ411FxNhId7QdUTukIC9I8aUHP0ycAaGwZNKqSvfOZQvUlg==",
+   "PackageArchiveSHA256": "e34f42b24add688097529946b3db0da657d325f604965955c08430a0359f7669",
+   "NuGetLicenseDeclaration": {
+    "Text": "MIT",
+    "Attributes": {
+     "type": "expression"
+    }
+   },
+   "NuGetRepositoryDeclaration": {
+    "Text": null,
+    "Attributes": {
+     "type": "git",
+     "url": "https://github.com/JetBrains/JetBrains.Annotations.git"
+    }
+   },
+   "NuGetCopyrightDeclaration": "Copyright (c) 2016-2025 JetBrains s.r.o.",
+   "LicenseReference": {
+    "Identifier": "MIT",
+    "NuGetReferenceURL": "https://licenses.nuget.org/MIT",
+    "SPDXRepository": "spdx/license-list-data",
+    "SPDXRevision": "f715b3660bb164c3d0b81cba9ce94e3c558c4048",
+    "SPDXSourcePath": "text/MIT.txt",
+    "SHA256": "b05785f9f18e6716bab63424b11454513b9943a222595b70411009202fc592b5"
+   },
+   "Coverage": "nuget-spdx-expression-reference-text-retained",
+   "RetainedNoticePaths": [
+    "spdx/MIT/f715b3660bb164c3d0b81cba9ce94e3c558c4048/MIT.txt"
+   ],
+   "FullTextRetained": true
+  },
+  {
+   "ID": "LTRData.DiscUtils.Core",
+   "Version": "1.0.89",
+   "NuGetContentHash": "FqTBYiKuP4TYODFFGXLELiqx3Ibj00XN/SCsZuwTeP85XPPBrkQGZ+QIv4ROUyVz3dfJL7wY68m8GytSuT9Y7g==",
+   "PackageArchiveSHA256": "531ea0992ab2953ba7e4d28a541b34cd28441b1b9a5a41b180525d40b1697b8d",
+   "NuGetLicenseDeclaration": {
+    "Text": "MIT",
+    "Attributes": {
+     "type": "expression"
+    }
+   },
+   "NuGetRepositoryDeclaration": {
+    "Text": null,
+    "Attributes": {
+     "type": "git",
+     "url": "https://github.com/LTRData/DiscUtils.git",
+     "branch": "refs/heads/LTRData.DiscUtils-initial",
+     "commit": "745ca1993227864ceaf3095eda1efd1c761e56be"
+    }
+   },
+   "Coverage": "declared-source-license-retained",
+   "RetainedNoticePaths": [
+    "upstream/LTRData/DiscUtils/745ca1993227864ceaf3095eda1efd1c761e56be/LICENSE.txt"
+   ],
+   "FullTextRetained": true
+  },
+  {
+   "ID": "LTRData.DiscUtils.Iso9660",
+   "Version": "1.0.89",
+   "NuGetContentHash": "4neH353pC19A/KQdqkzPrFrBYMdVq2MqFMCOeJCXF1o91tfGHbkdZA/80cbqQs5Pnm8wlvo/IS+uYcUq4JGm5A==",
+   "PackageArchiveSHA256": "f9c5723d17060b0c2d24de04863d3bc7a69245bf2a801daee79f2039f65a4b89",
+   "NuGetLicenseDeclaration": {
+    "Text": "MIT",
+    "Attributes": {
+     "type": "expression"
+    }
+   },
+   "NuGetRepositoryDeclaration": {
+    "Text": null,
+    "Attributes": {
+     "type": "git",
+     "url": "https://github.com/LTRData/DiscUtils.git",
+     "branch": "refs/heads/LTRData.DiscUtils-initial",
+     "commit": "745ca1993227864ceaf3095eda1efd1c761e56be"
+    }
+   },
+   "Coverage": "declared-source-license-retained",
+   "RetainedNoticePaths": [
+    "upstream/LTRData/DiscUtils/745ca1993227864ceaf3095eda1efd1c761e56be/LICENSE.txt"
+   ],
+   "FullTextRetained": true
+  },
+  {
+   "ID": "LTRData.DiscUtils.Streams",
+   "Version": "1.0.89",
+   "NuGetContentHash": "AQXgoGm/HOMo8qfIYuvY1cdNYOJ8TYIjz3/YU3VySlv9PvLrT9F6gc5bNl9AQJ/XDiOmyLaSIhvOwke5czbV4g==",
+   "PackageArchiveSHA256": "d8e27e276d86ab3e5030dcbdac415cf7747a6047356d81758eac3e5c51bf5435",
+   "NuGetLicenseDeclaration": {
+    "Text": "MIT",
+    "Attributes": {
+     "type": "expression"
+    }
+   },
+   "NuGetRepositoryDeclaration": {
+    "Text": null,
+    "Attributes": {
+     "type": "git",
+     "url": "https://github.com/LTRData/DiscUtils.git",
+     "branch": "refs/heads/LTRData.DiscUtils-initial",
+     "commit": "745ca1993227864ceaf3095eda1efd1c761e56be"
+    }
+   },
+   "Coverage": "declared-source-license-retained",
+   "RetainedNoticePaths": [
+    "upstream/LTRData/DiscUtils/745ca1993227864ceaf3095eda1efd1c761e56be/LICENSE.txt"
+   ],
+   "FullTextRetained": true
+  },
+  {
+   "ID": "LTRData.DiscUtils.Udf",
+   "Version": "1.0.89",
+   "NuGetContentHash": "I7mQN8A6KRCCvnzdEl3kmwX0DmCa/alL60dwO8EiR6CM0XCRFDU5hil7/HBl7HiKBXpmVLQdbYwNG6rAZ3SIEw==",
+   "PackageArchiveSHA256": "86a2bff5fb632b16574b5df15a762270de3378108abee871982cc68e4a2ef2d1",
+   "NuGetLicenseDeclaration": {
+    "Text": "MIT",
+    "Attributes": {
+     "type": "expression"
+    }
+   },
+   "NuGetRepositoryDeclaration": {
+    "Text": null,
+    "Attributes": {
+     "type": "git",
+     "url": "https://github.com/LTRData/DiscUtils.git",
+     "branch": "refs/heads/LTRData.DiscUtils-initial",
+     "commit": "745ca1993227864ceaf3095eda1efd1c761e56be"
+    }
+   },
+   "Coverage": "declared-source-license-retained",
+   "RetainedNoticePaths": [
+    "upstream/LTRData/DiscUtils/745ca1993227864ceaf3095eda1efd1c761e56be/LICENSE.txt"
+   ],
+   "FullTextRetained": true
+  },
+  {
+   "ID": "LTRData.Extensions",
+   "Version": "1.0.23",
+   "NuGetContentHash": "K+Lb4/siT7+K50r4kndp5QaJLgupf5zE4qe8QxqwF0uSAiZtodsiFc3+i9IQpkGGMDwi83isG9qYA3JOJrO7UA==",
+   "PackageArchiveSHA256": "752c78cc2a6984399a41386ecbe5a90dbff47153efee0c24b7ec8cda3d5999bb",
+   "NuGetLicenseDeclaration": {
+    "Text": "MIT",
+    "Attributes": {
+     "type": "expression"
+    }
+   },
+   "NuGetRepositoryDeclaration": {
+    "Text": null,
+    "Attributes": {
+     "type": "git",
+     "url": "https://github.com/LTRData/Library.git",
+     "branch": "refs/heads/master",
+     "commit": "915cdf4eaac22bffd2623de0721f7e7d18c93268"
+    }
+   },
+   "NuGetCopyrightDeclaration": "2011 - 2026, Olof Lagerkvist, LTR Data",
+   "DeclaredSourceTreeHasNoLicenseFile": true,
+   "LicenseReference": {
+    "Identifier": "MIT",
+    "NuGetReferenceURL": "https://licenses.nuget.org/MIT",
+    "SPDXRepository": "spdx/license-list-data",
+    "SPDXRevision": "f715b3660bb164c3d0b81cba9ce94e3c558c4048",
+    "SPDXSourcePath": "text/MIT.txt",
+    "SHA256": "b05785f9f18e6716bab63424b11454513b9943a222595b70411009202fc592b5"
+   },
+   "Coverage": "nuget-spdx-expression-reference-text-retained",
+   "RetainedNoticePaths": [
+    "spdx/MIT/f715b3660bb164c3d0b81cba9ce94e3c558c4048/MIT.txt"
+   ],
+   "FullTextRetained": true
+  },
+  {
+   "ID": "Markdig",
+   "Version": "1.4.2",
+   "NuGetContentHash": "C5jl2hFLK5KHxWWWO6JxfuQCRirW5DGnCn9IEhJ7xgBMVnd+PjRNdAKO2C6YHpkOtVvZMJ8Zbma7B+CDi+hl+g==",
+   "PackageArchiveSHA256": "4b1373bd1384bcd8240387055bf19c26943d859ddebfe0a2d7d67e8ccb4eb21b",
+   "NuGetLicenseDeclaration": {
+    "Text": "BSD-2-Clause",
+    "Attributes": {
+     "type": "expression"
+    }
+   },
+   "NuGetRepositoryDeclaration": {
+    "Text": null,
+    "Attributes": {
+     "type": "git",
+     "url": "https://github.com/xoofx/markdig",
+     "commit": "6a410393ba74c5da30e21202a3a4ea463216829d"
+    }
+   },
+   "NuGetCopyrightDeclaration": "Alexandre Mutel",
+   "Coverage": "declared-source-license-retained",
+   "RetainedNoticePaths": [
+    "upstream/xoofx/markdig/6a410393ba74c5da30e21202a3a4ea463216829d/license.txt"
+   ],
+   "FullTextRetained": true
+  },
+  {
+   "ID": "Microsoft.Extensions.Configuration",
+   "Version": "11.0.0",
+   "NuGetContentHash": "VQS/GkFU9oLQmXZv0AR/zluF0YAbEAoUQ5aYMqcRc2TWeKa6m2AjInAOnDhCcoWI5a6LQUCzTcl8B3DZZaPZLg==",
+   "PackageArchiveSHA256": "ebbd6d1496707e76ec87ef53661d65416e93d152bbaf0afdc6e125b9056eea2f",
+   "NuGetLicenseDeclaration": {
+    "Text": "MIT",
+    "Attributes": {
+     "type": "expression"
+    }
+   },
+   "NuGetRepositoryDeclaration": {
+    "Text": null,
+    "Attributes": {
+     "type": "git",
+     "url": "https://github.com/dotnet/dotnet",
+     "commit": "297acf930fb0f5c07fd4e51d78e521b4ad2e5d1f"
+    }
+   },
+   "NuGetCopyrightDeclaration": "© Microsoft Corporation. All rights reserved.",
+   "Coverage": "nuget-notice-and-declared-source-license-retained",
+   "RetainedNoticePaths": [
+    "nuget/microsoft.extensions.configuration/11.0.0/THIRD-PARTY-NOTICES.TXT",
+    "upstream/dotnet/dotnet/297acf930fb0f5c07fd4e51d78e521b4ad2e5d1f/LICENSE.TXT"
+   ],
+   "FullTextRetained": true
+  },
+  {
+   "ID": "Microsoft.Extensions.Configuration.Abstractions",
+   "Version": "11.0.0",
+   "NuGetContentHash": "oyBSWnEsEi9SZTiwAfuKIdVIiEZ7TvNOtdFaGqyzF9WtomNV+uZHCqhQbnz/ipjtM50BYJ4s0MWbYafolq2mAg==",
+   "PackageArchiveSHA256": "408e96ed0ec019c9ca54ef2b30c7ac9de91e6dc06628c5681d2a9761c18bd85b",
+   "NuGetLicenseDeclaration": {
+    "Text": "MIT",
+    "Attributes": {
+     "type": "expression"
+    }
+   },
+   "NuGetRepositoryDeclaration": {
+    "Text": null,
+    "Attributes": {
+     "type": "git",
+     "url": "https://github.com/dotnet/dotnet",
+     "commit": "297acf930fb0f5c07fd4e51d78e521b4ad2e5d1f"
+    }
+   },
+   "NuGetCopyrightDeclaration": "© Microsoft Corporation. All rights reserved.",
+   "Coverage": "nuget-notice-and-declared-source-license-retained",
+   "RetainedNoticePaths": [
+    "nuget/microsoft.extensions.configuration.abstractions/11.0.0/THIRD-PARTY-NOTICES.TXT",
+    "upstream/dotnet/dotnet/297acf930fb0f5c07fd4e51d78e521b4ad2e5d1f/LICENSE.TXT"
+   ],
+   "FullTextRetained": true
+  },
+  {
+   "ID": "Microsoft.Extensions.Configuration.Binder",
+   "Version": "11.0.0",
+   "NuGetContentHash": "3eoaKF4Stat1PSN+KFwqmy04sM9DwGuHM1o1lHwuNFM/TqwQ+PCIvaQHS4lcT3kJl5rwvDK4w/rIlR0wc024eQ==",
+   "PackageArchiveSHA256": "26412d74b95c74fd56f79669d46f941858345f4caf1ab9b1db8a42a6b68c2dc9",
+   "NuGetLicenseDeclaration": {
+    "Text": "MIT",
+    "Attributes": {
+     "type": "expression"
+    }
+   },
+   "NuGetRepositoryDeclaration": {
+    "Text": null,
+    "Attributes": {
+     "type": "git",
+     "url": "https://github.com/dotnet/dotnet",
+     "commit": "297acf930fb0f5c07fd4e51d78e521b4ad2e5d1f"
+    }
+   },
+   "NuGetCopyrightDeclaration": "© Microsoft Corporation. All rights reserved.",
+   "Coverage": "nuget-notice-and-declared-source-license-retained",
+   "RetainedNoticePaths": [
+    "nuget/microsoft.extensions.configuration.binder/11.0.0/THIRD-PARTY-NOTICES.TXT",
+    "upstream/dotnet/dotnet/297acf930fb0f5c07fd4e51d78e521b4ad2e5d1f/LICENSE.TXT"
+   ],
+   "FullTextRetained": true
+  },
+  {
+   "ID": "Microsoft.Extensions.Configuration.FileExtensions",
+   "Version": "11.0.0",
+   "NuGetContentHash": "ViBZDt2Y7TfVIxiWG5HKfP1KHTzsxn7a31ikZSg/1mdOfGyGAPj278v63NOU+n4UqvaOR43t9MOCUfadSohjQA==",
+   "PackageArchiveSHA256": "64db4d36fdcd3b3765116b922eb29e5face0f5b0e83dfb93a8ea27ade5fdc4f8",
+   "NuGetLicenseDeclaration": {
+    "Text": "MIT",
+    "Attributes": {
+     "type": "expression"
+    }
+   },
+   "NuGetRepositoryDeclaration": {
+    "Text": null,
+    "Attributes": {
+     "type": "git",
+     "url": "https://github.com/dotnet/dotnet",
+     "commit": "297acf930fb0f5c07fd4e51d78e521b4ad2e5d1f"
+    }
+   },
+   "NuGetCopyrightDeclaration": "© Microsoft Corporation. All rights reserved.",
+   "Coverage": "nuget-notice-and-declared-source-license-retained",
+   "RetainedNoticePaths": [
+    "nuget/microsoft.extensions.configuration.fileextensions/11.0.0/THIRD-PARTY-NOTICES.TXT",
+    "upstream/dotnet/dotnet/297acf930fb0f5c07fd4e51d78e521b4ad2e5d1f/LICENSE.TXT"
+   ],
+   "FullTextRetained": true
+  },
+  {
+   "ID": "Microsoft.Extensions.Configuration.Json",
+   "Version": "11.0.0",
+   "NuGetContentHash": "WsNcEnVlq43lXBHAXtQg1b7job819SUf9BPtJrq44vhthL9Ijl2mkRBx5L3hIU1p2AN+wiRg47yhYj+vQxEgeQ==",
+   "PackageArchiveSHA256": "6f8daadcabb8aaabe904163032aa0acca700fa09f25506ea64514ea8dd529406",
+   "NuGetLicenseDeclaration": {
+    "Text": "MIT",
+    "Attributes": {
+     "type": "expression"
+    }
+   },
+   "NuGetRepositoryDeclaration": {
+    "Text": null,
+    "Attributes": {
+     "type": "git",
+     "url": "https://github.com/dotnet/dotnet",
+     "commit": "297acf930fb0f5c07fd4e51d78e521b4ad2e5d1f"
+    }
+   },
+   "NuGetCopyrightDeclaration": "© Microsoft Corporation. All rights reserved.",
+   "Coverage": "nuget-notice-and-declared-source-license-retained",
+   "RetainedNoticePaths": [
+    "nuget/microsoft.extensions.configuration.json/11.0.0/THIRD-PARTY-NOTICES.TXT",
+    "upstream/dotnet/dotnet/297acf930fb0f5c07fd4e51d78e521b4ad2e5d1f/LICENSE.TXT"
+   ],
+   "FullTextRetained": true
+  },
+  {
+   "ID": "Microsoft.Extensions.DependencyInjection.Abstractions",
+   "Version": "11.0.0",
+   "NuGetContentHash": "a2c4Kp55miXT6G+DSb75pczXQJHgNMzPyZEyMxrrKxuQrgvctcDWJWD9fVe/uGbQdu4Z0c3B7AVKp1DXmD64nQ==",
+   "PackageArchiveSHA256": "2bb9ba44ab003c647b323e2c8a632b2e2ed54d735346340e1ea7787eaf37f270",
+   "NuGetLicenseDeclaration": {
+    "Text": "MIT",
+    "Attributes": {
+     "type": "expression"
+    }
+   },
+   "NuGetRepositoryDeclaration": {
+    "Text": null,
+    "Attributes": {
+     "type": "git",
+     "url": "https://github.com/dotnet/dotnet",
+     "commit": "297acf930fb0f5c07fd4e51d78e521b4ad2e5d1f"
+    }
+   },
+   "NuGetCopyrightDeclaration": "© Microsoft Corporation. All rights reserved.",
+   "Coverage": "nuget-notice-and-declared-source-license-retained",
+   "RetainedNoticePaths": [
+    "nuget/microsoft.extensions.dependencyinjection.abstractions/11.0.0/THIRD-PARTY-NOTICES.TXT",
+    "upstream/dotnet/dotnet/297acf930fb0f5c07fd4e51d78e521b4ad2e5d1f/LICENSE.TXT"
+   ],
+   "FullTextRetained": true
+  },
+  {
+   "ID": "Microsoft.Extensions.FileProviders.Abstractions",
+   "Version": "11.0.0",
+   "NuGetContentHash": "e3NvNYCuKZ42qlNCryuSmo+xxlhBZeS2Sh5sIPCn+wRSHc0F9N8oAC+r0ki1Yh/KMfw4H6KLh4p9u4TGWye7fw==",
+   "PackageArchiveSHA256": "d59a0e432f045a04a91d63219c5a6cf9a15c2e68f60a53a35a97d20cbc458b84",
+   "NuGetLicenseDeclaration": {
+    "Text": "MIT",
+    "Attributes": {
+     "type": "expression"
+    }
+   },
+   "NuGetRepositoryDeclaration": {
+    "Text": null,
+    "Attributes": {
+     "type": "git",
+     "url": "https://github.com/dotnet/dotnet",
+     "commit": "297acf930fb0f5c07fd4e51d78e521b4ad2e5d1f"
+    }
+   },
+   "NuGetCopyrightDeclaration": "© Microsoft Corporation. All rights reserved.",
+   "Coverage": "nuget-notice-and-declared-source-license-retained",
+   "RetainedNoticePaths": [
+    "nuget/microsoft.extensions.fileproviders.abstractions/11.0.0/THIRD-PARTY-NOTICES.TXT",
+    "upstream/dotnet/dotnet/297acf930fb0f5c07fd4e51d78e521b4ad2e5d1f/LICENSE.TXT"
+   ],
+   "FullTextRetained": true
+  },
+  {
+   "ID": "Microsoft.Extensions.FileProviders.Physical",
+   "Version": "11.0.0",
+   "NuGetContentHash": "lHezhjI8zoTpltXwNy6QMr4/6lIhbXsAYZnCrgRDNNzMHCKvh+x95mkBVXLMzs8axrw7J5Cy21K8lM5YHCfgAw==",
+   "PackageArchiveSHA256": "ddea7788afac7ba58730b1fc908f3bbadea380b169e7b1c29ae8d7b624f1a996",
+   "NuGetLicenseDeclaration": {
+    "Text": "MIT",
+    "Attributes": {
+     "type": "expression"
+    }
+   },
+   "NuGetRepositoryDeclaration": {
+    "Text": null,
+    "Attributes": {
+     "type": "git",
+     "url": "https://github.com/dotnet/dotnet",
+     "commit": "297acf930fb0f5c07fd4e51d78e521b4ad2e5d1f"
+    }
+   },
+   "NuGetCopyrightDeclaration": "© Microsoft Corporation. All rights reserved.",
+   "Coverage": "nuget-notice-and-declared-source-license-retained",
+   "RetainedNoticePaths": [
+    "nuget/microsoft.extensions.fileproviders.physical/11.0.0/THIRD-PARTY-NOTICES.TXT",
+    "upstream/dotnet/dotnet/297acf930fb0f5c07fd4e51d78e521b4ad2e5d1f/LICENSE.TXT"
+   ],
+   "FullTextRetained": true
+  },
+  {
+   "ID": "Microsoft.Extensions.FileSystemGlobbing",
+   "Version": "11.0.0",
+   "NuGetContentHash": "Ycwu/y22NK/ZyJpaFRJc4FB88mjOnsttk2AVHaKgEeShq0vodXZ4FJErpMM2Jju3r3t/2VYWrcHuIxj3ZT/aow==",
+   "PackageArchiveSHA256": "30bcc2204d9c27756662058e940c6e665d47e86b46deccaa5ad844791fede548",
+   "NuGetLicenseDeclaration": {
+    "Text": "MIT",
+    "Attributes": {
+     "type": "expression"
+    }
+   },
+   "NuGetRepositoryDeclaration": {
+    "Text": null,
+    "Attributes": {
+     "type": "git",
+     "url": "https://github.com/dotnet/dotnet",
+     "commit": "297acf930fb0f5c07fd4e51d78e521b4ad2e5d1f"
+    }
+   },
+   "NuGetCopyrightDeclaration": "© Microsoft Corporation. All rights reserved.",
+   "Coverage": "nuget-notice-and-declared-source-license-retained",
+   "RetainedNoticePaths": [
+    "nuget/microsoft.extensions.filesystemglobbing/11.0.0/THIRD-PARTY-NOTICES.TXT",
+    "upstream/dotnet/dotnet/297acf930fb0f5c07fd4e51d78e521b4ad2e5d1f/LICENSE.TXT"
+   ],
+   "FullTextRetained": true
+  },
+  {
+   "ID": "Microsoft.Extensions.Logging.Abstractions",
+   "Version": "11.0.0",
+   "NuGetContentHash": "MTMO2V1eT9Dm5VIpJGLNwIjAjoBErUlfuB+DEaZ0tb8J+Nf/Xlj8he5AztK9p1iOJPIyuBeOrVy2u/CSdsfzPw==",
+   "PackageArchiveSHA256": "8bf2e244848021a81502e342d7ae282f60f04c9d57a8c4e2ea5219293941fc71",
+   "NuGetLicenseDeclaration": {
+    "Text": "MIT",
+    "Attributes": {
+     "type": "expression"
+    }
+   },
+   "NuGetRepositoryDeclaration": {
+    "Text": null,
+    "Attributes": {
+     "type": "git",
+     "url": "https://github.com/dotnet/dotnet",
+     "commit": "297acf930fb0f5c07fd4e51d78e521b4ad2e5d1f"
+    }
+   },
+   "NuGetCopyrightDeclaration": "© Microsoft Corporation. All rights reserved.",
+   "Coverage": "nuget-notice-and-declared-source-license-retained",
+   "RetainedNoticePaths": [
+    "nuget/microsoft.extensions.logging.abstractions/11.0.0/THIRD-PARTY-NOTICES.TXT",
+    "upstream/dotnet/dotnet/297acf930fb0f5c07fd4e51d78e521b4ad2e5d1f/LICENSE.TXT"
+   ],
+   "FullTextRetained": true
+  },
+  {
+   "ID": "Microsoft.Extensions.Options",
+   "Version": "11.0.0",
+   "NuGetContentHash": "AaNswJ3NqdNCNqQVlU7iTkvrrrzqrSSxkOC3bLlrwv/CPN7YRz3HoJk7o4ey5v6U8bOHocHsyYoJ7ihK1KUWyQ==",
+   "PackageArchiveSHA256": "bf32112e786768ba6ed07f4a84ded2ce81d9d316e3c0f56a494f4f75e1f618a5",
+   "NuGetLicenseDeclaration": {
+    "Text": "MIT",
+    "Attributes": {
+     "type": "expression"
+    }
+   },
+   "NuGetRepositoryDeclaration": {
+    "Text": null,
+    "Attributes": {
+     "type": "git",
+     "url": "https://github.com/dotnet/dotnet",
+     "commit": "297acf930fb0f5c07fd4e51d78e521b4ad2e5d1f"
+    }
+   },
+   "NuGetCopyrightDeclaration": "© Microsoft Corporation. All rights reserved.",
+   "Coverage": "nuget-notice-and-declared-source-license-retained",
+   "RetainedNoticePaths": [
+    "nuget/microsoft.extensions.options/11.0.0/THIRD-PARTY-NOTICES.TXT",
+    "upstream/dotnet/dotnet/297acf930fb0f5c07fd4e51d78e521b4ad2e5d1f/LICENSE.TXT"
+   ],
+   "FullTextRetained": true
+  },
+  {
+   "ID": "Microsoft.Extensions.Primitives",
+   "Version": "11.0.0",
+   "NuGetContentHash": "HH2akbW2HeY/xeZJA5UceuQQX+1Pv/Kxrz/x4XPoH6wYDtgPIlBeOTZlQXlT+b50b1Ym/xfP+WJCX9FW4uLBXQ==",
+   "PackageArchiveSHA256": "9a50d36b575222def721c36babaeace2b0af6f6007671fae0ec9008a5ada3913",
+   "NuGetLicenseDeclaration": {
+    "Text": "MIT",
+    "Attributes": {
+     "type": "expression"
+    }
+   },
+   "NuGetRepositoryDeclaration": {
+    "Text": null,
+    "Attributes": {
+     "type": "git",
+     "url": "https://github.com/dotnet/dotnet",
+     "commit": "297acf930fb0f5c07fd4e51d78e521b4ad2e5d1f"
+    }
+   },
+   "NuGetCopyrightDeclaration": "© Microsoft Corporation. All rights reserved.",
+   "Coverage": "nuget-notice-and-declared-source-license-retained",
+   "RetainedNoticePaths": [
+    "nuget/microsoft.extensions.primitives/11.0.0/THIRD-PARTY-NOTICES.TXT",
+    "upstream/dotnet/dotnet/297acf930fb0f5c07fd4e51d78e521b4ad2e5d1f/LICENSE.TXT"
+   ],
+   "FullTextRetained": true
+  },
+  {
+   "ID": "Microsoft.Web.WebView2",
+   "Version": "1.0.3179.45",
+   "NuGetContentHash": "3pokSH5CnN0G6rGhGFo1y87inxYhNxBQ2Vdf0wlvBj99KHxQJormjDACmqRnFeUsmuNFIhWwfAL1ztq7wD5qRA==",
+   "PackageArchiveSHA256": "70bd381c5d67f97a6a80294001cde125ab5b24b6d36098ad901d8e15efd752d0",
+   "NuGetLicenseDeclaration": {
+    "Text": "LICENSE.txt",
+    "Attributes": {
+     "type": "file"
+    }
+   },
+   "NuGetRepositoryDeclaration": {
+    "Text": null,
+    "Attributes": {}
+   },
+   "NuGetCopyrightDeclaration": "© Microsoft Corporation. All rights reserved.",
+   "Coverage": "nuget-files-retained",
+   "RetainedNoticePaths": [
+    "nuget/microsoft.web.webview2/1.0.3179.45/LICENSE.txt",
+    "nuget/microsoft.web.webview2/1.0.3179.45/NOTICE.txt"
+   ],
+   "FullTextRetained": true,
+   "ReferenceComponents": [
+    {
+     "ID": "Microsoft.Web.WebView2.Core",
+     "PackagePath": "lib_manual/netcoreapp3.0/Microsoft.Web.WebView2.Core.dll"
+    }
+   ],
+   "UnlistedPayloadFiles": [
+    {
+     "Path": "Microsoft.Web.WebView2.Core.xml",
+     "PackagePath": "lib_manual/netcoreapp3.0/Microsoft.Web.WebView2.Core.xml",
+     "Bytes": 565370,
+     "SHA256": "6f49076302322377f2932e599375aedbd58f17cfc9ab189193de0201d2bedd0a",
+     "CopiedBy": "MSBuild copies a reference's documentation file beside it; the package's build targets add the Core reference"
+    },
+    {
+     "Path": "runtimes/win-arm64/native/WebView2Loader.dll",
+     "PackagePath": "runtimes/win-arm64/native/WebView2Loader.dll",
+     "Bytes": 140368,
+     "SHA256": "1785c10eeaf9ebf1bd7647f12196e6946d68ce517bf7bababbfad8faf6951456",
+     "CopiedBy": "A content item of the package's build targets (build/Common.targets) for an arm64 target platform, whatever the RID"
+    },
+    {
+     "Path": "runtimes/win-x64/native/WebView2Loader.dll",
+     "PackagePath": "runtimes/win-x64/native/WebView2Loader.dll",
+     "Bytes": 165488,
+     "SHA256": "1970ae5e398666304483203dae64f8bc3327811114ae38bb3484ecbce1386b41",
+     "CopiedBy": "A content item of the package's build targets (build/Common.targets) for an x64 target platform, whatever the RID"
+    }
+   ]
+  },
+  {
+   "ID": "Onigwrap",
+   "Version": "1.0.11",
+   "NuGetContentHash": "5/WAxSYWfiiPzp1X13qqdqjFmYLKDD/U7Vh3WCkKxWG9BjqdrXnQE5fCKCFJX+xWvuYLTxwZIVWBwBWObViE8g==",
+   "PackageArchiveSHA256": "1a205b67c2c26dee11939c7024448a4fce8065ade8f85e14f8dae4b9d634f803",
+   "NuGetLicenseDeclaration": {
+    "Text": "MIT",
+    "Attributes": {
+     "type": "expression"
+    }
+   },
+   "NuGetRepositoryDeclaration": {
+    "Text": null,
+    "Attributes": {
+     "type": "git",
+     "url": "https://github.com/aikawayataro/Onigwrap.git",
+     "commit": "dd8a1cbbe3190c18033b96f2922b95c1761ae793"
+    }
+   },
+   "NuGetCopyrightDeclaration": "Copyright (c) 2024 Aikawa Yataro",
+   "Coverage": "nuget-notice-and-declared-source-license-retained",
+   "RetainedNoticePaths": [
+    "nuget/onigwrap/1.0.11/THIRD-PARTY-NOTICES.TXT",
+    "upstream/aikawayataro/Onigwrap/dd8a1cbbe3190c18033b96f2922b95c1761ae793/LICENSE"
+   ],
+   "FullTextRetained": true
+  },
+  {
+   "ID": "System.CodeDom",
+   "Version": "10.0.0",
+   "NuGetContentHash": "QWERdKi/tQAx+MbrPxTGcpchqMANnVXNiv2r2tILBBB38E74buD+fABSUhozZ1G9kjbadFB0m+HPFMkhJPeFvA==",
+   "PackageArchiveSHA256": "7df3177b7e57544e3d19de9b6f3d904664e4083793b929c661f29367afccb52f",
+   "NuGetLicenseDeclaration": {
+    "Text": "MIT",
+    "Attributes": {
+     "type": "expression"
+    }
+   },
+   "NuGetRepositoryDeclaration": {
+    "Text": null,
+    "Attributes": {
+     "type": "git",
+     "url": "https://github.com/dotnet/dotnet",
+     "commit": "b0f34d51fccc69fd334253924abd8d6853fad7aa"
+    }
+   },
+   "NuGetCopyrightDeclaration": "© Microsoft Corporation. All rights reserved.",
+   "Coverage": "nuget-notice-and-declared-source-license-retained",
+   "RetainedNoticePaths": [
+    "nuget/system.codedom/10.0.0/THIRD-PARTY-NOTICES.TXT",
+    "upstream/dotnet/dotnet/b0f34d51fccc69fd334253924abd8d6853fad7aa/LICENSE.TXT"
+   ],
+   "FullTextRetained": true
+  },
+  {
+   "ID": "System.Diagnostics.DiagnosticSource",
+   "Version": "11.0.0",
+   "NuGetContentHash": "+boRR9uSKiIPtFeRLGwO5xylhDF80xpwM+dmk5jgIqqeUKLbujGkGICMTKqQrBzKO6fIp8BU8DV6YZkQukqo3A==",
+   "PackageArchiveSHA256": "16e694e83a96da9e27e15038b10c0a37a87605433287cb464fc4d1f9e4597647",
+   "NuGetLicenseDeclaration": {
+    "Text": "MIT",
+    "Attributes": {
+     "type": "expression"
+    }
+   },
+   "NuGetRepositoryDeclaration": {
+    "Text": null,
+    "Attributes": {
+     "type": "git",
+     "url": "https://github.com/dotnet/dotnet",
+     "commit": "297acf930fb0f5c07fd4e51d78e521b4ad2e5d1f"
+    }
+   },
+   "NuGetCopyrightDeclaration": "© Microsoft Corporation. All rights reserved.",
+   "Coverage": "nuget-notice-and-declared-source-license-retained",
+   "RetainedNoticePaths": [
+    "nuget/system.diagnostics.diagnosticsource/11.0.0/THIRD-PARTY-NOTICES.TXT",
+    "upstream/dotnet/dotnet/297acf930fb0f5c07fd4e51d78e521b4ad2e5d1f/LICENSE.TXT"
+   ],
+   "FullTextRetained": true
+  },
+  {
+   "ID": "System.IO.Abstractions",
+   "Version": "23.0.1",
+   "NuGetContentHash": "b0fU+zJXIK4S0xUgs1we0DHUGmo/Ntfa083BhrvYJD/sJ69zH/3Hge7TAD49Js7LsMmoeisrXaCEsX/qY+ry4g==",
+   "PackageArchiveSHA256": "7f6bb931db686a8e6be94ce86c41c2af3bd6a26f3df0ad9150f60fbd433a6974",
+   "NuGetLicenseDeclaration": {
+    "Text": "MIT",
+    "Attributes": {
+     "type": "expression"
+    }
+   },
+   "NuGetRepositoryDeclaration": {
+    "Text": null,
+    "Attributes": {
+     "type": "git",
+     "url": "https://github.com/TestableIO/System.IO.Abstractions.git",
+     "commit": "c12f3b1dd05fb5728f838a9bfcf5203d9c4eeb67"
+    }
+   },
+   "NuGetCopyrightDeclaration": "Copyright © Tatham Oddie & friends 2010-2026",
+   "Coverage": "declared-source-license-retained",
+   "RetainedNoticePaths": [
+    "upstream/TestableIO/System.IO.Abstractions/c12f3b1dd05fb5728f838a9bfcf5203d9c4eeb67/LICENSE"
+   ],
+   "FullTextRetained": true
+  },
+  {
+   "ID": "System.IO.Pipelines",
+   "Version": "11.0.0",
+   "NuGetContentHash": "F3biHUDT5JWIKhEcZrRjKuYy7XGZOe3GOU2N6rSOQeZBx+Ko/PY7K+VaC3BwD+ofQ9k0MXIhEB7uqJSRkZAkQQ==",
+   "PackageArchiveSHA256": "4437f27fa5a33dbee9e3c79630469bba2f96cb9e200dae670658c30f8fcda941",
+   "NuGetLicenseDeclaration": {
+    "Text": "MIT",
+    "Attributes": {
+     "type": "expression"
+    }
+   },
+   "NuGetRepositoryDeclaration": {
+    "Text": null,
+    "Attributes": {
+     "type": "git",
+     "url": "https://github.com/dotnet/dotnet",
+     "commit": "297acf930fb0f5c07fd4e51d78e521b4ad2e5d1f"
+    }
+   },
+   "NuGetCopyrightDeclaration": "© Microsoft Corporation. All rights reserved.",
+   "Coverage": "nuget-notice-and-declared-source-license-retained",
+   "RetainedNoticePaths": [
+    "nuget/system.io.pipelines/11.0.0/THIRD-PARTY-NOTICES.TXT",
+    "upstream/dotnet/dotnet/297acf930fb0f5c07fd4e51d78e521b4ad2e5d1f/LICENSE.TXT"
+   ],
+   "FullTextRetained": true
+  },
+  {
+   "ID": "System.Management",
+   "Version": "10.0.0",
+   "NuGetContentHash": "LE3rDZoPzulou78Tsq+3ALhUs4vatQ03v2QWbYVIenVPneUH/+LTUmHyyl098OxIFLQI6sNkZs8YHbUnT/sm3A==",
+   "PackageArchiveSHA256": "361dca3a5b2fe80c4692b5a21e1bae4db46e222dada75dcdadb07081080ab928",
+   "NuGetLicenseDeclaration": {
+    "Text": "MIT",
+    "Attributes": {
+     "type": "expression"
+    }
+   },
+   "NuGetRepositoryDeclaration": {
+    "Text": null,
+    "Attributes": {
+     "type": "git",
+     "url": "https://github.com/dotnet/dotnet",
+     "commit": "b0f34d51fccc69fd334253924abd8d6853fad7aa"
+    }
+   },
+   "NuGetCopyrightDeclaration": "© Microsoft Corporation. All rights reserved.",
+   "Coverage": "nuget-notice-and-declared-source-license-retained",
+   "RetainedNoticePaths": [
+    "nuget/system.management/10.0.0/THIRD-PARTY-NOTICES.TXT",
+    "upstream/dotnet/dotnet/b0f34d51fccc69fd334253924abd8d6853fad7aa/LICENSE.TXT"
+   ],
+   "FullTextRetained": true
+  },
+  {
+   "ID": "System.Text.Encodings.Web",
+   "Version": "11.0.0",
+   "NuGetContentHash": "yNdu/KHBHq1rCu0d6TwKWNL1SvomZB4c/S0l4XKF1PX0gOIlPfnGVeBg7sQ3dmgy5e3UA+JGidak3abyBdlYAQ==",
+   "PackageArchiveSHA256": "158559041c95d986f68e09ae61791dc5615e14453fb9380a06ed638e7987e151",
+   "NuGetLicenseDeclaration": {
+    "Text": "MIT",
+    "Attributes": {
+     "type": "expression"
+    }
+   },
+   "NuGetRepositoryDeclaration": {
+    "Text": null,
+    "Attributes": {
+     "type": "git",
+     "url": "https://github.com/dotnet/dotnet",
+     "commit": "297acf930fb0f5c07fd4e51d78e521b4ad2e5d1f"
+    }
+   },
+   "NuGetCopyrightDeclaration": "© Microsoft Corporation. All rights reserved.",
+   "Coverage": "nuget-notice-and-declared-source-license-retained",
+   "RetainedNoticePaths": [
+    "nuget/system.text.encodings.web/11.0.0/THIRD-PARTY-NOTICES.TXT",
+    "upstream/dotnet/dotnet/297acf930fb0f5c07fd4e51d78e521b4ad2e5d1f/LICENSE.TXT"
+   ],
+   "FullTextRetained": true
+  },
+  {
+   "ID": "System.Text.Json",
+   "Version": "11.0.0",
+   "NuGetContentHash": "hyLfq7fRYbq8m3ENGqgEYkqxLeLx2xmNMlf6UG1a7RQo9OsTsfm4Ch/E6O+A5vYQ2ThneLUn1CHF644lmH5QhA==",
+   "PackageArchiveSHA256": "03f5c915d50d0d9601354c3e529e40965581866075bbbddf756b4164842a080d",
+   "NuGetLicenseDeclaration": {
+    "Text": "MIT",
+    "Attributes": {
+     "type": "expression"
+    }
+   },
+   "NuGetRepositoryDeclaration": {
+    "Text": null,
+    "Attributes": {
+     "type": "git",
+     "url": "https://github.com/dotnet/dotnet",
+     "commit": "297acf930fb0f5c07fd4e51d78e521b4ad2e5d1f"
+    }
+   },
+   "NuGetCopyrightDeclaration": "© Microsoft Corporation. All rights reserved.",
+   "Coverage": "nuget-notice-and-declared-source-license-retained",
+   "RetainedNoticePaths": [
+    "nuget/system.text.json/11.0.0/THIRD-PARTY-NOTICES.TXT",
+    "upstream/dotnet/dotnet/297acf930fb0f5c07fd4e51d78e521b4ad2e5d1f/LICENSE.TXT"
+   ],
+   "FullTextRetained": true
+  },
+  {
+   "ID": "Terminal.Gui",
+   "Version": "2.6.0",
+   "NuGetContentHash": "+A+0zeO8s2QSa9gJAtti9VyEYNky0xqSaG480nl3s8Y/FkK70Le52F00rk0UemPRp6cimMd/a+Um8RCzjGfv+g==",
+   "PackageArchiveSHA256": "a371862d9931092c9600d899d1f5a0eb1575138b1d12ea07ecdc41be18b9efe4",
+   "NuGetLicenseDeclaration": {
+    "Text": "MIT",
+    "Attributes": {
+     "type": "expression"
+    }
+   },
+   "NuGetRepositoryDeclaration": {
+    "Text": null,
+    "Attributes": {
+     "type": "git",
+     "url": "https://github.com/tui-cs/Terminal.Gui.git",
+     "branch": "main",
+     "commit": "5cc059119ba9d2c8d8d8db3bb2f7980d7cea6118"
+    }
+   },
+   "Coverage": "declared-source-license-retained",
+   "RetainedNoticePaths": [
+    "upstream/tui-cs/Terminal.Gui/5cc059119ba9d2c8d8d8db3bb2f7980d7cea6118/LICENSE"
+   ],
+   "FullTextRetained": true
+  },
+  {
+   "ID": "TestableIO.System.IO.Abstractions",
+   "Version": "23.0.1",
+   "NuGetContentHash": "eTlzbhssKk5xKvyK76WcnIbYCvoL7kfv2EWibMB/8/XZsSMiKzFn7pxS59PYD4fTdDhQEbf3Nk4x8TGXLEXiYw==",
+   "PackageArchiveSHA256": "018ec70c0d624eb5f45e8f0b282eb360cb7f9872653e3fec48d5c92ecb9537dd",
+   "NuGetLicenseDeclaration": {
+    "Text": "MIT",
+    "Attributes": {
+     "type": "expression"
+    }
+   },
+   "NuGetRepositoryDeclaration": {
+    "Text": null,
+    "Attributes": {
+     "type": "git",
+     "url": "https://github.com/TestableIO/System.IO.Abstractions.git",
+     "commit": "c12f3b1dd05fb5728f838a9bfcf5203d9c4eeb67"
+    }
+   },
+   "NuGetCopyrightDeclaration": "Copyright © Tatham Oddie & friends 2010-2026",
+   "Coverage": "declared-source-license-retained",
+   "RetainedNoticePaths": [
+    "upstream/TestableIO/System.IO.Abstractions/c12f3b1dd05fb5728f838a9bfcf5203d9c4eeb67/LICENSE"
+   ],
+   "FullTextRetained": true
+  },
+  {
+   "ID": "TestableIO.System.IO.Abstractions.Wrappers",
+   "Version": "23.0.1",
+   "NuGetContentHash": "9lqN5ITRYWqu54eqgobIuFSFUKIqfNedI3+9LuxVBETqGht+UTvk8aQcfUQX2z2fL2WCHGUbTHuBWbZaIV8AGg==",
+   "PackageArchiveSHA256": "fb7c7aaa4b925b0af89505be3bdf8e7e67e3f085b0214f06b76a66310b25121f",
+   "NuGetLicenseDeclaration": {
+    "Text": "MIT",
+    "Attributes": {
+     "type": "expression"
+    }
+   },
+   "NuGetRepositoryDeclaration": {
+    "Text": null,
+    "Attributes": {
+     "type": "git",
+     "url": "https://github.com/TestableIO/System.IO.Abstractions.git",
+     "commit": "c12f3b1dd05fb5728f838a9bfcf5203d9c4eeb67"
+    }
+   },
+   "NuGetCopyrightDeclaration": "Copyright © Tatham Oddie & friends 2010-2026",
+   "Coverage": "declared-source-license-retained",
+   "RetainedNoticePaths": [
+    "upstream/TestableIO/System.IO.Abstractions/c12f3b1dd05fb5728f838a9bfcf5203d9c4eeb67/LICENSE"
+   ],
+   "FullTextRetained": true
+  },
+  {
+   "ID": "Testably.Abstractions.FileSystem.Interface",
+   "Version": "11.0.0",
+   "NuGetContentHash": "bHE3UgieMizRsrzHYsWOLGMVjDmy0yx1PTv4QMgoAi3GU+vw2tJZ/jR5woIZ6Et6H0Hvhwriv6XSgwoZV9bU0A==",
+   "PackageArchiveSHA256": "190f0bde0035a62a88a13e31669e6c709968a6d746fb7a1e8db297f2bea63da1",
+   "NuGetLicenseDeclaration": {
+    "Text": "MIT",
+    "Attributes": {
+     "type": "expression"
+    }
+   },
+   "NuGetRepositoryDeclaration": {
+    "Text": null,
+    "Attributes": {
+     "type": "git",
+     "url": "https://github.com/Testably/Testably.Abstractions.git",
+     "commit": "ae901911f9dafb826fc40b564c1053743105e2ec"
+    }
+   },
+   "NuGetCopyrightDeclaration": "Copyright (c) 2024- 2026 Testably",
+   "Coverage": "declared-source-license-retained",
+   "RetainedNoticePaths": [
+    "upstream/Testably/Testably.Abstractions/ae901911f9dafb826fc40b564c1053743105e2ec/LICENSE"
+   ],
+   "FullTextRetained": true
+  },
+  {
+   "ID": "TextMateSharp",
+   "Version": "2.0.5",
+   "NuGetContentHash": "nzoxbQsoB1jNtZVTF+bwc4/hbC3L8RDvWkjvV00p5o0MzViyHYPFxWo3wUXIrpH00it6cEFw7h6hbT9jJX0aeg==",
+   "PackageArchiveSHA256": "de6386dca7cbc12a13555349ccfa3fdeeb6be19a14638ca905dc21216de623a1",
+   "NuGetLicenseDeclaration": {
+    "Text": "MIT",
+    "Attributes": {
+     "type": "expression"
+    }
+   },
+   "NuGetRepositoryDeclaration": {
+    "Text": null,
+    "Attributes": {
+     "type": "git",
+     "url": "https://github.com/danipen/TextMateSharp",
+     "commit": "2db0b199c7cd96f889905ca1680a55246009bdc6"
+    }
+   },
+   "Coverage": "declared-source-license-retained",
+   "RetainedNoticePaths": [
+    "upstream/danipen/TextMateSharp/2db0b199c7cd96f889905ca1680a55246009bdc6/LICENSE.md"
+   ],
+   "FullTextRetained": true
+  },
+  {
+   "ID": "TextMateSharp.Grammars",
+   "Version": "2.0.5",
+   "NuGetContentHash": "s7YZZokJxVtKeWyU3xc11lDJwZpKZfRZt82+5YVALZr+R4bhhxd9o2yDqyywyAMQvYBMIug7IDcmGa/T/MUXbA==",
+   "PackageArchiveSHA256": "70d85391e0de814be09e60625ce7b43ae7dff659bb48458fc194e6edc962bad8",
+   "NuGetLicenseDeclaration": {
+    "Text": "MIT",
+    "Attributes": {
+     "type": "expression"
+    }
+   },
+   "NuGetRepositoryDeclaration": {
+    "Text": null,
+    "Attributes": {
+     "type": "git",
+     "commit": "2db0b199c7cd96f889905ca1680a55246009bdc6"
+    }
+   },
+   "RepositoryURLInferredFrom": "TextMateSharp 2.0.5, which declares the same commit",
+   "Coverage": "declared-source-license-retained",
+   "RetainedNoticePaths": [
+    "upstream/danipen/TextMateSharp/2db0b199c7cd96f889905ca1680a55246009bdc6/LICENSE.md"
+   ],
+   "FullTextRetained": false
+  },
+  {
+   "ID": "Wcwidth",
+   "Version": "5.0.2",
+   "NuGetContentHash": "QdEuJpQoHlhHWaYjwlAaFerFcd4cmejvL41EV2ogQB7vIQxLrIKK9m37qN+24HlgyHw2ou+r/Y9rHoWxAsVBRQ==",
+   "PackageArchiveSHA256": "85459535c10e441b5b885babaee9c4f5ecc15532652f43cfc7b2db1ef686fad7",
+   "NuGetLicenseDeclaration": {
+    "Text": "MIT",
+    "Attributes": {
+     "type": "expression"
+    }
+   },
+   "NuGetRepositoryDeclaration": {
+    "Text": null,
+    "Attributes": {
+     "type": "git",
+     "url": "https://github.com/spectreconsole/wcwidth",
+     "commit": "1097dd9e3eb724a6cede8b4e0ad0a76154510bf6"
+    }
+   },
+   "Coverage": "declared-source-license-retained",
+   "RetainedNoticePaths": [
+    "upstream/spectreconsole/wcwidth/1097dd9e3eb724a6cede8b4e0ad0a76154510bf6/LICENSE.md"
+   ],
+   "FullTextRetained": true
+  }
+ ],
+ "KnownFullTextGaps": [
+  {
+   "ID": "TextMateSharp.Grammars",
+   "Version": "2.0.5",
+   "Gap": "The assembly embeds TextMate grammar and theme resources taken from other projects (mostly Visual Studio Code extensions). The snapshot retains the repository license only; the per-grammar license and notice texts are not yet inventoried."
+  }
+ ],
+ "NuGetMetadataSourceRevisionsProveReproducibleBinaries": false,
+ "NativeRuntimeAppImageAndInstallerNoticesComplete": false,
+ "OSIEligibilityQualified": false,
+ "FullArtifactSBOMOrCandidateQualified": false,
+ "RuntimePacks": [
+  {
+   "ID": "Microsoft.NETCore.App.Runtime.win-x64",
+   "Version": "10.0.14",
+   "RID": "win-x64",
+   "NuGetContentHashFromMetadata": "mLWGagTP5n7nMfJQI2XpXRYgvPcnyYvAc8ZiDfum8ShM0UcrPDyfW4Lqo45UtlCHCucERUHQuMTI6ybVweCN9A==",
+   "PackageArchiveSHA256": "a3ea61b4a2da6d28e562dd1cdacf80eb4dd6b9727b0a2b47f9d6aba90dbbcb1f",
+   "RawArchiveSHA512": "mLWGagTP5n7nMfJQI2XpXRYgvPcnyYvAc8ZiDfum8ShM0UcrPDyfW4Lqo45UtlCHCucERUHQuMTI6ybVweCN9A==",
+   "OriginalPublishedDepsSHA256": "a1bf4704e01b877e07b88d22b0fec4d17d4c7ebb6d608d5dbc6391af0c64f3ac",
+   "RetainedNoticePaths": [
+    "runtime/microsoft.netcore.app.runtime.win-x64/10.0.14/LICENSE.TXT",
+    "runtime/microsoft.netcore.app.runtime.win-x64/10.0.14/THIRD-PARTY-NOTICES.TXT"
+   ],
+   "PackageSignatureAuthenticityQualified": true
+  },
+  {
+   "ID": "Microsoft.NETCore.App.Runtime.win-arm64",
+   "Version": "10.0.14",
+   "RID": "win-arm64",
+   "NuGetContentHashFromMetadata": "VX6JXS+AXtCL8brqXN5qvXmOzrlHOraG5T8dpdn3O1IL2knDcR1XwDNWZc2lLWuyg3u1Muu4zme2C5VnLOBoMQ==",
+   "PackageArchiveSHA256": "b939042d9e9a8c1fe7b7e8632a199e6809b630faad42a35e57e92c3d3c9eed51",
+   "RawArchiveSHA512": "VX6JXS+AXtCL8brqXN5qvXmOzrlHOraG5T8dpdn3O1IL2knDcR1XwDNWZc2lLWuyg3u1Muu4zme2C5VnLOBoMQ==",
+   "OriginalPublishedDepsSHA256": "6592b0ad448cf0aabdf155656c2ffb12a8d595aaf1c84ea71b19f89310735a98",
+   "RetainedNoticePaths": [
+    "runtime/microsoft.netcore.app.runtime.win-arm64/10.0.14/LICENSE.TXT",
+    "runtime/microsoft.netcore.app.runtime.win-arm64/10.0.14/THIRD-PARTY-NOTICES.TXT"
+   ],
+   "PackageSignatureAuthenticityQualified": true
+  },
+  {
+   "ID": "Microsoft.NETCore.App.Runtime.linux-x64",
+   "Version": "10.0.14",
+   "RID": "linux-x64",
+   "NuGetContentHashFromMetadata": "IfDwQKE3gcK9u7iU7C/bOaqLNfoRf6zvXzGLHsJAbsC7Shwn5ztRCRWjD1mKRk5XUrPO9VWSC1+q8oimXRDlsg==",
+   "PackageArchiveSHA256": "bcd40d8b1259dc7b88a88b638aff1fa15b1563d2cf2377ea9f7650ebc4005d40",
+   "RawArchiveSHA512": "IfDwQKE3gcK9u7iU7C/bOaqLNfoRf6zvXzGLHsJAbsC7Shwn5ztRCRWjD1mKRk5XUrPO9VWSC1+q8oimXRDlsg==",
+   "OriginalPublishedDepsSHA256": "1d9780f6ff4693874633763a8d2158d17e512439fc009bee8f5f05f147e539e4",
+   "RetainedNoticePaths": [
+    "runtime/microsoft.netcore.app.runtime.linux-x64/10.0.14/LICENSE.TXT",
+    "runtime/microsoft.netcore.app.runtime.linux-x64/10.0.14/THIRD-PARTY-NOTICES.TXT"
+   ],
+   "PackageSignatureAuthenticityQualified": true
+  },
+  {
+   "ID": "Microsoft.NETCore.App.Runtime.linux-arm64",
+   "Version": "10.0.14",
+   "RID": "linux-arm64",
+   "NuGetContentHashFromMetadata": "XVcOnSgh4EnuySXtcnNRlAer7C6LtXvyT61deqzgHHt4fn0nnpgwiC2zaLkhb7vl1LT1cHeboGc/FGjB6FG5pg==",
+   "PackageArchiveSHA256": "116dbc39c4be97ae85f44c301f9f853cc0d13053f5d84cbb7bdface970077482",
+   "RawArchiveSHA512": "XVcOnSgh4EnuySXtcnNRlAer7C6LtXvyT61deqzgHHt4fn0nnpgwiC2zaLkhb7vl1LT1cHeboGc/FGjB6FG5pg==",
+   "OriginalPublishedDepsSHA256": "f890a9e45c91099d499cb3ddd36d005a18ca98cb45fdffaa809f7b351fad1a81",
+   "RetainedNoticePaths": [
+    "runtime/microsoft.netcore.app.runtime.linux-arm64/10.0.14/LICENSE.TXT",
+    "runtime/microsoft.netcore.app.runtime.linux-arm64/10.0.14/THIRD-PARTY-NOTICES.TXT"
+   ],
+   "PackageSignatureAuthenticityQualified": true
+  },
+  {
+   "ID": "Microsoft.NETCore.App.Runtime.osx-arm64",
+   "Version": "10.0.14",
+   "RID": "osx-arm64",
+   "NuGetContentHashFromMetadata": "aaaa/7gTMAMy7wlLle+AU0VZhYoMUBmImsZI9zcdrpSiZvb1GVVzsyQnwp4vEg+TvPRwm6qQuWisowO1q5AhKg==",
+   "PackageArchiveSHA256": "9c15146d70feb23de1b6d27074539380f87706cf293aac173190105a55bdaee7",
+   "RawArchiveSHA512": "aaaa/7gTMAMy7wlLle+AU0VZhYoMUBmImsZI9zcdrpSiZvb1GVVzsyQnwp4vEg+TvPRwm6qQuWisowO1q5AhKg==",
+   "OriginalPublishedDepsSHA256": "aa59e08d0239ae678fb01ed134270b8b352be72f55cd078777d00101c6844b5e",
+   "RetainedNoticePaths": [
+    "runtime/microsoft.netcore.app.runtime.osx-arm64/10.0.14/LICENSE.TXT",
+    "runtime/microsoft.netcore.app.runtime.osx-arm64/10.0.14/THIRD-PARTY-NOTICES.TXT"
+   ],
+   "PackageSignatureAuthenticityQualified": true
+  }
+ ],
+ "ExactRuntimePackTextBytesRetained": true,
+ "AppHostPacks": [
+  {
+   "ID": "Microsoft.NETCore.App.Host.win-x64",
+   "Version": "10.0.14",
+   "RID": "win-x64",
+   "PackageArchiveSHA256": "2a4547b0e6cf0dd15e723531daa5450d99d4e151105aec0d31f2b0c7cfb286db",
+   "RawArchiveSHA512": "Kn602fS/n6hsgpCW8HzykOu31D/oNrxhETNlgoou5yj7Zvvw9KWX3GnG7hevtm9R3VKdP1kPEfQ0Y3eo83YafQ==",
+   "TemplatePath": "runtimes/win-x64/native/apphost.exe",
+   "TemplateBytes": 160768,
+   "TemplateSHA256": "dbd60c6dca3629e09c1869806222878b6e7adb8ae4aecb64aaf38b7fc9e49b87",
+   "RetainedNoticePaths": [
+    "runtime/microsoft.netcore.app.runtime.win-x64/10.0.14/LICENSE.TXT",
+    "runtime/microsoft.netcore.app.runtime.win-x64/10.0.14/THIRD-PARTY-NOTICES.TXT"
+   ],
+   "RetainedNoticeSource": "The runtime pack's retained LICENSE.TXT and THIRD-PARTY-NOTICES.TXT, which equal this archive's members of the same names byte for byte",
+   "AuthorCertificateSHA256": "9a1b131bee0605433056a4ea3815478a8e177961a968c6c0027c1093d1feb630",
+   "RepositoryCertificateSHA256": "1f4b311d9acc115c8dc8018b5a49e00fce6da8e2855f9f014ca6f34570bc482d",
+   "PackageSignatureAuthenticityQualified": true
+  },
+  {
+   "ID": "Microsoft.NETCore.App.Host.win-arm64",
+   "Version": "10.0.14",
+   "RID": "win-arm64",
+   "PackageArchiveSHA256": "57550b78a749ed9657e181ab03bd86f898de6ad0c6059d8308603f307cd31207",
+   "RawArchiveSHA512": "sFXQ5snIEdwGEn8umr0TxoLXIa2ubuQZFSzRogkLW/XQmVOLb2hwdmDPl7wBQYc0rb4Qo2eUEVsjD5elJFQx9g==",
+   "TemplatePath": "runtimes/win-arm64/native/apphost.exe",
+   "TemplateBytes": 138240,
+   "TemplateSHA256": "82b60e5f7410472823224564ab6955ed8c699e421c93f1f54a0a44d6115d0ff7",
+   "RetainedNoticePaths": [
+    "runtime/microsoft.netcore.app.runtime.win-arm64/10.0.14/LICENSE.TXT",
+    "runtime/microsoft.netcore.app.runtime.win-arm64/10.0.14/THIRD-PARTY-NOTICES.TXT"
+   ],
+   "RetainedNoticeSource": "The runtime pack's retained LICENSE.TXT and THIRD-PARTY-NOTICES.TXT, which equal this archive's members of the same names byte for byte",
+   "AuthorCertificateSHA256": "9a1b131bee0605433056a4ea3815478a8e177961a968c6c0027c1093d1feb630",
+   "RepositoryCertificateSHA256": "1f4b311d9acc115c8dc8018b5a49e00fce6da8e2855f9f014ca6f34570bc482d",
+   "PackageSignatureAuthenticityQualified": true
+  },
+  {
+   "ID": "Microsoft.NETCore.App.Host.linux-x64",
+   "Version": "10.0.14",
+   "RID": "linux-x64",
+   "PackageArchiveSHA256": "61cf559c5ac8d26b1d140945c40419886d6d288075c330ede9e1c1e79e0abd91",
+   "RawArchiveSHA512": "LqyCvEWkMshyGeeZ1y1KraQ6czMsISLmMB5VKDT4addsZysxjlMC7WbCryVokdAO7juS8htBOZ3+KaDY5FQ6FA==",
+   "TemplatePath": "runtimes/linux-x64/native/apphost",
+   "TemplateBytes": 78192,
+   "TemplateSHA256": "b9e93e08175583f7fa0be753decf8ed0c54953cccb308bb27d0c3a11bdb5c5db",
+   "RetainedNoticePaths": [
+    "runtime/microsoft.netcore.app.runtime.linux-x64/10.0.14/LICENSE.TXT",
+    "runtime/microsoft.netcore.app.runtime.linux-x64/10.0.14/THIRD-PARTY-NOTICES.TXT"
+   ],
+   "RetainedNoticeSource": "The runtime pack's retained LICENSE.TXT and THIRD-PARTY-NOTICES.TXT, which equal this archive's members of the same names byte for byte",
+   "AuthorCertificateSHA256": "9a1b131bee0605433056a4ea3815478a8e177961a968c6c0027c1093d1feb630",
+   "RepositoryCertificateSHA256": "1f4b311d9acc115c8dc8018b5a49e00fce6da8e2855f9f014ca6f34570bc482d",
+   "PackageSignatureAuthenticityQualified": true
+  },
+  {
+   "ID": "Microsoft.NETCore.App.Host.linux-arm64",
+   "Version": "10.0.14",
+   "RID": "linux-arm64",
+   "PackageArchiveSHA256": "80f6d86761a27190c0b1ad70923d002bd0277f949731550f95c3ef86606d1f4f",
+   "RawArchiveSHA512": "MU2CWnkhpol8sJXzZ9IqxVQLjHy9cqHQahlI91BH9mbCoV6uRpN6q0Mj5pJLN9qT+LyAhrMhpari229D8QG5hQ==",
+   "TemplatePath": "runtimes/linux-arm64/native/apphost",
+   "TemplateBytes": 77480,
+   "TemplateSHA256": "a2c6d05f6c6bc2e099dcaab60164e073a41d8c7b4398dabe04f9b72943d1b6a0",
+   "RetainedNoticePaths": [
+    "runtime/microsoft.netcore.app.runtime.linux-arm64/10.0.14/LICENSE.TXT",
+    "runtime/microsoft.netcore.app.runtime.linux-arm64/10.0.14/THIRD-PARTY-NOTICES.TXT"
+   ],
+   "RetainedNoticeSource": "The runtime pack's retained LICENSE.TXT and THIRD-PARTY-NOTICES.TXT, which equal this archive's members of the same names byte for byte",
+   "AuthorCertificateSHA256": "9a1b131bee0605433056a4ea3815478a8e177961a968c6c0027c1093d1feb630",
+   "RepositoryCertificateSHA256": "1f4b311d9acc115c8dc8018b5a49e00fce6da8e2855f9f014ca6f34570bc482d",
+   "PackageSignatureAuthenticityQualified": true
+  },
+  {
+   "ID": "Microsoft.NETCore.App.Host.osx-arm64",
+   "Version": "10.0.14",
+   "RID": "osx-arm64",
+   "PackageArchiveSHA256": "026be16e81c2190a764306d4d0e3e798a4d18d637230206a977ee0b404ebf4e1",
+   "RawArchiveSHA512": "seOrLS1kMyoJvCa1fWEmjYCiVGB+Qv6C6j4YndDtHrIb49wMEfH7I2JnMV5bUuPMTRJz7F6GyEmFSAShy93Eag==",
+   "TemplatePath": "runtimes/osx-arm64/native/apphost",
+   "TemplateBytes": 158704,
+   "TemplateSHA256": "6255480c40c12f63363349197ab2e766239302d6a49f04d92826614a6313ff19",
+   "RetainedNoticePaths": [
+    "runtime/microsoft.netcore.app.runtime.osx-arm64/10.0.14/LICENSE.TXT",
+    "runtime/microsoft.netcore.app.runtime.osx-arm64/10.0.14/THIRD-PARTY-NOTICES.TXT"
+   ],
+   "RetainedNoticeSource": "The runtime pack's retained LICENSE.TXT and THIRD-PARTY-NOTICES.TXT, which equal this archive's members of the same names byte for byte",
+   "AuthorCertificateSHA256": "9a1b131bee0605433056a4ea3815478a8e177961a968c6c0027c1093d1feb630",
+   "RepositoryCertificateSHA256": "1f4b311d9acc115c8dc8018b5a49e00fce6da8e2855f9f014ca6f34570bc482d",
+   "PackageSignatureAuthenticityQualified": true
+  }
+ ]
+}

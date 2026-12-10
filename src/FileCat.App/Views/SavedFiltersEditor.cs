@@ -5,6 +5,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using FileCat.App.Controls;
 using FileCat.Core.State;
+using FileCat.Core.Jobs;
 
 namespace FileCat.App.Views;
 
@@ -33,7 +34,7 @@ internal sealed class SavedFiltersEditor
     /// <summary>Settings that cannot be saved (read-only): the filters can be looked through, not changed.</summary>
     private readonly bool _readOnly;
 
-    public SavedFiltersEditor(IEnumerable<SavedFilter> filters, bool readOnly = false)
+    public SavedFiltersEditor(IEnumerable<SavedFilter> filters, bool readOnly = false, JobManager? jobs = null)
     {
         _readOnly = readOnly;
         _draft = filters.Select(f => new SavedFilter { Name = f.Name, Mask = f.Mask }).ToList();
@@ -80,7 +81,7 @@ internal sealed class SavedFiltersEditor
         _structured.Children.Add(_mask);
         _rawPanel.Children.Add(new TextBlock { Text = "One filter per line: name = mask. Return to the list to check and edit individual fields.", TextWrapping = TextWrapping.Wrap });
         _rawPanel.Children.Add(_raw);
-        AdvancedTextFileExchange.AddTo(_rawPanel, _raw, "filter");
+        AdvancedTextFileExchange.AddTo(_rawPanel, _raw, "filter", jobs);
         _rawPanel.Children.Add(_rawError);
         _advanced.IsCheckedChanged += (_, _) => SwitchMode();
         View = new StackPanel

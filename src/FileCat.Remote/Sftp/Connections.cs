@@ -390,8 +390,21 @@ public sealed class SftpConnections : IDisposable
         var check = trust.Check(profile.Host, profile.Port, certificate);
         if (check.Status is Ftp.CertificateStatus.Valid or Ftp.CertificateStatus.Pinned) return true;
         var decision = Asking(() => Interaction.DecideCertificate(profile, check));
-        if (decision == HostKeyDecision.AcceptAndRemember) trust.Remember(profile.Host, profile.Port, certificate.Sha256);
-        return decision != HostKeyDecision.Reject;
+        if (decision == HostKeyDecision.Reject) return false;
+        if (decision == HostKeyDecision.AcceptAndRemember)
+        {
+            try { trust.Remember(check); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            { Interaction.Inform(profile, "FileCat did not connect: " + ex.Message); return false; }
+            if (trust.Check(profile.Host, profile.Port, certificate).Status == Ftp.CertificateStatus.Pinned) return true;
+            Interaction.Inform(profile, "FileCat did not connect: the certificate pin could not be verified after saving.");
+            return false;
+        }
+        var current = trust.Check(profile.Host, profile.Port, certificate);
+        if (current.Status == Ftp.CertificateStatus.Pinned ||
+            current.Status == check.Status && current.PinnedSha256 == check.PinnedSha256) return true;
+        Interaction.Inform(profile, "FileCat did not connect: certificate trust changed during approval. Review the current certificate again.");
+        return false;
     }
 
     private bool ApproveHostKey(RemoteProfile profile, byte[] key)
@@ -410,8 +423,20 @@ public sealed class SftpConnections : IDisposable
                 return false;
         }
         var decision = Asking(() => Interaction.DecideHostKey(profile, check));
-        if (decision == HostKeyDecision.AcceptAndRemember) _trust.Remember(profile.Host, profile.Port, key);
-        return decision != HostKeyDecision.Reject;
+        if (decision == HostKeyDecision.Reject) return false;
+        if (decision == HostKeyDecision.AcceptAndRemember)
+        {
+            try { _trust.Remember(check, key); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            { Interaction.Inform(profile, "FileCat did not connect: " + ex.Message); return false; }
+            if (_trust.Check(profile.Host, profile.Port, key).Status == HostKeyStatus.Trusted) return true;
+            Interaction.Inform(profile, "FileCat did not connect: the host key could not be verified after saving.");
+            return false;
+        }
+        HostKeyCheck current = _trust.Check(profile.Host, profile.Port, key);
+        if (current.Status == HostKeyStatus.Trusted || current == check) return true;
+        Interaction.Inform(profile, "FileCat did not connect: host-key trust changed during approval. Review the current key again.");
+        return false;
     }
 
     public void Dispose()

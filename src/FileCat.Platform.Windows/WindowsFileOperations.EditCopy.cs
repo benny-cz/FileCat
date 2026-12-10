@@ -95,11 +95,12 @@ public partial class WindowsFileOperations : IEditCopyPublisher
         }
     }
 
-    string? IEditCopyPublisher.PublishEditCopy(SafeFileHandle capture, string sha256, long length, string destination, Action checkpoint) =>
-        PublishEditCopyCore(capture, sha256, length, destination, checkpoint, beforeCommit: null);
+    string? IEditCopyPublisher.PublishEditCopy(SafeFileHandle capture, string sha256, long length, string destination,
+        Action checkpoint, bool replaceExisting) =>
+        PublishEditCopyCore(capture, sha256, length, destination, checkpoint, beforeCommit: null, replaceExisting);
 
     internal string? PublishEditCopyCore(SafeFileHandle capture, string sha256, long length, string destination,
-        Action checkpoint, Action? beforeCommit)
+        Action checkpoint, Action? beforeCommit, bool replaceExisting = true)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(length);
         string target = Path.GetFullPath(destination);
@@ -122,13 +123,17 @@ public partial class WindowsFileOperations : IEditCopyPublisher
             RequireOrdinaryEditCopyFolder(directory);
 
             var localVolume = local is null ? null : WindowsArchiveNative.Volume(directory, requirePrivateNtfs: false);
-            using var tx = localVolume is not null && SupportsLocalNtfsTransactions(localVolume)
+            using var tx = replaceExisting && localVolume is not null && SupportsLocalNtfsTransactions(localVolume)
                 ? new WindowsFileTransaction("FileCat save edit copy") : null;
             uint outputFlags = localVolume?.Flags ?? WindowsFileTransaction.VolumeFlags(directory);
             bool canEncrypt = (outputFlags & 0x00020000 /* FILE_SUPPORTS_ENCRYPTION */) != 0;
-            using var original = OpenReviewedEditDestination(directory, name, tx, canReplaceWithoutTransaction: localVolume is not null && !canEncrypt);
+            if (!replaceExisting && EditCopyDestinationOccupied(directory, name))
+                throw new IOException("Choose a new file name for the edited copy. FileCat needs a destination it can create without replacing another file.");
+            using var original = replaceExisting
+                ? OpenReviewedEditDestination(directory, name, tx, canReplaceWithoutTransaction: localVolume is not null && !canEncrypt)
+                : null;
 
-            if (tx is null && canEncrypt)
+            if (replaceExisting && tx is null && canEncrypt)
                 throw new IOException("FileCat cannot hold the saved copy's EFS state on this volume. Choose another destination folder.");
 
             const uint namedStreams = 0x00040000;
@@ -179,7 +184,15 @@ public partial class WindowsFileOperations : IEditCopyPublisher
                         }
                         original!.Dispose();
                     }
-                    NtFile.Rename(output, tx is null ? null : directory, name, replace: tx is null && replace);
+                    // Without a transaction, a leaf name renames within the held destination folder, so a UNC
+                    // folder works and no path is resolved again; without replace the rename is atomic no-replace.
+                    try { NtFile.Rename(output, tx is null ? null : directory, name, replace: tx is null && replace); }
+                    catch (Exception error) when (!replaceExisting && error is IOException or Win32Exception)
+                    {
+                        if (EditCopyDestinationOccupied(directory, name))
+                            throw new IOException("Choose a new file name for the edited copy. FileCat needs a destination it can create without replacing another file.", error);
+                        throw;
+                    }
                     renamed = true;
                     commitStarted = tx is null;
                     // FAT can change the ID when the directory entry changes. Query the renamed open item.
@@ -216,6 +229,17 @@ public partial class WindowsFileOperations : IEditCopyPublisher
         { throw new IOException("FileCat could not confirm the final saved copy. Check the destination before retrying. " + error.Message, error); }
         catch (Win32Exception error)
         { throw new IOException(error.Message, error); }
+    }
+
+    private static bool EditCopyDestinationOccupied(SafeFileHandle directory, string name)
+    {
+        int status = TryOpen(directory, name, ReadAttributes | Synchronize, ShareAll, Open, OpenReparsePoint, out var existing);
+        using (existing)
+        {
+            if (status == NameNotFound) return false;
+            if (status < 0) throw Error(status, "Review the saved copy's destination");
+            return true;
+        }
     }
 
     private static SafeFileHandle OpenEditCopyNetworkFolder(string path)

@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using FileCat.Core.Content;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Resources;
 
@@ -11,6 +12,7 @@ public sealed class ResultSet(string id, string title, string provenance)
     private readonly List<ItemRef> _items = [];
     private readonly Dictionary<ItemRef, string> _relative = new();
     private readonly Dictionary<ItemRef, string> _notes = new();
+    private long _rewrites;
 
     public string Id { get; } = id;
     public string Title { get; set; } = title;
@@ -113,6 +115,7 @@ public sealed class ResultSet(string id, string title, string provenance)
                 if (n > 0)
                 {
                     _items.RemoveAll(i => !_relative.ContainsKey(i));
+                    _rewrites++;
                     ModifiedUtc = DateTime.UtcNow;
                 }
             }
@@ -122,7 +125,7 @@ public sealed class ResultSet(string id, string title, string provenance)
     }
 
     /// <summary>Points a member at its new name or place after a rename or move made through the set.</summary>
-    public bool Replace(ItemRef old, ItemRef replacement)
+    public bool Replace(ItemRef old, ItemRef replacement, string? relativeFolder = null)
     {
         lock (_lock)
         {
@@ -136,18 +139,82 @@ public sealed class ResultSet(string id, string title, string provenance)
             else
             {
                 _items[i] = replacement;
-                _relative[replacement] = rel;
+                _relative[replacement] = relativeFolder ?? rel;
                 if (note is not null) _notes[replacement] = note;
             }
+            _rewrites++;
             ModifiedUtc = DateTime.UtcNow;
         }
         Changed?.Invoke();
         return true;
     }
 
+    /// <summary>Follows many completed moves in one ordered pass; missing or skipped references stay as they were.</summary>
+    public int ReplaceRange(IReadOnlyDictionary<ItemRef, (ItemRef Replacement, string? RelativeFolder)> changes)
+    {
+        if (changes.Count == 0) return 0;
+        int followed = 0;
+        lock (_lock)
+        {
+            var stationary = _items.Where(item => !changes.ContainsKey(item)).ToHashSet();
+            var items = new List<ItemRef>(_items.Count);
+            var relative = new Dictionary<ItemRef, string>(_relative.Count);
+            var notes = new Dictionary<ItemRef, string>(_notes.Count);
+            foreach (var old in _items)
+            {
+                bool moving = changes.TryGetValue(old, out var change);
+                if (moving) followed++;
+                var next = moving ? change.Replacement : old;
+                // A moved item already referenced at its destination keeps the existing membership and note.
+                if (moving && stationary.Contains(next)) continue;
+                // Several moved roots can also converge on one identity; retain one reference.
+                if (!relative.TryAdd(next, moving ? change.RelativeFolder ?? _relative[old] : _relative[old])) continue;
+                items.Add(next);
+                if (_notes.TryGetValue(old, out var note)) notes[next] = note;
+            }
+            if (followed == 0) return 0;
+            _items.Clear(); _items.AddRange(items);
+            _relative.Clear(); foreach (var (item, folder) in relative) _relative[item] = folder;
+            _notes.Clear(); foreach (var (item, note) in notes) _notes[item] = note;
+            _rewrites++;
+            ModifiedUtc = DateTime.UtcNow;
+        }
+        Changed?.Invoke();
+        return followed;
+    }
+
     public List<(ItemRef Item, string Relative)> Snapshot()
     {
         lock (_lock) return _items.Select(i => (i, _relative[i])).ToList();
+    }
+
+    /// <summary>
+    /// How many times the set changed other than by appending (a removal, a replacement, a followed move): a reader may
+    /// extend an earlier copy with <see cref="SnapshotFrom"/> only while this stays the same.
+    /// </summary>
+    public long Rewrites
+    {
+        get
+        {
+            lock (_lock) return _rewrites;
+        }
+    }
+
+    /// <summary>
+    /// The members from position <paramref name="start"/> on, with <see cref="Rewrites"/> read in the same lock: a reader
+    /// whose copy holds the first <paramref name="start"/> members, taken at that same count of rewrites, has the whole set
+    /// once it appends these. The cost is what it returns, not the set's size, so a screen can follow a search that grows
+    /// to a million results (M-69).
+    /// </summary>
+    public (List<(ItemRef Item, string Relative)> Items, long Rewrites) SnapshotFrom(int start)
+    {
+        lock (_lock)
+        {
+            start = Math.Clamp(start, 0, _items.Count);
+            var items = new List<(ItemRef Item, string Relative)>(_items.Count - start);
+            for (int i = start; i < _items.Count; i++) items.Add((_items[i], _relative[_items[i]]));
+            return (items, _rewrites);
+        }
     }
 }
 
@@ -156,7 +223,7 @@ public sealed class ResultSet(string id, string title, string provenance)
 /// F7 is unavailable and removing from the set never deletes (plan §7.2, §11). Working sets are result sets kept
 /// between sessions; their list is a location of its own.
 /// </summary>
-public sealed class ResultSetProvider(ProviderRegistry providers, IFileSystemOperations fs) : ResourceProvider
+public sealed class ResultSetProvider(ProviderRegistry providers, IFileSystemOperations fs) : ResourceProvider, IArchiveOperationContent
 {
     public const string WorkingSetListPath = "working-sets";
     public const string WorkingSetPath = "working-set";
@@ -171,6 +238,10 @@ public sealed class ResultSetProvider(ProviderRegistry providers, IFileSystemOpe
     public static bool IsWorkingSetList(Location? location) => location is { Scheme: Schemes.ResultSet, Path: WorkingSetListPath };
 
     public static bool IsWorkingSet(Location? location) => location is { Scheme: Schemes.ResultSet, Path: WorkingSetPath };
+
+    /// <summary>A browsable collection of original-item references, excluding the list of collections.</summary>
+    public static bool IsResultSet(Location? location) =>
+        location is { Scheme: Schemes.ResultSet } && !IsWorkingSetList(location);
 
     /// <summary>Working sets and their list outlive the session (tabs and history keep them); other result sets do not.</summary>
     public static bool IsPersistent(Location? location) => IsWorkingSetList(location) || IsWorkingSet(location);
@@ -250,7 +321,12 @@ public sealed class ResultSetProvider(ProviderRegistry providers, IFileSystemOpe
                 folders[item.Parent] = folder = providers.TryGet(item.Parent.Scheme, out var owner) && owner is not null ? owner.GetDisplayPath(item.Parent) : item.Parent.ToString();
             var e = new EntryData(item.Name, item.Kind, info?.Size ?? item.Size, info?.ModifiedUtc.Ticks ?? item.Modified)
             {
-                Tag = new ResultTag(item.Parent, rel, item.Kind) { Folder = folder, Ordinal = item.Ordinal, Note = set.NoteOf(item) },
+                Tag = new ResultTag(item.Parent, rel, item.Kind)
+                {
+                    Folder = folder, Ordinal = item.Ordinal, Note = set.NoteOf(item),
+                    ReferenceSize = item.Size,
+                    ReferenceModified = item.Modified,
+                },
                 Attributes = info is null ? 0 : (uint)info.Attributes,
                 Flags = info is null && item.FileSystemPath is not null ? EntryFlags.Unavailable : info is null ? item.Flags : LocalFileSystemProvider.MapFlags(info.Attributes),
             };
@@ -270,7 +346,7 @@ public sealed class ResultSetProvider(ProviderRegistry providers, IFileSystemOpe
 
     public override ItemRef GetItemRef(Location listing, in EntryData entry) =>
         entry.Tag is ResultTag r
-            ? new ItemRef(r.Parent, entry.Name, entry.Kind, entry.Size, entry.Modified) { RelativeFolder = r.RelativeFolder, Flags = entry.Flags, Ordinal = r.Ordinal, NativeReparseTag = entry.NativeReparseTag, NativeAttributes = entry.Attributes }
+            ? new ItemRef(r.Parent, entry.Name, entry.Kind, r.ReferenceSize ?? entry.Size, r.ReferenceModified ?? entry.Modified) { RelativeFolder = r.RelativeFolder, Flags = entry.Flags, Ordinal = r.Ordinal, NativeReparseTag = entry.NativeReparseTag, NativeAttributes = entry.Attributes }
             : base.GetItemRef(listing, entry);
 
     public override bool ItemsShareListingParent => false;
@@ -283,4 +359,8 @@ public sealed class ResultSetProvider(ProviderRegistry providers, IFileSystemOpe
     }
 
     public override IContentSource? OpenContent(ItemRef item) => providers.For(item.Parent).OpenContent(item);
+
+    IContentSource? IArchiveOperationContent.OpenForOperation(ItemRef item, ArchiveReadOperation operation, ContentOutputKind? output,
+        out OutputEfsObservation? provenance) =>
+        ArchiveReadOperation.OpenContent(providers.For(item.Parent), item, operation, output, out provenance);
 }

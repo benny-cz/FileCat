@@ -21,14 +21,15 @@ internal sealed class ArchiveExchangeCleanupReview : IArchiveRetainedCleanupRevi
     public IReadOnlyList<string> ObservedAbsent => inspection.Absent;
     public bool RemovesBackup => inspection.Published && inspection.Present.Contains(recovery.Facts.StagePath, StringComparer.Ordinal);
     public string TargetDescription => inspection.Published
-        ? "The current archive matches the prepared update. The retained copy of the previous version will be removed."
-        : "The current archive matches the version from before this operation. The unpublished update will be removed.";
+        ? RemovesBackup
+            ? "The recorded update is public. Native recovery will verify both versions before removing the retained previous one."
+            : "The prepared update is public. Its retained previous version is already absent; only remaining private files need cleanup."
+        : inspection.Present.Contains(recovery.Facts.StagePath, StringComparer.Ordinal)
+            ? "The original archive remains public. Native recovery will verify it before removing the unpublished update."
+            : "The original archive remains public. Its unpublished stage is already absent; only remaining private files need cleanup.";
 
-    internal static bool CanOffer(InterruptedJob job) => ArchiveCleanupReview.CommonScope(job) &&
-        job.ArchiveTransactions.ExchangeUpdates.Count == 1 && job.ArchiveTransactions.ContentUpdates.Count == 0 &&
-        job.ArchiveTransactions.ContentCleanups.Count == 0 && job.ArchiveTransactions.CreationCleanups.Count == 0 &&
-        job.ArchiveTransactions.Transactions[0].Nonce == job.ArchiveTransactions.ExchangeUpdates[0].Nonce &&
-        job.ArchiveTransactions.ExchangeUpdates[0].Phase != ArchiveExchangeUpdatePhase.NeedsReview;
+    internal static bool CanOffer(InterruptedJob job) =>
+        ArchiveRetainedRecoveryPolicy.Classify(job) == ArchiveRetainedRecoveryKind.ExchangeCleanup;
 
     internal ArchiveExchangeCleanupReview(UnixArchiveExchangeRecovery recovery, CancellationToken ct)
     {
@@ -36,7 +37,9 @@ internal sealed class ArchiveExchangeCleanupReview : IArchiveRetainedCleanupRevi
         try
         {
             inspection = recovery.Inspect(ct);
-            FilesToRemove = inspection.Present.Append(inspection.PrivateDirectory + Path.DirectorySeparatorChar).ToArray();
+            FilesToRemove = inspection.PrivateDirectoryPresent
+                ? inspection.Present.Append(inspection.PrivateDirectory + Path.DirectorySeparatorChar).ToArray()
+                : inspection.Present.ToArray();
         }
         catch { recovery.Dispose(); throw; }
     }

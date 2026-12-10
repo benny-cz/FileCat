@@ -51,7 +51,11 @@ $Selector = Get-Content -LiteralPath (Join-Path $Repo 'global.json') -Raw | Conv
 $SDK = Capture 'dotnet' @('--version') '' ''
 if ($SDK.ExitCode -ne 0 -or $SDK.Stdout.Trim() -ne $Selector.sdk.version -or $Selector.sdk.rollForward -ne 'disable' -or $Selector.sdk.allowPrerelease) { throw 'The exact non-prerelease SDK is required.' }
 [xml]$Props = Get-Content -LiteralPath (Join-Path $Repo 'Directory.Build.props') -Raw
-$RIDs = @($Props.Project.PropertyGroup.RuntimeIdentifiers.Split(';'))
+# The props hold more than one PropertyGroup (the test-hooks group has no RuntimeIdentifiers): under strict mode,
+# member access across the groups fails, so the node is selected by path.
+$RIDNode = $Props.SelectSingleNode('/Project/PropertyGroup/RuntimeIdentifiers')
+if ($null -eq $RIDNode) { throw 'Directory.Build.props names no RuntimeIdentifiers.' }
+$RIDs = @($RIDNode.InnerText.Split(';'))
 $Frameworks = @('net10.0') + @($RIDs | ForEach-Object { "net10.0/$_" })
 $ExpectedFrameworks = ($Frameworks | Sort-Object) -join "`n"
 $Inputs = @('Directory.Build.props','Directory.Build.targets','Directory.Packages.props','NuGet.Config','global.json') | ForEach-Object {

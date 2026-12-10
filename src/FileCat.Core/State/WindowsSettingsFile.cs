@@ -21,6 +21,7 @@ public sealed class WindowsSettingsFile(string path)
     private readonly string _mutexName = @"Global\FileCat-Settings-" +
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(Path.GetFullPath(path).ToUpperInvariant())));
     private string? _revision;
+    private JsonObject? _lastLocal;
     private StateLoadStatus _loadStatus;
 
     public AppSettings Load(out StateLoadStatus status)
@@ -28,6 +29,7 @@ public sealed class WindowsSettingsFile(string path)
         var settings = JsonFileStore.Load(path, StateJsonContext.Default.AppSettings, AppSettings.CurrentSchema,
             () => new AppSettings(), out status, out var primary);
         _revision = Revision(primary);
+        _lastLocal = SerializeSettings(settings);
         _loadStatus = status;
         return settings;
     }
@@ -41,30 +43,47 @@ public sealed class WindowsSettingsFile(string path)
     public void Save(AppSettings settings)
     {
         RequireNormal();
+        if (_lastLocal is null) throw new InvalidOperationException("Load settings before saving them.");
         if (_loadStatus is StateLoadStatus.NewerSchemaReadOnly or StateLoadStatus.OversizedReadOnly or StateLoadStatus.UnavailableReadOnly)
             throw new IOException("The normal settings are read-only.");
+        JsonObject mine = SerializeSettings(settings);
+        var changed = StateJsonMerge.Changes(_lastLocal, mine);
         WithWriterLock(() =>
         {
             var current = ReadPrimary();
-            CheckRevision(current, _revision);
-            var next = SerializeSettings(settings);
+            JsonObject next = mine;
             if (_loadStatus == StateLoadStatus.Loaded && current is not null)
             {
                 var saved = ParseSnapshot(current);
-                var modeled = SerializeSettings(saved.Settings);
-                // Apply only changed modeled fields, preserving unrelated data and skipping timer writes
-                // when the settings are identical. In particular, never rotate a backup on a no-op.
-                if (JsonNode.DeepEquals(modeled, next)) return;
-                foreach (var field in modeled)
-                    if (!next.ContainsKey(field.Key)) saved.Json.Remove(field.Key);
-                foreach (var field in next)
-                    if (!modeled.TryGetPropertyValue(field.Key, out var old) || !JsonNode.DeepEquals(old, field.Value))
-                        saved.Json[field.Key] = field.Value?.DeepClone();
+                // A stale timer save does not claim another window's revision. Appearance review keeps
+                // its stricter full-file revision check, while ordinary edits merge disjoint fields.
+                if (changed.Count == 0) { CheckRevision(current, _revision); return; }
+                JsonObject modeled = SerializeSettings(saved.Settings);
+                JsonObject before = (JsonObject)saved.Json.DeepClone();
+                foreach (string[] key in changed)
+                {
+                    JsonNode? theirs = StateJsonMerge.At(modeled, key);
+                    JsonNode? ours = StateJsonMerge.At(mine, key);
+                    if (!JsonNode.DeepEquals(theirs, StateJsonMerge.At(_lastLocal!, key)) &&
+                        !JsonNode.DeepEquals(theirs, ours))
+                        throw new IOException($"Saved settings changed in another session at {string.Join('.', key)}. Reopen this profile to review the current value.");
+                    StateJsonMerge.Set(saved.Json, key, ours);
+                }
                 next = saved.Json;
+                if (JsonNode.DeepEquals(before, next))
+                {
+                    _revision = saved.Revision;
+                    _lastLocal = mine;
+                    return;
+                }
             }
+            else CheckRevision(current, _revision);
             byte[] bytes = Serialize(next);
-            JsonFileStore.SaveSettingsBytes(path, bytes, () => Revision(ReadPrimary()) == _revision);
+            string? expectedRevision = Revision(current);
+            JsonFileStore.SaveSettingsBytes(path, bytes, () => Revision(ReadPrimary()) == expectedRevision,
+                preserveExistingBackup: _loadStatus == StateLoadStatus.RecoveredFromBackup);
             _revision = Revision(bytes);
+            _lastLocal = mine;
             _loadStatus = StateLoadStatus.Loaded;
         });
     }
@@ -167,6 +186,7 @@ public sealed class WindowsSettingsFile(string path)
             _revision = Revision(review.Candidate);
             _loadStatus = StateLoadStatus.Loaded;
             AppearanceTransferV1.ApplyChanges(live, review.Before, review.After);
+            _lastLocal = SerializeSettings(live);
         });
         return retainedBackup!;
     }

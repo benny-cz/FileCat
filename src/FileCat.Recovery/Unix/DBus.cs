@@ -31,11 +31,12 @@ public sealed class DBusException(string name, string message) : IOException(mes
     };
 }
 
-/// <summary>A value to marshal: a string, a boolean, or a dictionary of strings to variants (a{sv}).</summary>
+/// <summary>A value to marshal: a string, a boolean, a 32-bit integer, or a dictionary of strings to variants (a{sv}).</summary>
 internal abstract record DBusValue
 {
     public sealed record Str(string Value) : DBusValue;
     public sealed record Bool(bool Value) : DBusValue;
+    public sealed record Int32(int Value) : DBusValue;
     public sealed record Dict(IReadOnlyList<(string Key, DBusValue Value)> Entries) : DBusValue;
 }
 
@@ -231,6 +232,7 @@ internal sealed class DBusConnection : IDisposable
     {
         DBusValue.Str => "s",
         DBusValue.Bool => "b",
+        DBusValue.Int32 => "i",
         DBusValue.Dict => "a{sv}",
         _ => throw new NotSupportedException(),
     };
@@ -401,13 +403,16 @@ internal sealed class DBusWriter
             case DBusValue.Bool b:
                 UInt32(b.Value ? 1u : 0u);
                 break;
+            case DBusValue.Int32 i:
+                UInt32(unchecked((uint)i.Value));
+                break;
             case DBusValue.Dict d:
                 var array = BeginArray(8);
                 foreach (var (key, entry) in d.Entries)
                 {
                     Pad(8);
                     String(key);
-                    Signature(entry switch { DBusValue.Str => "s", DBusValue.Bool => "b", _ => throw new NotSupportedException() });
+                    Signature(entry switch { DBusValue.Str => "s", DBusValue.Bool => "b", DBusValue.Int32 => "i", _ => throw new NotSupportedException() });
                     Value(entry);
                 }
                 EndArray(array);

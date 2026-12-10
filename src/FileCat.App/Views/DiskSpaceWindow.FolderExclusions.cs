@@ -22,7 +22,7 @@ public sealed partial class DiskSpaceWindow
                 TextWrapping = TextWrapping.Wrap
             });
             _folderExclusionSetup.Content = _folderExclusionRows;
-            _setup.Children.Add(_folderExclusionSetup);
+            _setupOptionsPanel.Children.Add(_folderExclusionSetup);
         }
 
         private void AddFolderExclusionEditor(TextBox location)
@@ -54,12 +54,14 @@ public sealed partial class DiskSpaceWindow
             AutomationProperties.SetName(editor.Paths, name);
         }
 
-        private ImmutableArray<AnalysisFolderExclusion> CaptureFolderExclusions()
+        /// <param name="rows">The form's rows that are scanned, in order (L-12: blank rows are left out); every row when null.</param>
+        private ImmutableArray<AnalysisFolderExclusion> CaptureFolderExclusions(IReadOnlyList<int>? rows = null)
         {
             var rules = ImmutableArray.CreateBuilder<AnalysisFolderExclusion>();
-            for (int i = 0; i < _rootEditors.Count; i++)
+            rows ??= [.. Enumerable.Range(0, _rootEditors.Count)];
+            for (int i = 0; i < rows.Count; i++)
             {
-                var text = _folderExclusionEditors[_rootEditors[i]].Paths.Text ?? "";
+                var text = _folderExclusionEditors[_rootEditors[rows[i]]].Paths.Text ?? "";
                 foreach (string path in text.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries))
                 {
                     rules.Add(new(i, path));

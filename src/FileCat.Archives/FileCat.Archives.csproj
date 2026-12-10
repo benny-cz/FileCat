@@ -6,6 +6,7 @@
   -->
   <PropertyGroup>
     <RootNamespace>FileCat.Archives</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\FileCat.Core\FileCat.Core.csproj" />
@@ -20,6 +21,10 @@
     <PackageReference Include="LTRData.DiscUtils.Udf" />
     <InternalsVisibleTo Include="FileCat.Core.Tests" />
     <InternalsVisibleTo Include="FileCat" />
+    <InternalsVisibleTo Include="FileCat.Terminal" />
+    <InternalsVisibleTo Include="FileCat.Terminal.Tests" />
     <InternalsVisibleTo Include="FileCat.App.Tests" />
+    <InternalsVisibleTo Include="FileCat.CabInterop" />
+    <InternalsVisibleTo Include="FileCat.ArchiveFuzzHarness" />
   </ItemGroup>
 </Project>

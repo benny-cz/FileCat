@@ -13,13 +13,56 @@ namespace FileCat.Core.Tools;
 public sealed record ApplyCommandSpec(string CommandLine, bool ShellMode = false, string Shell = "");
 
 /// <summary>One planned run; <see cref="Problem"/> blocks it (and, in the dialog, the whole plan).</summary>
-public sealed record ApplyInvocation(ItemRef Item, string Executable, IReadOnlyList<string> Arguments, string WorkingDirectory, string Display, string? Problem);
+public sealed record ApplyInvocation(ItemRef Item, string Executable, IReadOnlyList<string> Arguments, string WorkingDirectory, string Display, string? Problem)
+{
+    /// <summary>
+    /// The command line after the program's name, passed exactly as written instead of <see cref="Arguments"/> (which
+    /// is then empty): cmd.exe reads its own command line, and the quoting .NET adds for programs that split theirs
+    /// (every <c>"</c> as <c>\"</c>) would garble it (H-19). Null for a program that takes an argument vector.
+    /// </summary>
+    public string? RawArguments { get; init; }
+
+    /// <summary>How this run starts: its program, its arguments as that program reads them, and its item's folder.</summary>
+    public ProcessStartInfo StartInfo()
+    {
+        var start = new ProcessStartInfo(Executable) { UseShellExecute = false, WorkingDirectory = WorkingDirectory };
+        if (RawArguments is not null) start.Arguments = RawArguments;
+        else foreach (var argument in Arguments) start.ArgumentList.Add(argument);
+        KeepProgramsOutOfTheFolder(start);
+        return start;
+    }
+
+    /// <summary>
+    /// Programs never come from the item's folder (I16), for the command itself or anything it starts: cmd.exe looks in
+    /// its current folder before PATH unless NoDefaultCurrentDirectoryInExePath is set, and a PATH entry that is not a
+    /// full path ("." or an empty one) names a folder relative to the current one in every shell. A program there runs
+    /// by its path (.\name, ./name).
+    /// </summary>
+    internal static void KeepProgramsOutOfTheFolder(ProcessStartInfo start)
+    {
+        if (OperatingSystem.IsWindows()) start.Environment["NoDefaultCurrentDirectoryInExePath"] = "1";
+        if (start.Environment.TryGetValue("PATH", out string? path) && path is not null)
+            start.Environment["PATH"] = ApplyCommandPlanner.AbsolutePathEntries(path);
+    }
+
+    /// <summary>The length of the command line Windows builds for this run (its name quoted, then a space and the arguments), with its terminating null.</summary>
+    internal int CommandLineLength => RawArguments is null
+        ? ToolLauncher.CommandLineLength(Executable, Arguments)
+        : Executable.Length + 4 + RawArguments.Length;
+}
 
 public static class ApplyCommandPlanner
 {
     public static IReadOnlyList<string> Placeholders { get; } = ["{file}", "{name}", "{stem}", "{ext}", "{dir}", "{target}", "{index}"];
 
     private const string CmdMetacharacters = "&|<>^%!\"\r\n()";
+
+    /// <summary>What cmd.exe reads in a batch file's arguments: its special characters, and the , ; = at which it splits
+    /// an unquoted argument as it does at spaces. .NET quotes an argument only for whitespace or '"'.</summary>
+    private static readonly char[] BatchArgumentSpecial = [.. CmdMetacharacters, ',', ';', '='];
+
+    /// <summary>Where the shell-mode alternative and a mapped drive are named, for refusals in network and \\?\ folders.</summary>
+    private const string NetworkFolderWayOut = "Run the program directly, without \"Run through the shell\", or from a mapped network drive.";
 
     /// <summary>
     /// Splits a command line into tokens: whitespace separates, double quotes group (a doubled quote inside quotes is
@@ -63,15 +106,23 @@ public static class ApplyCommandPlanner
     {
         var rows = new List<ApplyInvocation>(items.Count);
         var tokens = spec.ShellMode ? [] : Split(spec.CommandLine);
+        string shell = spec.Shell.Length > 0 ? spec.Shell.ToLowerInvariant() : DefaultShell;
+        bool cmdShell = shell is "cmd" or "cmd.exe";
         string? programProblem = null;
         string program = "";
         if (spec.CommandLine.Trim().Length == 0) programProblem = "Enter a command.";
+        else if (spec.ShellMode && !cmdShell && shell is not ("sh" or "posix"))
+            programProblem = "Commands run through the shell with cmd.exe on Windows and /bin/sh elsewhere.";
         else if (!spec.ShellMode)
         {
             try { program = resolveProgram(tokens[0]); }
             catch (ToolLaunchException ex) { programProblem = ex.Message + " Commands built into the shell (such as copy or ren) need \"Run through the shell\"."; }
         }
-        string shell = spec.Shell.Length > 0 ? spec.Shell : DefaultShell;
+        string[] used = Placeholders.Where(p => spec.CommandLine.Contains(p, StringComparison.Ordinal)).ToArray();
+        // A shell line's commands as that shell splits them, for the readers inside them (review round 4).
+        var shellCommands = !spec.ShellMode ? []
+            : cmdShell ? CommandReaders.CmdCommands(spec.CommandLine) : CommandReaders.PosixCommands(spec.CommandLine);
+        string? targetProblem = targetDirectory is null && used.Contains("{target}") ? "There is no target panel folder for {target}." : null;
         for (int i = 0; i < items.Count; i++)
         {
             var item = items[i];
@@ -91,16 +142,39 @@ public static class ApplyCommandPlanner
                 ["{target}"] = targetDirectory ?? "",
                 ["{index}"] = (i + 1).ToString(System.Globalization.CultureInfo.InvariantCulture),
             };
+            // A line break or other control character ends or reshapes a command line in every shell (H-19).
+            string? itemProblem = used.Any(p => values[p].Any(char.IsControl))
+                ? "This name holds a control character, such as a line break, which a command line cannot carry as written."
+                : NetworkFolderProblem(dir, spec.ShellMode && cmdShell, program, used) ?? AnsiProblem(used, values);
             if (spec.ShellMode)
             {
-                string line = Substitute(spec.CommandLine, values, v => ShellQuoting.Quote(v, shell));
-                var (exe, args, shellProblem) = ShellInvocation(shell, line);
-                string? problem = programProblem ?? shellProblem ?? (targetDirectory is null && spec.CommandLine.Contains("{target}", StringComparison.Ordinal) ? "There is no target panel folder for {target}." : null);
-                rows.Add(new ApplyInvocation(item, exe, args, dir, line, problem ?? LengthProblem(exe, args)));
+                var expansion = cmdShell ? ShellCommandTemplate.ExpandCmd(spec.CommandLine, values) : ShellCommandTemplate.ExpandPosix(spec.CommandLine, values);
+                // cmd.exe gets its line raw (H-19): /s removes only the quotes added around it; no AutoRun commands (/d), and no
+                // delayed expansion (/v:off) even where the Registry turns it on, so "!" in a quoted name stays a "!" (B11).
+                var row = cmdShell
+                    ? new ApplyInvocation(item, CommandProcessor, [], dir, expansion.Line, null) { RawArguments = "/d /v:off /s /c \"" + expansion.Line + "\"" }
+                    : new ApplyInvocation(item, "/bin/sh", ["-c", expansion.Line], dir, expansion.Line, null);
+                // The line is quoted for the shell that runs it, not for a reader inside it: a nested shell's code, ssh's remote
+                // shell or inline code parses the value again (review round 3: ssh printed x and ran "touch pwned").
+                string? readerProblem = null;
+                foreach (var command in shellCommands)
+                {
+                    foreach (var nested in CommandReaders.Find("", command.Words, 0, command.Words.Count, shellMode: true))
+                        readerProblem ??= ReaderProblem(nested, command.Words, values, shellMode: true, cmdShell);
+                    readerProblem ??= FeedProblem(command, values, used);
+                }
+                rows.Add(row with { Problem = programProblem ?? targetProblem ?? itemProblem ?? expansion.Problem ?? readerProblem ?? LengthProblem(row) });
                 continue;
             }
             var arguments = new List<string>();
-            string? argumentProblem = programProblem;
+            string? argumentProblem = programProblem ?? itemProblem;
+            // A word that its program parses again as code or a command line takes only plain names: a shell's -c code (the
+            // program's, or one a wrapper runs), ssh's remote command, inline code (python -c, perl -e, awk's program), su -c.
+            // Any other word reaches its program as it is: "python script.py {file}", "sh convert.sh {name}" and
+            // "grep python {file}" read no name as code (CommandReaders; review rounds 2 to 5). These come first, so a
+            // dash-led name in ssh's remote command gets the remote shell's answer, not {file}'s (a local path there).
+            foreach (var reader in CommandReaders.Find(program, tokens, 0, tokens.Count, shellMode: false))
+                argumentProblem ??= ReaderProblem(reader, tokens, values, shellMode: false, cmdShell: false);
             foreach (var token in tokens.Skip(1))
             {
                 string value = Substitute(token, values, v => v);
@@ -109,63 +183,197 @@ public static class ApplyCommandPlanner
                     argumentProblem ??= $"\"{value}\" starts with '-', so the program could read it as an option; use {{file}} (the full path) instead.";
                 arguments.Add(value);
             }
-            if (targetDirectory is null && spec.CommandLine.Contains("{target}", StringComparison.Ordinal)) argumentProblem ??= "There is no target panel folder for {target}.";
-            // A shell run as the program parses names itself: only plain names pass; shell mode quotes the rest.
-            if (IsShell(program) && tokens.Skip(1).Any(t => t.Contains('{')))
-            {
-                foreach (var (placeholder, value) in values)
-                {
-                    if (tokens.Skip(1).Any(t => t.Contains(placeholder, StringComparison.Ordinal)) && !IsPlain(value))
-                    {
-                        argumentProblem ??= $"\"{Path.GetFileName(program)}\" is a shell and would interpret special characters or spaces in \"{value}\". Tick \"Run through the shell\" so names are quoted for it.";
-                        break;
-                    }
-                }
-            }
-            bool isBatch = program.EndsWith(".bat", StringComparison.OrdinalIgnoreCase) || program.EndsWith(".cmd", StringComparison.OrdinalIgnoreCase);
-            if (isBatch && arguments.Any(a => a.IndexOfAny(CmdMetacharacters.ToCharArray()) >= 0))
-                argumentProblem ??= $"\"{Path.GetFileName(program)}\" is a batch file and cmd.exe would interpret special characters in this name (BatBadBut). Use the real program, or \"Run through the shell\".";
-            rows.Add(new ApplyInvocation(item, program, arguments, dir, Display(program.Length > 0 ? program : tokens.FirstOrDefault() ?? "", arguments),
-                argumentProblem ?? (program.Length > 0 ? LengthProblem(program, arguments) : null)));
+            argumentProblem ??= targetProblem;
+            // cmd.exe reads a batch file's arguments itself: special characters, and , ; = splitting an argument (BatBadBut).
+            if (IsBatch(program) && arguments.FirstOrDefault(a => a.IndexOfAny(BatchArgumentSpecial) >= 0) is { } special)
+                argumentProblem ??= $"\"{Path.GetFileName(program)}\" is a batch file, and cmd.exe would interpret special characters in \"{special}\" or split it at , ; or = (BatBadBut). Use the real program, or \"Run through the shell\", which quotes them.";
+            var direct = new ApplyInvocation(item, program, arguments, dir, Display(program.Length > 0 ? program : tokens.FirstOrDefault() ?? "", arguments), null);
+            rows.Add(direct with { Problem = argumentProblem ?? (program.Length > 0 ? LengthProblem(direct) : null) });
         }
         return rows;
     }
 
-    private static readonly HashSet<string> Shells = new(StringComparer.OrdinalIgnoreCase) { "cmd", "powershell", "pwsh", "bash", "sh", "zsh", "dash", "ksh", "fish", "wsl" };
+    /// <summary>
+    /// A PATH with only its full-path entries, as program mode finds programs (<see cref="ToolLauncher.FindOnPath"/>): "."
+    /// and empty entries, which name the current folder, and other relative ones are left out (I16).
+    /// </summary>
+    internal static string AbsolutePathEntries(string path) => string.Join(Path.PathSeparator,
+        PathEntries(path).Where(entry => entry.Trim().Trim('"') is { Length: > 0 } folder && Path.IsPathFullyQualified(folder)));
 
-    private static bool IsShell(string program) => program.Length > 0 && Shells.Contains(Path.GetFileNameWithoutExtension(program));
-
-    private static bool IsPlain(string value) => value.All(c => char.IsLetterOrDigit(c) || c is '.' or '_' or '-' or '\\' or '/' or ':');
-
-    private static string? LengthProblem(string exe, IReadOnlyList<string> args)
+    /// <summary>PATH's entries as the shell splits them: on Windows a ';' inside double quotes belongs to its entry, as
+    /// cmd.exe reads it (C2 review: "C:\a;b" was cut in two, and every entry after it lost).</summary>
+    private static IEnumerable<string> PathEntries(string path)
     {
-        if (!OperatingSystem.IsWindows()) return null;
-        int limit = ToolLauncher.CommandLineLimit(exe);
-        if (ToolLauncher.CommandLineLength(exe, args) <= limit) return null;
-        return limit == ToolLauncher.WindowsCommandLineLimit
-            ? "The command line would exceed Windows' limit of 32,767 characters."
-            : "The command line would exceed the Windows command processor's available argument budget.";
+        if (!OperatingSystem.IsWindows())
+        {
+            foreach (string entry in path.Split(Path.PathSeparator)) yield return entry;
+            yield break;
+        }
+        int start = 0;
+        bool quoted = false;
+        for (int i = 0; i < path.Length; i++)
+        {
+            if (path[i] == '"') quoted = !quoted;
+            else if (path[i] == ';' && !quoted)
+            {
+                yield return path[start..i];
+                start = i + 1;
+            }
+        }
+        yield return path[start..];
+    }
+
+    /// <summary>System32's command processor, by full path (a bare name would be looked for in the current directory first, I16).</summary>
+    private static string CommandProcessor => Path.Combine(Environment.SystemDirectory, "cmd.exe");
+
+    private static bool IsShell(string program) => program.Length > 0 && CommandReaders.Shells.Contains(Path.GetFileNameWithoutExtension(program));
+
+    /// <summary>
+    /// Why a placeholder's value cannot go into a word <paramref name="reader"/> parses again, or null. Only plain names go
+    /// there. Where the reader splits a command line again, none that starts with '-' either (it would start a word a
+    /// program reads as an option), unless shell mode writes it with its folder: ./ under /bin/sh, but not .\ under
+    /// cmd.exe for a reader that takes '\' as an escape (review round 5: wsl ls .\-x.txt looked for .-x.txt). Inside code
+    /// a leading '-' is harmless, but Perl code must have the name inside quotes (a bare qx:id: runs a program). Where the
+    /// reader takes '\' as an escape (all but cmd.exe, PowerShell and runas), none with '\'. A make operand refuses '$'
+    /// where it is, or the name makes it, an assignment. No name at all goes into code a program runs as its script.
+    /// Each reader names its own way out.
+    /// </summary>
+    private static string? ReaderProblem(CommandReaders.Reading reader, IReadOnlyList<string> words,
+        IReadOnlyDictionary<string, string> values, bool shellMode, bool cmdShell)
+    {
+        foreach (var (placeholder, value) in values)
+        {
+            int at = -1;
+            foreach (int word in reader.Words)
+                if (words[word].Contains(placeholder, StringComparison.Ordinal))
+                {
+                    at = word;
+                    break;
+                }
+            if (at < 0) continue;
+            switch (reader.Kind)
+            {
+                case CommandReaders.Kind.Program:
+                    return $"\"{reader.Name}\" would run code made from {placeholder}: what the process substitution prints is its script. {reader.Way}";
+                case CommandReaders.Kind.Make:
+                    if (value.Contains('$') && (CommandReaders.IsMakeAssignment(words[at]) || value.Contains('=')))
+                        return $"\"{reader.Name}\" reads \"{value}\" as a variable assignment and expands '$' in it where the variable is used, as in $(shell …). {reader.Way}";
+                    continue;
+            }
+            string reads = reader.Kind switch
+            {
+                CommandReaders.Kind.Code => $"\"{reader.Name}\" reads this code itself",
+                CommandReaders.Kind.Remote => $"\"{reader.Name}\" sends this command line to the remote shell, which parses it again",
+                _ => $"\"{reader.Name}\" reads this command line itself",
+            };
+            if (!IsPlain(value) || value.IndexOfAny(reader.Forbidden.ToCharArray()) >= 0)
+                return $"{reads} and would interpret special characters or spaces in \"{value}\". {reader.Way}";
+            if (reader.Quoted && !InsideQuotes(words[at], placeholder))
+                return $"{reads}, and {placeholder} stands outside quotes in it, where even a plain name can be code. {reader.Way}";
+            bool writtenWithFolder = shellMode && !(cmdShell && reader.Escapes) && placeholder is "{name}" or "{stem}"
+                && words[at].StartsWith(placeholder, StringComparison.Ordinal);
+            if (reader.Kind != CommandReaders.Kind.Code && value.StartsWith('-') && !writtenWithFolder)
+                return $"\"{value}\" starts with '-', and \"{reader.Name}\" would pass it on as a word that a program can read as an option. " +
+                    (reader.Kind == CommandReaders.Kind.Remote
+                        ? "The remote command line reads it so too: only names that do not start with '-' can go there."
+                        : "Use {file} (the full path), which never starts with '-'.");
+            if (reader.Escapes && value.Contains('\\'))
+                return $"\"{reader.Name}\" reads '\\' in \"{value}\" as an escape character. {reader.Way}";
+        }
+        return null;
+    }
+
+    /// <summary>Whether <paramref name="placeholder"/> stands inside single or double quotes of the code in
+    /// <paramref name="word"/>; a backslash escapes the next character inside double quotes.</summary>
+    private static bool InsideQuotes(string word, string placeholder)
+    {
+        int at = word.IndexOf(placeholder, StringComparison.Ordinal);
+        char quote = '\0';
+        for (int i = 0; i < at; i++)
+        {
+            char c = word[i];
+            if (quote == '\0')
+            {
+                if (c is '\'' or '"') quote = c;
+            }
+            else if (c == '\\' && quote == '"') i++;
+            else if (c == quote) quote = '\0';
+        }
+        return quote != '\0';
     }
 
     /// <summary>
-    /// The shell by full path (a bare name would be looked for in the current directory first, release plan I16): PowerShell
-    /// from PATH's absolute entries, else Windows PowerShell where Windows keeps it; a problem when there is none.
+    /// Why a name the line sends into a command's input cannot go there, or null (review round 5). A program that runs its
+    /// input as code (sh, python, PowerShell's -Command -) would run the name as a command ("echo {name} | sh"), and xargs
+    /// splits its input at blanks and quotes and reads backslashes as escapes, so only plain names without '\' go into it.
     /// </summary>
-    private static (string Exe, IReadOnlyList<string> Args, string? Problem) ShellInvocation(string shell, string line)
+    private static string? FeedProblem(CommandReaders.ShellCommand command, IReadOnlyDictionary<string, string> values, string[] used)
     {
-        switch (shell.ToLowerInvariant())
+        if (command.Feed.Count == 0) return null;
+        foreach (string placeholder in used)
         {
-            case "powershell" or "pwsh":
-                string? exe = ToolLauncher.FindOnPath(shell == "pwsh" ? "pwsh" : "powershell")
-                    ?? (OperatingSystem.IsWindows() ? Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe") : null);
-                return (exe ?? shell, ["-NoProfile", "-NonInteractive", "-Command", line], exe is null ? "PowerShell was not found on this computer." : null);
-            case "cmd" or "cmd.exe":
-                // No AutoRun commands (/d), and no delayed expansion (/v:off) even where the Registry turns it on: "!" in a
-                // quoted name stays a "!" (release plan B11).
-                return (Path.Combine(Environment.SystemDirectory, "cmd.exe"), ["/d", "/v:off", "/s", "/c", line], null);
-            default:
-                return ("/bin/sh", ["-c", line], null);
+            if (!command.Feed.Any(text => text.Contains(placeholder, StringComparison.Ordinal))) continue;
+            if (CommandReaders.StdinCodeReader(command.Words) is { } reader)
+                return $"The line sends {placeholder} into \"{reader}\", which runs what it reads as code, so the name would run as a command. Pass the name to it as an argument instead.";
+            string value = values[placeholder];
+            if (CommandReaders.SplitsInput(command.Words) is { } splitter && (!IsPlain(value) || value.Contains('\\')))
+                return $"The line sends {placeholder} into \"{splitter}\", which splits what it reads at spaces and quotes, so \"{value}\" would reach the command as other words. Use xargs -0 with names that end in NUL, or pass the name as an argument.";
         }
+        return null;
+    }
+
+    /// <summary>
+    /// On Windows, why a name cannot go into a command line, or null (review round 5). A program that reads its command
+    /// line in the ANSI code page receives a character the code page lacks by best fit, and some arrive as ASCII
+    /// punctuation or a space: "aʺ bʺ c.txt" reached perl as two arguments, and a name with U+02BC as Perl code.
+    /// </summary>
+    private static string? AnsiProblem(string[] used, IReadOnlyDictionary<string, string> values)
+    {
+        if (!OperatingSystem.IsWindows()) return null;
+        foreach (string placeholder in used)
+            foreach (char c in values[placeholder])
+                if (AnsiCommandLine.BestFit(c) is char ascii && !char.IsAsciiLetterOrDigit(ascii) && ascii is not ('.' or '_' or '-'))
+                    return $"This name holds '{c}', which programs that read their command line in the Windows code page receive as '{ascii}', so the command would change. Rename the item.";
+        return null;
+    }
+
+    private static bool IsBatch(string program) =>
+        program.EndsWith(".bat", StringComparison.OrdinalIgnoreCase) || program.EndsWith(".cmd", StringComparison.OrdinalIgnoreCase);
+
+    private static bool IsPlain(string value) => value.All(c => char.IsLetterOrDigit(c) || c is '.' or '_' or '-' or '\\' or '/' or ':');
+
+    /// <summary>
+    /// A network (UNC) or <c>\\?\</c> folder (H-19): cmd.exe refuses such a current directory and runs in C:\Windows
+    /// instead ("UNC paths are not supported"), and WSL and the other shells on the list may leave it too, so nothing they
+    /// would run is started there: shell mode under cmd.exe, a batch file, or such a shell named as the program; Windows
+    /// PowerShell and pwsh keep the folder. A name relative to the folder ({name}, {stem}, {ext}) is refused for every
+    /// program, because a program can still start cmd.exe itself, out of FileCat's sight; {file} does not depend on the
+    /// folder. Null elsewhere, and outside Windows.
+    /// </summary>
+    private static string? NetworkFolderProblem(string folder, bool cmdShellMode, string program, IReadOnlyCollection<string> used)
+    {
+        if (!OperatingSystem.IsWindows() || !(folder.StartsWith(@"\\", StringComparison.Ordinal) || folder.StartsWith("//", StringComparison.Ordinal)))
+            return null;
+        string where = $"\"{folder}\" is a network (UNC) or \\\\?\\ folder";
+        if (cmdShellMode)
+            return $"{where}, where cmd.exe does not run: it would run the command in C:\\Windows instead. {NetworkFolderWayOut}";
+        if (IsBatch(program))
+            return $"{where}, and \"{Path.GetFileName(program)}\" is a batch file, which cmd.exe would run in C:\\Windows instead. {NetworkFolderWayOut}";
+        if (IsShell(program) && Path.GetFileNameWithoutExtension(program).ToLowerInvariant() is not ("powershell" or "pwsh"))
+            return $"{where}, which \"{Path.GetFileName(program)}\" does not keep: its command could run in another folder. {NetworkFolderWayOut}";
+        if (used.Any(p => p is "{name}" or "{stem}" or "{ext}"))
+            return $"{where}: use {{file}} (the full path) instead of {{name}}, {{stem}} or {{ext}}, which name files relative to a folder that a program, or a command processor it starts, could leave.";
+        return null;
+    }
+
+    private static string? LengthProblem(ApplyInvocation run)
+    {
+        if (!OperatingSystem.IsWindows()) return null;
+        int limit = ToolLauncher.CommandLineLimit(run.Executable);
+        if (run.CommandLineLength <= limit) return null;
+        return limit == ToolLauncher.WindowsCommandLineLimit
+            ? "The command line would exceed Windows' limit of 32,767 characters."
+            : "The command line would exceed the Windows command processor's available argument budget.";
     }
 
     private static string Substitute(string text, IReadOnlyDictionary<string, string> values, Func<string, string> quote)
@@ -220,14 +428,15 @@ internal sealed class ApplyCommandExecutor(Job job, IFileSystemOperations fs, Jo
                 var run = runs[i];
                 string path = run.Item.FileSystemPath ?? run.Item.Name;
                 Job.SetCurrent(path);
-                if (run.Problem is not null)
+                // Only the item's own folder: relative names, and a command's own relative paths, mean files there (H-19).
+                if ((run.Problem ?? FolderProblem(run.WorkingDirectory)) is { } problem)
                 {
                     failed++;
                     Job.ItemFailed();
                     Job.RootFailed(i);
                     Job.AddCommandResult(new JobCommandResult(path, null, "", "Not run; see issue.",
                         false, false, false));
-                    Issue(IssueSeverity.Error, path, "Not run: " + run.Problem, StepOutcome.Failed);
+                    Issue(IssueSeverity.Error, path, "Not run: " + problem, StepOutcome.Failed);
                     continue;
                 }
                 var result = RunOne(run);
@@ -261,18 +470,38 @@ internal sealed class ApplyCommandExecutor(Job job, IFileSystemOperations fs, Jo
         }
     }
 
+    /// <summary>
+    /// Why the item's folder cannot be the command's working folder: missing (renamed or removed after the review, perhaps
+    /// by an earlier item's command), not a folder, or unreadable. Nothing then runs for the item; there is no fallback
+    /// folder, where a relative name would mean another file (H-19). If the folder goes away after this check, the start
+    /// itself fails: neither Windows nor .NET on Unix starts a program in another folder.
+    /// </summary>
+    internal static string? FolderProblem(string folder)
+    {
+        if (folder.Length == 0) return "The item has no folder to run the command in.";
+        try
+        {
+            if ((File.GetAttributes(folder) & FileAttributes.Directory) == 0)
+                return $"\"{folder}\", the item's folder, is not a folder now; the command runs only in the item's own folder.";
+            return null;
+        }
+        catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
+        {
+            return $"The item's folder \"{folder}\" no longer exists; the command runs only in the item's own folder.";
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or IOException or ArgumentException or NotSupportedException)
+        {
+            return $"The item's folder \"{folder}\" cannot be read ({ex.Message.TrimEnd('.')}); the command runs only in the item's own folder.";
+        }
+    }
+
     private RunResult RunOne(ApplyInvocation run)
     {
-        var psi = new ProcessStartInfo(run.Executable)
-        {
-            UseShellExecute = false,
-            CreateNoWindow = true,
-            RedirectStandardInput = true,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            WorkingDirectory = Directory.Exists(run.WorkingDirectory) ? run.WorkingDirectory : Environment.CurrentDirectory,
-        };
-        foreach (var a in run.Arguments) psi.ArgumentList.Add(a);
+        var psi = run.StartInfo();
+        psi.CreateNoWindow = true;
+        psi.RedirectStandardInput = true;
+        psi.RedirectStandardOutput = true;
+        psi.RedirectStandardError = true;
         Process process;
         try
         {

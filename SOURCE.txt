@@ -1,0 +1,27 @@
+FileCat 1.1.0: packed sources
+
+Version: 1.1.0
+Source: tag v1.1.0, commit 59f67dd1254a58707fb5eee3c04a1ddb0d5f2e19 (2026-12-10T21:37:23Z)
+
+This archive holds a selection of that commit's files, unchanged, under FileCat-1.1.0/:
+Included: src/, FileCat's applications and libraries.
+Included: licenses/, the license texts and notices of FileCat's dependencies.
+Included: eng/, the build, packaging and notice tools, without eng/validation/ and eng/ci/.
+Included: eng/validation/Remove-BootstrapTemporary.ps1 and eng/validation/Stop-BootstrapCompiler.ps1, which eng/Build-PrivilegedBootstrap.ps1 loads when a Windows build compiles FileCat's native programs.
+Included: LICENSE, THIRD-PARTY-NOTICES.md, README.md, SECURITY.md, Directory.Build.props, Directory.Build.targets, Directory.Packages.props, global.json, NuGet.Config, FileCat.slnx, .editorconfig.
+Left out: docs/, the documentation, release records and evidence.
+Left out: tests/ and tools/, the test projects and developer tools.
+Left out: eng/validation/ and eng/ci/, the release checks and the CI configuration.
+Left out: .github/, .gitlab-ci.yml, Zip-GitFiles.ps1, .gitignore and .gitattributes.
+Left out: Markdown files other than README.md, SECURITY.md and THIRD-PARTY-NOTICES.md and those under licenses/, eng/TerminalNotices/ and src/ThirdParty/.
+
+How to build: install the .NET SDK that global.json names, then, in this folder:
+  dotnet build src/FileCat.App/FileCat.App.csproj -c Release
+      the desktop app (on Linux add -r linux-x64, on macOS -r osx-arm64)
+  dotnet build src/FileCat.Terminal.WindowsHost/FileCat.Terminal.WindowsHost.csproj -c Release
+      the terminal UI on Windows
+  dotnet build src/FileCat.Terminal.CompatHost/FileCat.Terminal.CompatHost.csproj -c Release
+      the terminal UI on Linux and macOS
+Restore downloads the NuGet packages that the lock files pin. On Windows, the desktop app's build also
+compiles its administrator launcher with the Visual C++ build tools. FileCat.slnx also names the test
+projects, which this archive leaves out: build the projects above, not the solution.

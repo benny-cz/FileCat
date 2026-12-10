@@ -12,6 +12,13 @@ public sealed partial class EditSessionStore
     /// </summary>
     public const string RetainedCreationKey = "FileCat.Edit.RetainedCreation";
 
+    /// <summary>
+    /// Beside <see cref="RetainedCreationKey"/>, the same message in parts without the desktop's route to the edit list:
+    /// a string array of the words before the kept folder, the folder, the words after it, and the route's kind
+    /// ("maybe", "listed", "review" or "copy"), so a front end names its own way there (the terminal's E, M-74).
+    /// </summary>
+    public const string RetainedCreationPartsKey = "FileCat.Edit.RetainedCreationParts";
+
     // Native creations this process is making, by session id. Until the creation returns it is not an edit: the session
     // list leaves it out, and this process's storage reviews charge it at the size it was admitted with (and the free space
     // its copy still needs), because its bytes are copied without holding the storage gate (a slow server copy does not
@@ -153,7 +160,8 @@ public sealed partial class EditSessionStore
             {
                 if(complete)return;
                 // What is said comes in two parts around the folder: the user is told where, the log has it hashed (I643).
-                string folder=Path.Combine(root.Path,id),before,after;string? kept=null;
+                // The way to the kept edit is said apart, so a front end can name its own (the terminal's E, M-74).
+                string folder=Path.Combine(root.Path,id),before,after,route,kind;string? kept=null;
                 if(Session is null)
                 {
                     // Its folder may have been made although no lease could hold it (its private review refused it): nothing
@@ -161,11 +169,11 @@ public sealed partial class EditSessionStore
                     if(!foldersAttempted)return;
                     bool? listed=Listed();
                     if(listed==false)return;
-                    (before,after)=listed is null
+                    (before,after,route,kind)=listed is null
                         ?("FileCat may have kept a folder for the unfinished copy of “"+leaf+"” at ",": it could not hold that folder, "+
-                            "nor check whether it was made. If it was, it is listed in File → Edit sessions for review.")
-                        :("FileCat kept a folder for the unfinished copy of “"+leaf+"” at ",": it could not hold that folder. "+
-                            "It is listed in File → Edit sessions for review.");
+                            "nor check whether it was made."," If it was, it is listed in File → Edit sessions for review.","maybe")
+                        :("FileCat kept a folder for the unfinished copy of “"+leaf+"” at ",": it could not hold that folder.",
+                            " It is listed in File → Edit sessions for review.","listed");
                 }
                 else
                 {
@@ -192,28 +200,32 @@ public sealed partial class EditSessionStore
                     if(kept is null)return;
                     // What is left decides what the user is told: a whole edit (its record still there), the copy without
                     // the record that speaks for it, or an unfinished copy.
-                    (before,after)=RecordKept()
+                    (before,after,route,kind)=RecordKept()
                         ?("FileCat could not complete the edit of “"+leaf+"” and could not remove its record, so the edit is kept at ",
-                            ": "+Sentence(kept)+" Review it in File → Edit sessions.")
+                            ": "+Sentence(kept)," Review it in File → Edit sessions.","review")
                         :!WorkingKept()&&workingRemoved
-                        ?("FileCat removed the copy it had made of “"+leaf+"” but kept its folder at ",": "+Sentence(kept)+
-                            " Review it in File → Edit sessions.")
+                        ?("FileCat removed the copy it had made of “"+leaf+"” but kept its folder at ",": "+Sentence(kept),
+                            " Review it in File → Edit sessions.","review")
                         :WorkingKept()&&copied
                         // A whole copy with no record: FileCat cannot tell such a copy from an edit of the user's, so it
                         // keeps it whole and the list offers no removal for it. The way out is said here instead of
                         // sending the user to a row that cannot act.
                         ?("FileCat could not complete the edit of “"+leaf+"” and could not remove the copy it had made, so that copy is kept at ",
-                            ": "+Sentence(kept)+" FileCat lists it in File → Edit sessions and keeps it; open its folder from there to see "+
-                            "the copy, which is yours to delete once you no longer need it.")
+                            ": "+Sentence(kept)," FileCat lists it in File → Edit sessions and keeps it; open its folder from there to see "+
+                            "the copy, which is yours to delete once you no longer need it.","copy")
                         :workingIdentity is null
-                        ?("FileCat kept the folder it had started for the copy of “"+leaf+"” at ",": "+Sentence(kept)+
-                            " It is listed in File → Edit sessions for review.")
-                        :("FileCat kept the unfinished copy of “"+leaf+"” at ",": "+Sentence(kept)+
-                            " It is listed in File → Edit sessions for review.");
+                        ?("FileCat kept the folder it had started for the copy of “"+leaf+"” at ",": "+Sentence(kept),
+                            " It is listed in File → Edit sessions for review.","listed")
+                        :("FileCat kept the unfinished copy of “"+leaf+"” at ",": "+Sentence(kept),
+                            " It is listed in File → Edit sessions for review.","listed");
                 }
-                AppLog.Warn(before+AppLog.P(folder)+after);
-                string text=before+folder+after;
-                try{primary.Data[RetainedCreationKey]=text;}
+                AppLog.Warn(before+AppLog.P(folder)+after+route);
+                string text=before+folder+after+route;
+                try
+                {
+                    primary.Data[RetainedCreationKey]=text;
+                    primary.Data[RetainedCreationPartsKey]=new[]{before,folder,after,kind};
+                }
                 catch(Exception error)when(error is ArgumentException or NotSupportedException){}
             }
             finally{held?.Dispose();}

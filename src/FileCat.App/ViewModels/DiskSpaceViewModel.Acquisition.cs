@@ -72,6 +72,8 @@ public sealed partial class DiskSpaceViewModel
 
     internal string? AcquisitionWarning => _privateStorageUnavailable ? AcquisitionNotice :
         Tree is { } tree ? PrivateBoundaryNotice(tree.Snapshot) : null;
+    /// <summary>The acquisition warning in two or three words, for the summary line's warning chip (H-01, M-03).</summary>
+    internal string? AcquisitionWarningTitle => AcquisitionWarning is null ? null : _privateStorageUnavailable ? "Bounded memory" : "Some locations left out";
 
     internal string? OfferedPanelFilter { get; init; }
     internal string? PanelFilter { get; set; }
@@ -80,8 +82,25 @@ public sealed partial class DiskSpaceViewModel
     public Task StartAsync(IReadOnlyList<string> roots, ImmutableArray<AnalysisFolderExclusion> exclusions = default, bool usePanelFilter = false) =>
         StartAnalysisAsync(roots, null, exclusions, usePanelFilter);
 
+    /// <summary>
+    /// Review round 1, #3: the locations bound and held for review ("Review the resolved locations shown above, then
+    /// choose Start analysis again"): a link, a junction, a subst drive or macOS's /tmp resolved elsewhere. Starting the
+    /// same locations again uses that binding; empty when nothing waits for review.
+    /// </summary>
+    internal ImmutableArray<string> LocationsUnderReview => _session is null && !IsPreparing && _prepared.Count > 0 ? _preparedInput : [];
+
     internal Task StartAsync(IReadOnlyList<string> roots, ImmutableArray<AnalysisFolderExclusion> exclusions, bool usePanelFilter, bool usePrivateIndex) =>
         StartAnalysisAsync(roots, null, exclusions, usePanelFilter, usePrivateIndex: usePrivateIndex);
+
+    /// <summary>L-12: why these locations cannot start a scan.</summary>
+    internal static string LocationCountProblem(IReadOnlyList<string> roots) =>
+        roots.Count > AnalysisLimits.Roots ? $"Choose at most {AnalysisLimits.Roots} locations. Remove some before starting."
+        : roots.Count == 0 || roots.All(string.IsNullOrWhiteSpace) ? "Enter a location to scan, or choose folders or files."
+        : "A location is blank. Enter it, or remove it before starting.";
+
+    /// <summary>M-18: a bare drive ("C:") means that drive's root, not its current folder; any other path stays as typed.</summary>
+    internal static string TypedRoot(string path) =>
+        OperatingSystem.IsWindows() && path.Length == 2 && char.IsAsciiLetter(path[0]) && path[1] == ':' ? path + "\\" : path;
 
     internal Task StartReviewedCurrentSourceAsync(string path, Func<string, CancellationToken, Task<bool>> review, CancellationToken cancellation) =>
         StartAnalysisAsync([path], null, [], false, review, cancellation);
@@ -95,11 +114,10 @@ public sealed partial class DiskSpaceViewModel
         // A tab owns one acquisition; numeric selections cannot be retagged to another dataset.
         if (_session is not null || _inventory is not null || _observation is not null || Comparison is not null)
         { SetStatus("Choose New analysis to start another scan. This view and its selections keep their existing observations."); return; }
-        if (roots.Count is < 1 or > AnalysisLimits.Roots)
-        { SetStatus("Choose between one and 32 explicit locations."); return; }
-        roots = roots.Take(AnalysisLimits.Roots + 1).ToImmutableArray();
+        // L-12: the message says what is wrong: no location at all, a blank one (the form leaves its blank rows out), or too many.
         if (roots.Count is < 1 or > AnalysisLimits.Roots || roots.Any(string.IsNullOrWhiteSpace))
-        { SetStatus("Choose between one and 32 explicit locations."); return; }
+        { SetStatus(LocationCountProblem(roots)); return; }
+        roots = roots.Take(AnalysisLimits.Roots + 1).ToImmutableArray();
         if (AnalysisAdmission.Refusal() is { } refusal) { SetStatus(refusal); return; }
         string? selection = null;
         if (fast is not null)
@@ -160,7 +178,7 @@ public sealed partial class DiskSpaceViewModel
                     foreach (string path in roots)
                     {
                         preparation.Token.ThrowIfCancellationRequested();
-                        string requested = Path.GetFullPath(path);
+                        string requested = Path.GetFullPath(TypedRoot(path));
                         _preparationDevice = PathUtil.GetDeviceKey(requested);
                         var source = await AnalysisIo.Run(_services.Io, _preparationDevice, _ => _prepareSource(requested), preparation.Token);
                         if (_disposed || preparation.IsCancellationRequested)
@@ -175,10 +193,13 @@ public sealed partial class DiskSpaceViewModel
                         if (!await reviewCurrentSource(RuntimeReopenLocator(_prepared.Single()), preparation.Token))
                         { SetStatus("Current source review canceled."); return; }
                     }
-                    else if (_prepared.Where((p, i) => !SameLocator(p.Root.CanonicalLocator, Path.GetFullPath(roots[i]))).Any())
+                    // M-18: the resolved locations are shown for review whenever resolving changed what was typed: a link
+                    // or case change, or a path that was not fully qualified ("C:foo", "folder") and took a current folder.
+                    else if (_prepared.Where((p, i) => !SameLocator(p.Root.CanonicalLocator, Path.GetFullPath(TypedRoot(roots[i]))) ||
+                        !Path.IsPathFullyQualified(TypedRoot(roots[i]))).Any())
                     {
                         keepReview = true;
-                        SetStatus("Review the resolved locations shown below, then choose Start analysis again to use those captured targets."); return;
+                        SetStatus("Review the resolved locations shown above, then choose Start analysis again to use those captured targets."); return;
                     }
                 }
             }
@@ -194,7 +215,7 @@ public sealed partial class DiskSpaceViewModel
             if (_disposed) return;
             var runtimeRoots = ntfs is null ? _prepared.Select(RuntimeReopenLocator).ToImmutableArray() : [];
             var progress = new LatestProgress(_services.Ui, UpdateProgress);
-            _fastNtfs = ntfs is not null;
+            _fastNtfs = ntfs is not null; StartScanProgress();
             _session = ntfs is null ? _acquisition!.Start(_prepared.ToArray(), progress, components, exclusions) :
                 _acquisition!.StartNtfs(ntfs, progress, components);
             PanelFilter = usePanelFilter && OfferedPanelFilter is { Length: > 0 } ? OfferedPanelFilter : null;
@@ -216,7 +237,7 @@ public sealed partial class DiskSpaceViewModel
             catch (Exception error)
             {
                 _bindingCloseError ??= error;
-                SetStatus("Analysis handles could not be closed: " + error.GetType().Name);
+                SetStatus("Analysis handles could not be closed: " + AnalysisNames.Display(error.Message, 400) + " Keep these observations and restart FileCat.");
             }
             finally
             {

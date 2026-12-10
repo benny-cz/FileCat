@@ -99,3 +99,18 @@ internal static class NativeEditStorage
         return false;
     }
 }
+
+public sealed partial class EditSessionStore
+{
+    /// <summary>The desktop and terminal use the same qualified Unix edit-storage route and private directory leases.</summary>
+    public static EditSessionStore OpenProductionUnix(string legacyRoot, string nativeRoot, IFileSystemOperations files)
+    {
+        if (!OperatingSystem.IsLinux() && !OperatingSystem.IsMacOS())
+            throw new PlatformNotSupportedException("Unix edit storage requires Linux or macOS.");
+        return NativeEditStorage.Compose(NativeEditStorage.Qualified,
+            FileCat.Core.Archives.ArchiveHostRouteFacts.RuntimeIdentifier(), legacyRoot, nativeRoot, files,
+            FileCat.Core.Archives.ArchiveHostRouteFacts.FileSystemOf,
+            (path, requirePrivate, ct) => UnixEditDirectoryLease.OpenRoot(path, requirePrivate, ct),
+            FileCat.Core.Archives.Unix.UnixEditSaveCopyDestination.Open);
+    }
+}

@@ -3,14 +3,17 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using FileCat.App.Services;
+using FileCat.Edits;
 using FileCat.Core.Archives;
 using FileCat.Core.Edit;
 using FileCat.Core.Jobs;
 using FileCat.Core.Resources;
+using FileCat.Core.State;
 using FileCat.Core.Threading;
 using FileCat.Remote.Sftp;
 using Location = FileCat.Core.Resources.Location;
 using ResourceProvider = FileCat.Core.Resources.ResourceProvider;
+using SessionCommit = FileCat.Edits.EditCommitCustody<FileCat.Core.Jobs.Job, FileCat.Core.Edit.EditCommitCopy, FileCat.Core.Archives.ArchiveJobPassword>.Pending;
 
 namespace FileCat.App.ViewModels;
 
@@ -44,14 +47,9 @@ public sealed partial class MainViewModel
         foreach (string id in _sessionWatchers.Keys.ToArray()) Unwatch(id);
     }
     private readonly HashSet<string> _announcedEdits = new(StringComparer.Ordinal);
-    private sealed class SessionCommit(EditSessionRecord session, EditCommitCopy copy, ArchiveJobPassword? readbackPassword = null)
-    {
-        public EditSessionRecord Session { get; } = session;
-        public EditCommitCopy Copy { get; } = copy;
-        public ArchiveJobPassword? ReadbackPassword { get; } = readbackPassword;
-        public bool Finishing { get; set; }
-    }
-    private readonly Dictionary<Job, SessionCommit> _sessionCommits = new();
+    private readonly EditCommitCustody<Job, EditCommitCopy, ArchiveJobPassword> _sessionCommits = new();
+    internal int PendingEditCommitCount => _sessionCommits.Count;
+    internal bool HasPendingEditCommit(Job job) => _sessionCommits.Contains(job);
     // Bounded checkpoints for diagnosing a completed upload whose session was not acknowledged.
     private readonly System.Collections.Concurrent.ConcurrentQueue<string> _editCommitTrace = new();
     internal string EditCommitTrace => string.Join("; ", _editCommitTrace.ToArray());
@@ -190,7 +188,7 @@ public sealed partial class MainViewModel
     }
 
     private async Task PrepareEditSessionAsync(ItemRef item, string key, Func<EditSessionRecord?> find,
-        Func<ResourceProvider, CancellationToken, EditSessionRecord> create, string progress)
+        Func<ResourceProvider, CancellationToken, EditSessionRecord> create, string progress, string? openingNotice = null)
     {
         if (ActiveTab is not { } tab || !EditSessionsActive || !_preparingEdits.Add(key)) return;
         using var scope = new PreparationScope(tab, Services.Io);
@@ -205,15 +203,10 @@ public sealed partial class MainViewModel
             using var readLease = ProviderReadLease.Capture(Services.Providers, [item.Parent]);
             var prepared = await Services.Io.RunOwned(provider.GetDeviceKey(item.Parent), IoPriority.Normal, _ =>
             {
-                scope.Check(); var existing = find(); scope.Check();
-                if (existing is not null)
-                {
-                    return (Session: existing, State: EditState.Unchanged, Created: false);
-                }
                 try
                 {
-                    var session = create(new EditPreparationProvider(provider, scope.Check), scope.Stop.Token);
-                    return (Session: session, State: EditState.Unchanged, Created: true);
+                    return EditSessionPreparation.Prepare(provider, find, create,
+                        () => Services.Jobs.BeginDirectMutation(), scope.Check, scope.Stop.Token);
                 }
                 catch (Exception error) when (error.Data[EditSessionStore.RetainedCreationKey] is string retained) { kept = retained; throw; }
             }, scope.Stop.Token);
@@ -221,13 +214,15 @@ public sealed partial class MainViewModel
             var session = prepared.Session;
             if (session.LegacyAdoption is not null) { await ShowSessionAsync(session); return; }
             void Check() { scope.Check(); CheckSessionAction(); }
-            var state = prepared.Created ? prepared.State : await ReadEditStateAsync(session, Check);
+            var state = prepared.Created ? EditState.Unchanged : await ReadEditStateAsync(session, Check);
             Check();
             if (!prepared.Created && state == EditState.Modified) { await ShowSessionAsync(session); return; }
             if (state == EditState.Missing) { Notify("The working copy is gone; discard this session and start a new edit.", true); return; }
             if (state == EditState.Unavailable) { Notify("The working copy cannot be read; it is kept. Try again when the editor has finished saving.", true); return; }
             Watch(session); OpenSessionEditor(session);
-            if (prepared.Created) Notify($"Editing a copy of \"{item.Name}\" from {session.DisplayTarget}. Save in the editor, then commit with F4 on the file again (or File → Edit sessions). Nothing is written to the source until you commit.");
+            if (prepared.Created) Notify($"Editing a copy of \"{item.Name}\" from {session.DisplayTarget}. Save in the editor, then commit with F4 on the file again (or File → Edit sessions). Nothing is written to the source until you commit." +
+                (openingNotice is null ? "" : " " + openingNotice));
+            else if (openingNotice is not null) Notify(openingNotice);
         }
         // A stopped or failed F4 removes the copy it was making; what it could not remove exactly is kept, logged, shown in
         // File → Edit sessions as an incomplete edit, and said here (unless FileCat is closing), whatever the failure was.
@@ -244,41 +239,6 @@ public sealed partial class MainViewModel
             _preparingEdits.Remove(key);
             if (!said && kept is not null && EditSessionsActive) Notify(Formatters.SafeName(kept), true);
         }
-    }
-
-    private sealed class EditPreparationProvider(ResourceProvider inner, Action check) : ResourceProvider
-    {
-        public override string Scheme => inner.Scheme;
-        public override string GetDisplayPath(Location l) => inner.GetDisplayPath(l);
-        public override Location? GetParent(Location l) => inner.GetParent(l);
-        public override Location? GetChildLocation(Location l, in EntryData e) => inner.GetChildLocation(l, e);
-        public override LocationCapabilities GetCapabilities(Location l) => inner.GetCapabilities(l);
-        public override Task EnumerateAsync(Location l, IEnumerationSink sink, CancellationToken ct) => inner.EnumerateAsync(l, sink, ct);
-        public override IContentSource? OpenContent(ItemRef item)
-        {
-            check(); var source = inner.OpenContent(item);
-            if (source is null) { check(); return null; }
-            try { check(); return new EditPreparationContent(FileCat.Core.Content.ProgressiveContent.Sequential(source)!, check); }
-            catch
-            {
-                try { source.Dispose(); }
-                catch (Exception ex) { FileCat.Core.Diagnostics.AppLog.Warn("Could not close edit content after preparation failed", ex); }
-                throw;
-            }
-        }
-    }
-
-    private sealed class EditPreparationContent(IContentSource inner, Action check) : IContentSource, IPartialContent
-    {
-        public string DisplayName => inner.DisplayName;
-        public bool CanSeek => inner.CanSeek;
-        public string? LocalPath => inner.LocalPath;
-        public long Length { get { check(); long value = inner.Length; check(); return value; } }
-        public ContentRevision? GetRevision() { check(); var value = inner.GetRevision(); check(); return value; }
-        public IReadOnlyList<(long Offset, long Length)> MissingRanges => inner is IPartialContent p ? p.MissingRanges : [];
-        public string? Caveat => inner is IPartialContent p ? p.Caveat : null;
-        public int Read(long offset, Span<byte> buffer) { check(); int n = inner.Read(offset, buffer); check(); return n; }
-        public void Dispose() => inner.Dispose();
     }
 
     // The caller has just completed a worker-owned state read; do not probe the path again on the UI.
@@ -610,7 +570,7 @@ public sealed partial class MainViewModel
         // The original edit must not commit (rewriting its record) while its folder is retired: both ids are held.
         string? original = session.LegacyAdoption?.SourceId;
         if (!EditSessionsActive || original is null) return;
-        if (_sessionActions.Contains(original) || _sessionCommits.Values.Any(c => c.Session.Id == original))
+        if (_sessionActions.Contains(original) || _sessionCommits.AnyForSession(original))
         {
             Notify("The original edit is being committed or changed. Retire its folder after that finishes.", true);
             return;
@@ -625,7 +585,7 @@ public sealed partial class MainViewModel
                 "Retire", danger: true))
                 return;
             CheckSessionAction();
-            var result = await MutationIoAsync(Services.EditSessions.Root,
+            var result = await OwnedMutationIoAsync(Services.EditSessions.Root,
                 () => Services.EditSessions.RetireLegacyFolder(session, OpenLegacyAdoptionSource, RemoveLegacyFolder, check: CheckSessionAction),
                 CheckSessionAction);
             if (!EditSessionsActive) return;
@@ -652,7 +612,7 @@ public sealed partial class MainViewModel
                 "Use original"))
                 return;
             CheckSessionAction();
-            await MutationIoAsync(Services.EditSessions.Root, () => Services.EditSessions.CancelLegacyRetirement(session), CheckSessionAction);
+            await OwnedMutationIoAsync(Services.EditSessions.Root, () => Services.EditSessions.CancelLegacyRetirement(session), CheckSessionAction);
             if (EditSessionsActive) Notify("The original edit is the edit again. Its copy is kept for review.");
         }
         catch (OperationCanceledException) { }
@@ -679,7 +639,7 @@ public sealed partial class MainViewModel
                 "own unfinished work.", "Remove", danger: true))
                 return;
             CheckSessionAction();
-            var result = await MutationIoAsync(Services.EditSessions.Root,
+            var result = await OwnedMutationIoAsync(Services.EditSessions.Root,
                 () => Services.EditSessions.RemoveInterruptedCopy(session, check: CheckSessionAction), CheckSessionAction);
             if (!EditSessionsActive) return;
             if (result.Complete) Notify(result.MayHaveRemovedFiles ? "The unfinished copy was removed." : "The unfinished copy was already gone.");
@@ -707,7 +667,7 @@ public sealed partial class MainViewModel
                 "The edit and its working copy stay.", "Remove", danger: true))
                 return;
             CheckSessionAction();
-            var result = await MutationIoAsync(Services.EditSessions.Root,
+            var result = await OwnedMutationIoAsync(Services.EditSessions.Root,
                 () => Services.EditSessions.RemoveRetainedCapture(session, selected.Directory, check: CheckSessionAction), CheckSessionAction);
             if (!EditSessionsActive) return;
             if (result.Complete) Notify("The retained copy was removed. The edit is kept.");
@@ -742,15 +702,18 @@ public sealed partial class MainViewModel
                 _ =>
                 {
                     CheckSessionAction();
-                    return Services.EditSessions.SaveRecoveredNativeCopy(session, selected.Directory, destination,
+                    using var owner = Services.Jobs.BeginDirectMutation();
+                    var saved = Services.EditSessions.SaveRecoveredNativeCopy(session, selected.Directory, destination,
                         check: CheckSessionAction);
+                    var published = saved.Published;
+                    var issue = saved.Issue;
+                    bool recorded = saved.OutcomeRecorded;
+                    try { saved.Dispose(); }
+                    catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+                    { issue = issue is null ? error : new AggregateException(issue, error); }
+                    return (published, issue, recorded);
                 });
-            var published = result.Published;
-            var issue = result.Issue;
-            bool recorded = result.OutcomeRecorded;
-            try { result.Dispose(); }
-            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
-            { issue = issue is null ? error : new AggregateException(issue, error); }
+            var (published, issue, recorded) = result;
             if (!EditSessionsActive) return;
             if (published is not null)
             {
@@ -790,7 +753,7 @@ public sealed partial class MainViewModel
         }
         finally
         {
-            if (!_sessionCommits.Values.Any(c => c.Session.Id == session.Id)) _sessionActions.Remove(session.Id);
+            if (!_sessionCommits.AnyForSession(session.Id)) _sessionActions.Remove(session.Id);
         }
     }
 
@@ -820,14 +783,14 @@ public sealed partial class MainViewModel
             var job = Services.Jobs.SubmitWithRegistration(request, admitted =>
             {
                 registered = admitted;
-                _sessionCommits[admitted] = new SessionCommit(session, copy);
+                _sessionCommits.Register(admitted, session, copy);
                 TraceEditCommit($"owner-registered:{admitted.ShortId}:{admitted.State}");
             });
             if (origin is not null) Track(job, origin);
         }
         catch
         {
-            if (registered is not null) _sessionCommits.Remove(registered);
+            if (registered is not null) _sessionCommits.AbandonRegistration(registered);
             TraceEditCommit("submit-error"); copy.Dispose(); throw;
         }
     }
@@ -869,6 +832,7 @@ public sealed partial class MainViewModel
                 break;
         }
         CheckSessionAction();
+        using var owner = Services.Jobs.BeginDirectMutation();
         var copy = await PrepareEditCommitAsync(session);
         SubmitEditCommit(session, copy, new JobRequest
         {
@@ -907,6 +871,7 @@ public sealed partial class MainViewModel
         }
         ContentRevision? expected = session.RemoteBaseline;
         string? expectedSha256 = session.BaseSha256;
+        bool recreateMissing = false;
         var check = EditSessionStore.CheckRemote(session, now.Revision);
         if (check == CommitCheck.Ready && !string.Equals(now.Sha256, session.BaseSha256, StringComparison.OrdinalIgnoreCase))
             check = CommitCheck.MemberChanged;
@@ -920,6 +885,7 @@ public sealed partial class MainViewModel
                 if (gone as string != "create") return;
                 expected = null;
                 expectedSha256 = null;
+                recreateMissing = true;
                 break;
             case CommitCheck.MemberChanged:
                 var answer = await Dialogs.ShowCustomAsync("Edit conflict",
@@ -937,57 +903,30 @@ public sealed partial class MainViewModel
                 expectedSha256 = now.Sha256;
                 break;
         }
-        CheckSessionAction(); var copy = await PrepareEditCommitAsync(session);
-        SubmitEditCommit(session, copy, new JobRequest
-        {
-            Kind = JobKind.Copy,
-            Sources = [ItemRef.ForFileSystemPath(copy.Path, EntryKind.File)],
-            Destination = folder,
-            NewName = session.DisplayName,
-            ExpectedTarget = expected,
-            ExpectedTargetSha256 = expectedSha256,
-            EditUpload = Services.EditSessions.RemoteCommitInput(session, copy),
-            Options = new TransferOptions { Conflicts = ConflictPolicy.Skip },
-            Description = $"Commit \"{session.DisplayName}\" to {profile.Display}",
-        }, origin);
+        CheckSessionAction();
+        using var owner = Services.Jobs.BeginDirectMutation();
+        var copy = await PrepareEditCommitAsync(session);
+        SubmitEditCommit(session, copy,
+            Services.EditSessions.RemoteCommitRequest(session, copy, folder, expected, expectedSha256, profile.Display,
+                recreateMissing), origin);
     }
 
-    /// <summary>The server file's revision now (links followed), or null when it is gone.</summary>
-    private ContentRevision? RemoteRevision(Location folder, string path)
-    {
-        using var lease = Services.SftpProvider.Lease(folder, CancellationToken.None);
-        return lease.Channel.Stat(path) is { IsDirectory: false } st ? new ContentRevision(st.Size, st.ModifiedUtc.Ticks) : null;
-    }
-
-    /// <summary>Read the current remote bytes as well as metadata before asking about an edit conflict.</summary>
+    /// <summary>Read the current ordinary server file and its bytes before a conflict decision or commit acknowledgment.</summary>
     private (ContentRevision? Revision, string? Sha256) RemoteRevisionAndHash(Location folder, string path, CancellationToken ct)
     {
-        using var lease = Services.SftpProvider.Lease(folder, ct);
-        var channel = lease.Channel;
-        if (channel.Stat(path) is not { IsDirectory: false } before) return (null, null);
-        byte[] digest;
-        using (var stream = channel.OpenRead(path, before.Size))
-            digest = Core.FileSystem.PortableFileOperations.HashStream(stream,
-                System.Security.Cryptography.HashAlgorithmName.SHA256, ct,
-                progress: _ => CheckSessionAction(), expectedLength: before.Size);
-        var after = channel.Stat(path);
-        if (after is not { IsDirectory: false } latest || latest.Size != before.Size || latest.ModifiedUtc != before.ModifiedUtc)
-            throw new IOException("The server file changed while its edit baseline was checked; your edit is kept.");
-        return (new ContentRevision(before.Size, before.ModifiedUtc.Ticks), Convert.ToHexString(digest));
+        return RemoteEditRevision.Read(Services.SftpProvider, folder, path, ct, CheckSessionAction);
     }
 
     private void OnEditCommitFinished(Job job)
     {
-        if (!_sessionCommits.TryGetValue(job, out var commit))
+        if (!_sessionCommits.TryBeginFinish(job, job.State, out var commit))
         {
-            if (job.Request.Description?.StartsWith("Commit \"", StringComparison.Ordinal) == true)
+            if (!_sessionCommits.Contains(job) && job.Request.Description?.StartsWith("Commit \"", StringComparison.Ordinal) == true)
                 TraceEditCommit($"completion-without-owner:{job.ShortId}:{job.State}");
             return;
         }
-        if (commit.Finishing) return;
         TraceEditCommit($"completion-observed:{job.ShortId}:{job.State}");
-        commit.Finishing = true;
-        _ = FinishEditCommitAsync(job, commit);
+        _ = FinishEditCommitAsync(job, commit!);
     }
 
     private async Task FinishEditCommitAsync(Job job, SessionCommit commit)
@@ -996,7 +935,8 @@ public sealed partial class MainViewModel
         try
         {
             CheckSessionAction();
-            if (job.State != JobState.Completed && !(session.IsNativeArchive && job.State == JobState.CompletedWithIssues && job.ArchiveEditPublication is not null))
+            if (!EditCommitCustody<Job, EditCommitCopy, ArchiveJobPassword>.CanAcknowledge(
+                    session, job.State, job.ArchiveEditPublication is not null))
             {
                 Notify(job.ArchiveEditPublication is not null
                     ? $"A publication was recorded for \"{session.DisplayName}\", but this session was not acknowledged. Your working copy and previous baseline are kept. Review the operations pane (Ctrl+J)."
@@ -1008,17 +948,19 @@ public sealed partial class MainViewModel
             {
                 var folder = job.Request.Destination!;
                 TraceEditCommit("remote-revision-start");
-                var revision = await Services.Io.Run(Services.Providers.For(folder).GetDeviceKey(folder), IoPriority.Normal, _ =>
-                { CheckSessionAction(); return RemoteRevision(folder, session.RemotePath); });
-                TraceEditCommit($"remote-revision-read:{revision?.Length}");
+                var saved = await Services.Io.Run(Services.Providers.For(folder).GetDeviceKey(folder), IoPriority.Normal, ct =>
+                { CheckSessionAction(); return RemoteRevisionAndHash(folder, session.RemotePath, ct); });
+                TraceEditCommit($"remote-revision-read:{saved.Revision?.Length}");
                 CheckSessionAction();
-                if (revision is not { } r || r.Length != commit.Copy.Length) throw new IOException("The committed server file is missing or changed; the previous edit baseline is kept.");
+                if (saved.Revision is not { } r || r.Length != commit.Copy.Length ||
+                    !string.Equals(saved.Sha256, commit.Copy.Sha256, StringComparison.OrdinalIgnoreCase))
+                    throw new IOException("The committed server file is missing or changed; the previous edit baseline is kept.");
                 TraceEditCommit("baseline-save-start");
-                await MutationIoAsync(session.WorkingPath, () => Services.EditSessions.CommittedRemote(session, commit.Copy.Sha256, r), CheckSessionAction);
+                await OwnedMutationIoAsync(session.WorkingPath, () => Services.EditSessions.CommittedRemote(session, commit.Copy.Sha256, r), CheckSessionAction);
                 TraceEditCommit("baseline-saved");
             }
             else
-                await MutationIoAsync(session.ArchivePath, () => Services.EditSessions.Committed(session, commit.Copy), CheckSessionAction);
+                await OwnedMutationIoAsync(session.ArchivePath, () => Services.EditSessions.Committed(session, commit.Copy), CheckSessionAction);
             CheckSessionAction();
             _announcedEdits.Remove(session.Id);
             Notify($"Committed \"{session.DisplayName}\" to {session.DisplayTarget}. The edit stays open for more changes; discard it when you are done.");
@@ -1027,8 +969,8 @@ public sealed partial class MainViewModel
         {
             TraceEditCommit($"ack-canceled:active={EditSessionsActive}");
             // Plan §12.2: the commit itself happened; say so, and that its new state was not confirmed (never silent).
-            bool committed = job.State == JobState.Completed ||
-                session.IsNativeArchive && job.State == JobState.CompletedWithIssues && job.ArchiveEditPublication is not null;
+            bool committed = EditCommitCustody<Job, EditCommitCopy, ArchiveJobPassword>.CanAcknowledge(
+                session, job.State, job.ArchiveEditPublication is not null);
             if (EditSessionsActive && committed)
                 Notify($"\"{session.DisplayName}\" was committed to {session.DisplayTarget}, but checking the saved result was canceled. " +
                     "The edit stays open with its previous state; review it in Edits before making more changes.", true);
@@ -1044,14 +986,23 @@ public sealed partial class MainViewModel
             // release their snapshots too. Shutdown can suppress acknowledgment, never snapshot ownership.
             try
             {
-                try { await Task.Run(commit.Copy.Dispose); }
+                try { await Task.Run(() =>
+                {
+                    using var owner = Services.Jobs.BeginDirectMutation();
+                    commit.Release(job.State);
+                }); }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
                 { if (EditSessionsActive) Notify($"The temporary commit copy could not be removed: {ex.Message}", true); }
             }
             finally
             {
-                commit.ReadbackPassword?.Dispose();
-                _sessionCommits.Remove(job); _sessionActions.Remove(session.Id);
+                if (commit.IsReleased)
+                {
+                    _sessionCommits.CompleteFinish(job, job.State);
+                    _sessionActions.Remove(session.Id);
+                }
+                else if (EditSessionsActive)
+                    Notify("The commit snapshot could not be retired. The edit and its owned copy are kept for review.", true);
             }
         }
     }
@@ -1061,6 +1012,7 @@ public sealed partial class MainViewModel
         // A conflict dialog can call this while its commit owner is held; copies have their own one-per-session owner.
         if (!EditSessionsActive || View.TopLevel is not { } top || !_sessionCopyActions.Add(session.Id)) return;
         EditCommitCopy? copy = null;
+        AccountMutationCoordinator.Lease? mutationOwner = null;
         try
         {
             CheckSessionAction();
@@ -1076,25 +1028,41 @@ public sealed partial class MainViewModel
             if (Core.FileSystem.PathUtil.SafetyComparer.Equals(path, Path.GetFullPath(session.WorkingPath)))
             { Notify("Choose a different destination from the working copy. Your edit is kept.", true); return; }
 
+            mutationOwner = Services.Jobs.BeginDirectMutation();
             var local = Location.FileSystem(session.WorkingPath); var provider = Services.Providers.For(local);
             copy = await Services.Io.Run(provider.GetDeviceKey(local), IoPriority.Normal,
                 _ => Services.EditSessions.CaptureSaveCopy(session, Services.Paths.TempDirectory, provider, CheckSessionAction));
             // Do not pass scheduler cancellation: an active source/copy keeps its owner until the call returns.
             CheckSessionAction();
+            mutationOwner?.Verify();
             string? lost = await MutationIoAsync(path,
-                () => EditSessionStore.PublishSaveCopy(copy, path, Services.Platform.FileOperations, CheckSessionAction), CheckSessionAction);
+                () =>
+                {
+                    mutationOwner?.Verify();
+                    return EditSessionStore.PublishSaveCopy(copy, path, Services.Platform.FileOperations, CheckSessionAction,
+                        replaceExisting: session.ArchiveFormat != ArchiveWriteFormat.Cab);
+                }, CheckSessionAction);
             CheckSessionAction();
-            Notify($"Saved a copy to {path}. The edit session stays open." + (lost is null ? "" : " " + lost), lost is not null);
+            Notify($"Saved a copy to {path}. The edit session stays open." + (lost is null ? "" : " " + lost) +
+                (session.ArchiveFormat == ArchiveWriteFormat.Cab ? " The cabinet itself was not changed." : ""), lost is not null);
         }
         catch (OperationCanceledException) { }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or NotSupportedException or ArgumentException)
-        { if (EditSessionsActive) Notify($"Cannot save the copy: {ErrorText.WithoutFinalPeriod(ex.Message)}. Your edit is kept.", true); }
+        {
+            if (EditSessionsActive) Notify(session.ArchiveFormat == ArchiveWriteFormat.Cab &&
+                (ex.Message.StartsWith("Choose a new file name for the edited copy.", StringComparison.Ordinal) ||
+                 ex.Message.StartsWith("This location cannot save the edited copy without risking replacement", StringComparison.Ordinal))
+                ? ex.Message : $"Cannot save the copy: {ErrorText.WithoutFinalPeriod(ex.Message)}. Your edit is kept.", true);
+        }
         finally
         {
-            try { if (copy is not null) await Task.Run(copy.Dispose); }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            { if (EditSessionsActive) Notify($"The temporary save copy could not be removed: {ex.Message}", true); }
-            _sessionCopyActions.Remove(session.Id);
+            try
+            {
+                try { if (copy is not null) await Task.Run(() => { mutationOwner?.Verify(); copy.Dispose(); }); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                { if (EditSessionsActive) Notify($"The temporary save copy could not be removed: {ex.Message}", true); }
+            }
+            finally { mutationOwner?.Dispose(); _sessionCopyActions.Remove(session.Id); }
         }
     }
 
@@ -1105,7 +1073,8 @@ public sealed partial class MainViewModel
         {
             var reviewed = await ReadEditReviewAsync(session);
             state = reviewed.State;
-            if (state == EditState.Unavailable) { Notify("The working copy cannot be read completely. Your edit is kept; try again when it is available.", true); return; }
+            var draft = new EditDiscardReview(session, reviewed);
+            if (!draft.CanConfirm) { Notify("The working copy cannot be read completely. Your edit is kept; try again when it is available.", true); return; }
             string retained = session.StorageRootIdentity.Length == 0 ? "" :
                 " Any temporary copies kept for recovery will also be deleted. Files you saved separately are kept.";
             if (!await Dialogs.ConfirmAsync("Discard edit",
@@ -1115,16 +1084,13 @@ public sealed partial class MainViewModel
                 "Discard", danger: state == EditState.Modified || session.StorageRootIdentity.Length != 0))
                 return;
             CheckSessionAction();
-            EditDiscardResult? result = null;
-            bool discarded = await MutationIoAsync(session.WorkingPath, () =>
+            EditDiscardResult? result = await OwnedMutationIoAsync(session.WorkingPath, () =>
             {
                 // Recheck after device admission, without another queued gap between review and deletion.
                 var local = Location.FileSystem(session.WorkingPath);
-                var current = Services.EditSessions.ReviewWorking(session, Services.Providers.For(local), CheckSessionAction);
-                if (current != reviewed) return false;
-                CheckSessionAction(); result = Services.EditSessions.DiscardReviewed(session, current, check: CheckSessionAction); return true;
+                return draft.Execute(Services.EditSessions, Services.Providers.For(local), CheckSessionAction);
             }, CheckSessionAction);
-            if (!discarded)
+            if (result is null)
             {
                 Notify("The working copy changed or became unavailable while you reviewed the discard. Your edit is kept; review it again before discarding.", true);
                 return;
@@ -1144,7 +1110,8 @@ public sealed partial class MainViewModel
             // editor. Both carry a path from FileCat's own folder, which holds the member's name, so both are sanitized.
             if (EditSessionsActive)
                 Notify(ex is NotSupportedException ? Formatters.SafeName(ex.Message)
-                    : "The working copy could not be deleted (is it still open in the editor?): " + Formatters.SafeName(ex.Message), true);
+                    : "The working copy could not be deleted (is it still open in the editor?). Your edit is kept; review it again before discarding. " +
+                      Formatters.SafeName(ex.Message), true);
         }
         finally { _sessionActions.Remove(session.Id); }
     }

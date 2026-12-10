@@ -1,4 +1,6 @@
 using FileCat.Core.Jobs;
+using FileCat.Core.Archives.Cab;
+using FileCat.Core.Diagnostics;
 
 namespace FileCat.Core.Archives;
 
@@ -11,10 +13,53 @@ public static class ArchiveWriteMessages
 {
     internal const string UserMessageKey = "FileCat.ArchiveUserMessage";
 
+    public static string? Attached(Exception error) => error.Data[UserMessageKey] as string;
+
+    internal static void ExplainCabRefusal(ArchiveWriteException error, ArchiveWriteProfile profile,
+        Func<Stream> openReadView, CancellationToken ct)
+    {
+        if (profile.Format != ArchiveWriteFormat.Cab ||
+            error.Reason is not (ArchiveWriteReason.UnsupportedFeature or ArchiveWriteReason.InvalidArchive) ||
+            Attached(error) is not null) return;
+        try
+        {
+            var explanation = CabRules.ExplainRefusal(openReadView, error.Reason, ct);
+            if (explanation is not { } issue) return;
+            error.Data[UserMessageKey] = issue.Text;
+            error.Data[CabTexts.RefusalIdKey] = issue.Rule.ToString();
+            string place = issue.File >= 0 ? "file " + issue.File
+                : issue.Folder >= 0 ? "folder " + issue.Folder
+                : issue.Rule is CabRefusal.InvalidArchive or CabRefusal.UnusedBlockBytes ? "data" : "header";
+            AppLog.Warn("CAB refusal: " + issue.Rule + " at " + place);
+        }
+        catch (Exception cause) when (cause is IOException or UnauthorizedAccessException)
+        { /* A failed explanation cannot replace the worker's refusal. */ }
+    }
+
     internal static void ReportSparseInputs(Job job, string archivePath) => job.AddIssue(new(IssueSeverity.Warning, archivePath,
         "The archive stores the logical bytes of sparse files without their hole layout. Extracting them may use more disk space than the originals.",
         StepOutcome.Committed) { TargetPath = archivePath, TargetIsLocal = true, CommittedEffect = "Archive saved." });
 
+
+    /// <summary>
+    /// The summary of a job that adds nothing (plan §5.8.1): the skipped and the excluded counts, and whether an existing
+    /// archive was kept or none was created; every original was kept.
+    /// </summary>
+    internal static string NothingAdded(bool cabinet, bool existing, int skipped, int excluded)
+    {
+        string kind = cabinet ? "cabinet" : "archive";
+        var parts = new List<string>(2);
+        if (skipped != 0) parts.Add(SkippedEntries(skipped));
+        if (excluded != 0) parts.Add(FormattableString.Invariant(
+            $"{excluded:N0} unsupported source {(excluded == 1 ? "item" : "items")} excluded"));
+        string counts = parts.Count == 0 ? "" : "; " + string.Join(" and ", parts);
+        return existing ? $"Nothing was added{counts}. The {kind} and originals were kept."
+            : $"Nothing was added{counts}. No {kind} was created; the originals were kept.";
+    }
+
+    /// <summary>"1 incoming entry skipped", "3 incoming entries skipped".</summary>
+    internal static string SkippedEntries(int skipped) =>
+        FormattableString.Invariant($"{skipped:N0} incoming {(skipped == 1 ? "entry" : "entries")} skipped");
 
     public static string ForUser(ArchiveWriteException error, ArchiveWriteFormat? format, ArchiveJobPhase? phase)
     {
@@ -172,6 +217,8 @@ public static class ArchiveWriteMessages
         ArchiveWriteFormat.Rar5 => "RAR archive",
         ArchiveWriteFormat.Zip => "ZIP",
         ArchiveWriteFormat.Gzip or ArchiveWriteFormat.Bzip2 or ArchiveWriteFormat.Zstd => "compressed file",
-        _ => "archive",
+        ArchiveWriteFormat.Cab => "cabinet", // CAB-D-23
+        null => "archive",
+        _ => throw new ArgumentOutOfRangeException(nameof(format)),
     };
 }

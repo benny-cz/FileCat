@@ -9,6 +9,7 @@ using Avalonia.Data;
 using Avalonia.Data.Converters;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
+using Avalonia.Markup.Xaml.MarkupExtensions;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.Threading;
@@ -39,6 +40,24 @@ public sealed partial class DiskSpaceWindow
             }
         });
         Styles.Add(new Style(s => s.OfType<TextBox>()) { Setters = { new Setter(MinHeightProperty, 32d) } });
+        // H-01: the controls above the chart are compact (28 px), so the chart and table keep the window.
+        foreach (var compact in new Func<Selector?, Selector>[] { s => s.Is<Button>(), s => s.OfType<ComboBox>(), s => s.OfType<TextBox>() })
+            Styles.Add(new Style(s => compact(s.OfType<StackPanel>().Class("analysisHeader").Descendant()))
+            { Setters = { new Setter(MinHeightProperty, 28d), new Setter(PaddingProperty, new Thickness(8, 2)) } });
+        // Links in the summary line (M-01): text in the link color, no button chrome, still reachable with Tab.
+        Styles.Add(new Style(s => s.OfType<Button>().Class("analysisLink"))
+        {
+            Setters =
+            {
+                new Setter(BackgroundProperty, Brushes.Transparent), new Setter(BorderThicknessProperty, new Thickness(0)),
+                new Setter(PaddingProperty, new Thickness(2, 0)), new Setter(MinHeightProperty, 0d),
+                new Setter(ForegroundProperty, new DynamicResourceExtension("FcTextLink")), new Setter(CursorProperty, new Avalonia.Input.Cursor(Avalonia.Input.StandardCursorType.Hand))
+            }
+        });
+        Styles.Add(new Style(s => s.OfType<Button>().Class("analysisLink").Class("warning"))
+        { Setters = { new Setter(ForegroundProperty, new DynamicResourceExtension("FcAnalysisWarningText")), new Setter(FontWeightProperty, FontWeight.SemiBold) } });
+        Styles.Add(new Style(s => s.OfType<Button>().Class("analysisLink").Class(":pointerover").Template().OfType<ContentPresenter>().Name("PART_ContentPresenter"))
+        { Setters = { new Setter(ContentPresenter.BackgroundProperty, Brushes.Transparent), new Setter(ContentPresenter.ForegroundProperty, new DynamicResourceExtension("FcText")) } });
         Styles.Add(new Style(s => s.OfType<ComboBox>())
         {
             Setters =
@@ -75,7 +94,7 @@ public sealed partial class DiskSpaceWindow
         TextWrapping = TextWrapping.Wrap
     });
 
-    private void KeepTabsInView(Control header)
+    private void KeepTabsInView(Control header, params Control[] stripCommands)
     {
         _tabs.Template = new FuncControlTemplate<TabControl>((tabs, names) =>
         {
@@ -85,7 +104,12 @@ public sealed partial class DiskSpaceWindow
                 [!ItemsPresenter.ItemsPanelProperty] = new TemplateBinding(ItemsControl.ItemsPanelProperty)
             };
             names.Register(items.Name, items);
-            var strip = new ScrollViewer { Content = items, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
+            // The strip's own commands ("+" and Hide) follow the tabs on their first row (H-01: no separate window row).
+            var commands = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, Margin = new Thickness(4, 1, 6, 0), VerticalAlignment = VerticalAlignment.Top };
+            foreach (var command in stripCommands) { (command.Parent as Panel)?.Children.Remove(command); commands.Children.Add(command); }
+            var row = new DockPanel { Margin = new Thickness(6, 2, 0, 0) };
+            DockPanel.SetDock(commands, Dock.Right); row.Children.Add(commands); row.Children.Add(items);
+            var strip = new ScrollViewer { Content = row, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
             AutomationProperties.SetName(strip, "Analysis session tabs");
             DockPanel.SetDock(strip, Dock.Top);
 
@@ -167,6 +191,37 @@ public sealed partial class DiskSpaceWindow
         }
     }
 
+    /// <summary>
+    /// L-02: the tallest height, up to <paramref name="limit"/>, that ends below a whole row of the viewport's controls,
+    /// so no row is cut through the middle; at least the first row. Rows are the lines of a wrapping panel and the other
+    /// stacked controls.
+    /// </summary>
+    internal static double WholeRows(ScrollViewer viewport, double limit)
+    {
+        if (viewport.Content is not Panel content || !double.IsFinite(limit)) return limit;
+        var rows = new SortedDictionary<long, double>();
+        foreach (var child in content.Children.Where(child => child.IsVisible))
+        {
+            IEnumerable<Control> cells = child is WrapPanel wrap ? wrap.Children.Where(cell => cell.IsVisible) : [child];
+            foreach (var cell in cells)
+            {
+                if (cell.TranslatePoint(default, content) is not { } top || cell.Bounds.Height <= 0) continue;
+                long key = (long)Math.Round(top.Y);
+                rows[key] = Math.Max(rows.GetValueOrDefault(key), top.Y + cell.Bounds.Height);
+            }
+        }
+        if (rows.Count == 0) return limit;
+        // A row ends at its tallest control; rows that overlap the next row's top merge into it.
+        double best = 0, first = double.NaN, end = 0;
+        foreach (var (top, bottom) in rows)
+        {
+            end = Math.Max(end, bottom);
+            if (double.IsNaN(first)) first = end;
+            if (end <= limit + .5) best = end;
+        }
+        return best > 0 ? best : first;
+    }
+
     private double ControlsViewportHeight(double height, double summaryHeight) =>
         Math.Max(Math.Max(52, FontSize * 2 + 12), height / 2 - summaryHeight - 4);
 
@@ -214,22 +269,30 @@ public sealed partial class DiskSpaceWindow
         internal RankedColumns(bool header)
         {
             _header = header;
-            ColumnDefinitions = new("34,5*,4*,3*,2*,3*");
+            // M-07: mark, name, measure, share of the level, file size, files, state.
+            ColumnDefinitions = new("34,5*,3*,3*,3*,2*,3*");
         }
 
         protected override Size MeasureOverride(Size availableSize)
         {
-            bool wide = availableSize.Width >= Math.Max(750, 51 * GetValue(TextElement.FontSizeProperty));
+            bool wide = availableSize.Width >= WideWidth(GetValue(TextElement.FontSizeProperty));
             if (_wide != wide)
             {
                 _wide = wide;
-                for (int i = 3; i < ColumnDefinitions.Count; i++)
-                    ColumnDefinitions[i].Width = wide ? new GridLength(i == 4 ? 2 : 3, GridUnitType.Star) : new GridLength(0);
-                ColumnSpacing = wide ? 6 : 4;
-                foreach (var child in Children) child.IsVisible = wide || GetColumn(child) < 3;
-                if (_header) ((TextBlock)Children[2]).Text = wide ? "Active metric" : "Value";
+                for (int i = 4; i < ColumnDefinitions.Count; i++)
+                    ColumnDefinitions[i].Width = wide ? new GridLength(i == 5 ? 2 : 3, GridUnitType.Star) : new GridLength(0);
+                ColumnSpacing = wide ? 12 : 6;
+                foreach (var child in Children) child.IsVisible = wide || GetColumn(child) < 4;
+                if (_header) WideChanged?.Invoke();
             }
             return base.MeasureOverride(availableSize);
         }
+
+        /// <summary>The width from which every column shows, at a text size (M-11 places the inspector by it).</summary>
+        internal static double WideWidth(double fontSize) => Math.Max(750, 51 * fontSize);
+
+        /// <summary>Whether every column shows (the header names the value column in full only then).</summary>
+        internal bool Wide => _wide == true;
+        internal event Action? WideChanged;
     }
 }

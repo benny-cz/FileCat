@@ -1,0 +1,21 @@
+FileCat for macOS: first launch
+============================
+
+FileCat.app and filecat-tui share a machine-wide launch guard. Before the first
+launch on this Mac, open Terminal in the folder containing FileCat.app and run:
+
+    sudo ./FileCat.app/Contents/Resources/install-launch-guard.sh
+
+The installer creates two empty root-owned files in
+/Library/Application Support/FileCat/launch-v1. FileCat opens and locks them;
+it never writes to them. A second install preserves the existing files.
+If the terminal archive already installed this guard, no action is needed.
+
+Keep the guard while either FileCat host is installed. Remove it only after
+all FileCat windows and terminal sessions have exited and both hosts are
+uninstalled:
+
+    sudo ./FileCat.app/Contents/Resources/install-launch-guard.sh --remove
+
+The application ZIP is ad-hoc signed, not notarized. macOS may require
+Open Anyway in System Settings > Privacy & Security for the first launch.

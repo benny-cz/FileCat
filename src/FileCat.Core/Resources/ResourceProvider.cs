@@ -38,6 +38,14 @@ public interface IEnumerationSink
     /// <summary>A non-fatal problem (an entry or subtree that could not be read).</summary>
     void ReportIssue(string message);
 
+    /// <summary>
+    /// Names the listing left out on purpose (on Unix, names that are not valid UTF-8, which FileCat cannot address exactly):
+    /// the rest of the folder is complete. By default an issue, as a panel shows it.
+    /// </summary>
+    void ReportNamesLeftOut(int count, string message) => ReportIssue(message);
+    /// <summary>Context for a completed listing, independent of damage or omissions.</summary>
+    void ReportNote(string message) { }
+
     /// <summary>What a long listing is doing, for the panel to show while it waits ("Searching free space: 40%").</summary>
     void ReportProgress(string text)
     {
@@ -113,6 +121,10 @@ public abstract class ResourceProvider
     /// <summary>The location to navigate to when an entry is opened, or null when it is not navigable.</summary>
     public abstract Location? GetChildLocation(Location parent, in EntryData entry);
 
+    /// <summary>Open a selected folder with its occurrence identity, when the provider has duplicate names.</summary>
+    public virtual Location? GetChildLocation(ItemRef item) =>
+        GetChildLocation(item.Parent, new EntryData(item.Name, item.Kind));
+
     /// <summary>
     /// A location reached only after work that may take moments or ask the user, such as a network share mounted first
     /// (D-54): that work, giving the location to show instead; null for an ordinary location.
@@ -134,6 +146,12 @@ public abstract class ResourceProvider
     public virtual bool ItemsShareListingParent => true;
 
     /// <summary>
+    /// What kind of file system holds this provider's folders, and their exact-name lookup, for name equivalence in
+    /// Compare and Sync (C-02); null where names pair by their exact spelling (archives, result sets).
+    /// </summary>
+    public virtual Compare.IFolderNameFacts? NameFacts => null;
+
+    /// <summary>
     /// Why the picture grid shows this location's items as plain tiles and reads none of them for a thumbnail, or null when
     /// it may read the ones named like pictures (the default). A file's streams and attributes are read only when asked.
     /// </summary>
@@ -141,6 +159,9 @@ public abstract class ResourceProvider
 
     /// <summary>Opens item content for random-access reading, or null when unsupported.</summary>
     public virtual IContentSource? OpenContent(ItemRef item) => null;
+
+    /// <summary>Allows a directly selected file marked as a link to be copied to disk as content through OpenContent.</summary>
+    public virtual bool CanCopySelectedFileLink(ItemRef item) => false;
 
     /// <summary>Retains existing runtime read credentials for a queued operation. Must perform no I/O or prompts.</summary>
     public virtual IDisposable? RetainRead(Location location) => null;

@@ -3,7 +3,7 @@
     <OutputType>WinExe</OutputType>
     <!-- Direct source builds are development builds for the 1.0 line. Tagged package producers pass
          Version explicitly, so their informational version stays bound to the immutable release tag. -->
-    <InformationalVersion Condition="'$(VersionPrefix)' == '0.1.0' and '$(VersionSuffix)' == 'preview' and '$(Version)' == ''">1.0.0-dev</InformationalVersion>
+    <InformationalVersion Condition="'$(VersionPrefix)' == '0.1.0' and '$(VersionSuffix)' == 'preview' and '$(Version)' == ''">1.1.0-dev</InformationalVersion>
     <RootNamespace>FileCat.App</RootNamespace>
     <AssemblyName>FileCat</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
@@ -33,6 +33,7 @@
     <PackageReference Include="PDFtoImage" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\FileCat.Application\FileCat.Application.csproj" />
     <ProjectReference Include="..\FileCat.Core\FileCat.Core.csproj" />
     <ProjectReference Include="..\FileCat.Platform.Windows\FileCat.Platform.Windows.csproj" />
     <ProjectReference Include="..\FileCat.Remote\FileCat.Remote.csproj" />

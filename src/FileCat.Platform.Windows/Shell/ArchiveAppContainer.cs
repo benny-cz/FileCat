@@ -15,6 +15,8 @@ namespace FileCat.Platform.Windows.Shell;
 public sealed partial class ArchiveAppContainer : IArchiveWorkerProcess
 {
     private const string ProfileName = "FileCat.ArchiveWriter.v1";
+    // The console ZIP shares account state with desktop, so it cannot use FileCat.portable (which moves that state).
+    public const string TerminalWorkerMarker = "FileCat.terminal-worker";
     private readonly RestrictedProcess _process;
     private readonly Task<string> _errorDrain;
     private readonly object _lifetimeGate = new();
@@ -255,7 +257,8 @@ public sealed partial class ArchiveAppContainer : IArchiveWorkerProcess
     {
         try
         {
-            if (!File.Exists(Path.Combine(folder, FileCat.Core.State.AppPaths.PortableMarker))) return false;
+            if (!File.Exists(Path.Combine(folder, FileCat.Core.State.AppPaths.PortableMarker)) &&
+                !File.Exists(Path.Combine(folder, TerminalWorkerMarker))) return false;
             if ((File.GetAttributes(folder) & FileAttributes.ReparsePoint) != 0) return false;
             var owner = new DirectoryInfo(folder).GetAccessControl(AccessControlSections.Owner).GetOwner(typeof(SecurityIdentifier));
             using var current = WindowsIdentity.GetCurrent();
@@ -279,8 +282,11 @@ public sealed partial class ArchiveAppContainer : IArchiveWorkerProcess
         string stem = Path.GetFileNameWithoutExtension(image);
         if (!SimpleName(image) || stem.Length == 0 || !string.Equals(Path.GetExtension(image), ".exe", StringComparison.OrdinalIgnoreCase))
             throw new ArgumentException("The worker image must be an executable file name.", nameof(image));
-        var files = new SortedSet<string>(StringComparer.OrdinalIgnoreCase) { image, stem + ".deps.json", stem + ".runtimeconfig.json" };
-        var deps = new FileInfo(Path.Combine(root, stem + ".deps.json"));
+        // The two terminal apphosts are renamed for their roles, but both bind FileCat.dll and its manifests.
+        string managedStem = image.Equals("filecat-tui.exe", StringComparison.OrdinalIgnoreCase) ||
+            image.Equals("filecat-archive-worker.exe", StringComparison.OrdinalIgnoreCase) ? "FileCat" : stem;
+        var files = new SortedSet<string>(StringComparer.OrdinalIgnoreCase) { image, managedStem + ".deps.json", managedStem + ".runtimeconfig.json" };
+        var deps = new FileInfo(Path.Combine(root, managedStem + ".deps.json"));
         if (!deps.Exists || deps.Length > 16L << 20) throw new IOException("FileCat's runtime manifest is missing or unexpectedly large.");
         using (var document = System.Text.Json.JsonDocument.Parse(File.ReadAllBytes(deps.FullName), new System.Text.Json.JsonDocumentOptions { MaxDepth = 16 }))
         {

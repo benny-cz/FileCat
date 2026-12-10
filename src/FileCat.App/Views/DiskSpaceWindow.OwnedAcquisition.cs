@@ -12,7 +12,8 @@ public sealed partial class DiskSpaceWindow
     internal async Task<AcquiredAnalysisView> AddOwnedAcquisitionAsync(AppServices services,
         Func<CancellationToken, Task<AnalysisIndexedAcquisition>> prepare, AnalysisSavedView? view = null,
         CancellationToken cancellation = default,
-        Func<AnalysisDatasetLease, CancellationToken, Task<AnalysisSavedView?>>? prepareIndexedView = null, Func<ulong?>? restoredFocus = null)
+        Func<AnalysisDatasetLease, CancellationToken, Task<AnalysisSavedView?>>? prepareIndexedView = null, Func<ulong?>? restoredFocus = null,
+        string? tabRole = null)
     {
         Dispatcher.UIThread.VerifyAccess(); ObjectDisposedException.ThrowIf(_closed, this);
         ArgumentNullException.ThrowIfNull(services); ArgumentNullException.ThrowIfNull(prepare);
@@ -35,7 +36,7 @@ public sealed partial class DiskSpaceWindow
                     await session.AcquireDatasetAsync(token) ?? throw new InvalidOperationException("The completed indexed result is unavailable."),
                     view?.Metric ?? AnalysisMetric.OnDisk, null, view, linked.Token, services,
                     additionalOwner: captured, reservedAdmission: slot, runtimeAcquisition: captured,
-                    prepareView: prepareIndexedView, restoredFocus: restoredFocus);
+                    prepareView: prepareIndexedView, restoredFocus: restoredFocus, tabRole: tabRole);
                 return new(explorer, null);
             }
             model = DiskSpaceViewModel.AdoptAcquisition(acquisition, services, view); acquisition = null;
@@ -43,7 +44,7 @@ public sealed partial class DiskSpaceWindow
             linked.Token.ThrowIfCancellationRequested(); ObjectDisposedException.ThrowIf(_closed, this);
             if (model.Tree is null) throw new InvalidOperationException("The memory result could not be prepared.");
             var memorySlot = admission; admission = null;
-            AddReservedSession(model, [], memorySlot!);
+            AddReservedSession(model, [], memorySlot!, tabRole);
             var published = model; model = null; return new(null, published);
         }
         finally
@@ -64,7 +65,7 @@ public sealed partial class DiskSpaceWindow
             { RecordIndexedCloseFailure(error); throw; }
             finally
             {
-                if (--_pendingIndexed == 0) { _indexedIdle.TrySetResult(); if (_closed) _indexedLifetime.Dispose(); }
+                if (--_pendingIndexed == 0) { _indexedIdle.TrySetResult(); if (_closed) _indexedLifetime.Dispose(); else CloseIfLeftEmpty(); }
             }
         }
     }

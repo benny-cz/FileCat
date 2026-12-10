@@ -145,8 +145,8 @@ public sealed partial class AnalysisSession
         lock (_sync) progress = new(_enumerationRequested, _enumerationCompleted, _enumerationFailed);
         return OnStorageDeviceAsync(async () => { await _writer.PublishEnumerationAsync(progress, _cancel.Token).ConfigureAwait(false); return true; });
     }
-    private bool IsProtected(AnalysisEntry entry) => entry.Identity is { } identity && _protectedIdentities.Contains(identity);
-    internal bool IsPrivateAnalysisEntry(AnalysisEntry entry) => IsProtected(entry);
+    private bool IsProtected(AnalysisEntry entry) => IsPrivateAnalysisIdentity(entry.Identity);
+    internal bool IsPrivateAnalysisIdentity(string? identity) => identity is not null && _protectedIdentities.Contains(identity);
     private async Task<T> OnStorageDeviceAsync<T>(Func<Task<T>> work)
     {
         AnalysisIoDevices? previous;

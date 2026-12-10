@@ -8,6 +8,7 @@ using Avalonia.Platform.Storage;
 using FileCat.App.Controls;
 using FileCat.Core.Selection;
 using FileCat.Core.State;
+using FileCat.Core.Jobs;
 using FileCat.Core.Tools;
 
 namespace FileCat.App.Views;
@@ -49,7 +50,7 @@ internal sealed class AssociationsEditor
     private readonly bool _readOnly;
 
     public AssociationsEditor(IEnumerable<ToolDefinition> associations, Func<IReadOnlyList<SavedFilter>> savedFilters, string sampleFolder,
-        bool readOnly = false)
+        bool readOnly = false, JobManager? jobs = null)
     {
         _readOnly = readOnly;
         _savedFilters = savedFilters;
@@ -179,7 +180,7 @@ internal sealed class AssociationsEditor
         _structured.Children.Add(preview);
         _rawPanel.Children.Add(new TextBlock { Text = "Advanced definitions use mask | action | program | arguments | options, or the lossless @tools: form.", TextWrapping = TextWrapping.Wrap });
         _rawPanel.Children.Add(_raw);
-        AdvancedTextFileExchange.AddTo(_rawPanel, _raw, "association");
+        AdvancedTextFileExchange.AddTo(_rawPanel, _raw, "association", jobs);
         _rawPanel.Children.Add(_rawError);
         _advanced.IsCheckedChanged += (_, _) => SwitchMode();
         View = new StackPanel { Margin = new Thickness(0, 6, 0, 10), Spacing = 6, Children =

@@ -15,8 +15,26 @@ internal sealed class ArchiveJobPlanning
         if (plan.Profile is null || plan.Changes.Count > ArchiveWritePolicy.MaxMembers ||
             plan.AddConflictPolicy is { } policy && !Enum.IsDefined(policy)) throw Invalid();
         if (plan.MoveSources && (plan.Changes.Count == 0 || plan.Changes.Any(change => change is null || change.Kind is not (ArchiveChangeKind.AddFile or ArchiveChangeKind.AddFolder)))) throw Invalid();
+        // A cabinet has no directory entries: a direct folder creation is refused at admission (plan §5.5.2 step 3).
+        if (plan.Profile.Format == ArchiveWriteFormat.Cab && plan.Changes.Any(change => change?.Kind == ArchiveChangeKind.CreateFolderEntry))
+        {
+            var refusal = new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature, Cab.CabTexts.NoEmptyFolder);
+            refusal.Data[ArchiveWriteMessages.UserMessageKey] = Cab.CabTexts.NoEmptyFolder;
+            refusal.Data[Cab.CabTexts.RefusalIdKey] = "CAB-OP-08";
+            throw refusal;
+        }
         this.plan = plan;
         plan.EditInput?.RequireRequest(plan);
+        if (plan.CabEdit is { } edit)
+        {
+            ArchiveWritePolicy.ValidateDigest(edit.Sha256);
+            if (plan.Profile.Format != ArchiveWriteFormat.Cab || plan.Baseline is null || plan.NativeBaseline is null ||
+                plan.ReviewedManifestDigest is null || plan.MoveSources || plan.AddConflictPolicy is not null ||
+                plan.Changes.Count != 1 || plan.Changes[0] is not { Kind: ArchiveChangeKind.Replace } replacement ||
+                replacement.MemberPath != edit.Key.RawPath || replacement.Ordinal != edit.Key.Occurrence ||
+                edit.Key.Type != ArchiveMemberType.File || edit.Length is < 0 or > ArchiveWritePolicy.MaxPayloadBytes)
+                throw Invalid();
+        }
         // Windows also supports case-sensitive directories. Only identical path spellings may be
         // coalesced before native capture proves which objects they identify.
         selectors = new(StringComparer.Ordinal);
@@ -54,11 +72,13 @@ internal sealed class ArchiveJobPlanning
             selectors.Add(path, sources.Count + 1); sources.Add(new(path, leaf, kind));
         }
         Sources = sources.AsReadOnly(); RetainedNameChars = budget.NameChars; RetainedHeapBytes = budget.RetainedHeapBytes;
+        if (plan.ExpectedSourceRoots is { } expected &&
+            (expected.Count != Sources.Count || Sources.Any(source => !expected.ContainsKey(source.Path)))) throw Invalid();
     }
 
     internal ArchiveCapturedSelection? CaptureInputs(Func<string,IArchiveSelectionTree> open,CancellationToken ct,Action<string>? visiting=null)
         =>Sources.Count==0?null:ArchiveSelectionForest.Capture(Sources,
-            directory=>plan.EditInput is { } input?input.OpenTree(directory,ct):open(directory),ct,RetainedNameChars,RetainedHeapBytes,visiting);
+            directory=>plan.EditInput is { } input?input.OpenTree(directory,ct):open(directory),ct,RetainedNameChars,RetainedHeapBytes,visiting,plan.CabEdit);
 
     internal ArchiveWorkflowReview Review(ArchiveAssessment? source, ArchiveCapturedSelection? selection,
         ArchiveCapturedInputs captured, CancellationToken ct)
@@ -71,6 +91,10 @@ internal sealed class ArchiveJobPlanning
             for (int i = 0; i < Sources.Count; i++) { ct.ThrowIfCancellationRequested(); if (Sources[i] != specification[i]) throw Invalid(); }
         }
         var members = source?.Manifest.Members ?? [];
+        if (plan.CabEdit is { } cabEdit &&
+            (source is null || cabEdit.Key.CatalogRevision != source.CatalogRevision ||
+             !members.Any(member => member.Name == cabEdit.Key.RawPath && member.Type == ArchiveMemberType.File &&
+                 member.Occurrence == cabEdit.Key.Occurrence))) throw Invalid();
         // Reserve every temporary index before allocating it. The catalog and captured owners stay live.
         var budget = new ArchiveWriteBudget(); budget.RetainCapturedInputs(captured.Cost);
         long sourceBytes = source?.Manifest.Features.Length ?? 0;

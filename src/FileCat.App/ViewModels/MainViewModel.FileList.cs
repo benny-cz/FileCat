@@ -36,7 +36,7 @@ public sealed partial class MainViewModel
 
         if (options.Destination == FileListDestination.Viewer)
         {
-            new ReportWindow("File list", Services.Providers.Display(root), Generate).Show();
+            new ReportWindow("File list", Services.Providers.Display(root), Generate, Services.Jobs).Show();
             return;
         }
 
@@ -71,7 +71,7 @@ public sealed partial class MainViewModel
                 return;
             }
             if (outputPath is null) throw new InvalidOperationException("The file-list destination is missing.");
-            await AdvancedTextFileExchange.WriteUtf8AtomicAsync(outputPath, text, timeout.Token);
+            await AdvancedTextFileExchange.WriteUtf8AtomicAsync(outputPath, text, timeout.Token, Services.Jobs);
             Notify($"Saved the file list to {Formatters.SafeName(outputPath)}.");
         }
         catch (OperationCanceledException) { Notify("Creating the file list timed out. No partial list was exported.", true); }

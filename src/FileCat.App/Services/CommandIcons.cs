@@ -46,6 +46,8 @@ public static class CommandIcons
 
     public static IImage? Get(string commandId) => s_cache.GetOrAdd((commandId, ThemeManager.Current.Name), k => Create(k.Id));
 
+    internal static bool HasDrawing(string id) => DrawingOf(id) is not null;
+
     /// <summary>The drawing for a command: its own, or a family's (every column profile draws columns).</summary>
     private static Part[]? DrawingOf(string id) =>
         Drawings.TryGetValue(id, out var parts) ? parts
@@ -105,6 +107,7 @@ public static class CommandIcons
         [CommandIds.RegistryView] = [new(Key, "FolderIcon"), new("M4.5,10 C4.5,8.3 5.8,7 7.5,7 L11.5,7 M10,5.5 L11.5,7 L10,8.5", "ActiveAccent")],
         [CommandIds.Reveal] = [new(Folder, "FolderIcon"), new("M8.5,10 L13.5,5 M10,5 L13.5,5 L13.5,8.5", "Text")],
         [CommandIds.OpenWithSystem] = [new(Box, "TextMuted"), new("M6,10 L13.5,2.5 M9.5,2.5 L13.5,2.5 L13.5,6.5", "ActiveAccent")],
+        [CommandIds.OpenWith] = [new(Box, "TextMuted"), new("M6,10 L13.5,2.5 M9.5,2.5 L13.5,2.5 L13.5,6.5", "ActiveAccent")],
         // Mark
         [CommandIds.MarkToggleDown] = [new(Box), new("M5,8 L7.2,10.2 L11.2,5.8", "TextMarked")],
         [CommandIds.MarkToggle] = [new(Box), new("M5,8 L7.2,10.2 L11.2,5.8", "TextMarked")],
@@ -189,6 +192,7 @@ public static class CommandIcons
         [CommandIds.MaximizePanel] = [new(Box, "TextMuted"), new("M5,11 L11,5 M7.5,5 L11,5 L11,8.5", "ActiveAccent")],
         [CommandIds.NewTab] = [new(Tab), new("M8,7.5 L8,11.5 M6,9.5 L10,9.5", "Success")],
         [CommandIds.CloseTab] = [new(Tab), new("M6.5,8 L9.5,11 M9.5,8 L6.5,11", "Error")],
+        [CommandIds.RenameTab] = [new(Tab, "TextMuted"), new("M5,9.5 L9,9.5 M11,7.5 L11,12 M10,7.5 L12,7.5 M10,12 L12,12", "ActiveAccent")],
         [CommandIds.ReopenTab] = [new(Tab, "TextMuted"), new("M6.5,7.5 L5,9 L6.5,10.5 M5,9 L9.5,9 C10.6,9 11,9.8 11,10.5", "ActiveAccent")],
         [CommandIds.NextTab] = [new(Tab, "TextMuted"), new("M5.5,10.25 L10.5,10.25 M8.5,8.25 L10.5,10.25 L8.5,12.25", "ActiveAccent")],
         [CommandIds.PreviousTab] = [new(Tab, "TextMuted"), new("M10.5,10.25 L5.5,10.25 M7.5,8.25 L5.5,10.25 L7.5,12.25", "ActiveAccent")],
@@ -201,6 +205,8 @@ public static class CommandIcons
         [CommandIds.OpenInNewTab] = [new(Tab, "TextMuted"), new("M6,12 L10.5,7.5 M7.5,7.5 L10.5,7.5 L10.5,10.5", "ActiveAccent")],
         [CommandIds.OpenInNewTargetTab] = [new(Tab, "TextMuted"), new("M6,12 L10.5,7.5 M7.5,7.5 L10.5,7.5 L10.5,10.5", "TargetAccent")],
         [CommandIds.TabList] = [new(Tab, "TextMuted"), new("M5,8 L11,8 M5,10.5 L11,10.5", "Text")],
+        // Renaming: the tab's name being typed, with the text cursor of Rename.
+        [CommandIds.RenameTab] = [new(Tab, "TextMuted"), new("M4,10.25 L8,10.25", "Text"), new("M10,8 L10,12.5 M9,8 L11,8 M9,12.5 L11,12.5", "ActiveAccent")],
         // View
         [CommandIds.PictureView] = [new(Box, "TextMuted"), new("M3.5,11.5 L6.5,8 L8.5,10 L11,6.5 L13,11.5 Z", "ActiveAccent"), new("M4.5,5 C5.2,5 5.7,5.5 5.7,6.2 C5.7,6.9 5.2,7.4 4.5,7.4 C3.8,7.4 3.3,6.9 3.3,6.2 C3.3,5.5 3.8,5 4.5,5 Z", "Warning", Fill: true)],
         [CommandIds.SortName] = [new("M2,12 L4.5,4 L7,12 M2.9,9.5 L6.1,9.5"), new("M11.5,3 L11.5,13 M9.5,11 L11.5,13 L13.5,11", "ActiveAccent")],

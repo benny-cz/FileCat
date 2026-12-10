@@ -41,7 +41,7 @@ public sealed partial class FindWindow : Window, IViewActions
     private static readonly HashSet<string> ListCommands =
     [
         CommandIds.View, CommandIds.ViewAlternate, CommandIds.Edit, CommandIds.HexEdit, CommandIds.Copy, CommandIds.Move,
-        CommandIds.Delete, CommandIds.DeletePermanent, CommandIds.Properties, CommandIds.UserMenu, CommandIds.OpenWithSystem,
+        CommandIds.Delete, CommandIds.DeletePermanent, CommandIds.Properties, CommandIds.UserMenu, CommandIds.OpenWithSystem, CommandIds.OpenWith,
         CommandIds.FileRecord, CommandIds.HiddenData, CommandIds.StorageAttributes, CommandIds.PermissionsOwnership,
         CommandIds.Reveal, CommandIds.CopyNames, CommandIds.CopyPaths, CommandIds.CopyUncPaths, CommandIds.CopyToClipboard,
         CommandIds.CutToClipboard, CommandIds.MarkToggleDown, CommandIds.MarkAll, CommandIds.MarkNone, CommandIds.MarkInvert,
@@ -280,7 +280,7 @@ public sealed partial class FindWindow : Window, IViewActions
         _emptyLog.Click += (_, _) => _ = ShowLogAsync();
         _timer.Tick += (_, _) => OnTick();
         _list.OpenRequested += (_, _) => OpenFocused();
-        _list.ContextMenuRequested += (_, context) => ShowListMenu(context.Point);
+        _list.ContextMenuRequested += (_, context) => ShowListMenu(context.Point, context.StoreIndex);
         _list.DragRequested += async (_, press) => await DragAsync(press);
         AddHandler(KeyDownEvent, OnPreviewKeyDown, RoutingStrategies.Tunnel);
         Controls.AltChords.Attach(this);
@@ -364,7 +364,7 @@ public sealed partial class FindWindow : Window, IViewActions
         Row("Containing:", _text, HistoryButton(_text, () => _services.History.SearchTexts, "Earlier texts"));
         var options = new WrapPanel { ItemSpacing = 12, LineSpacing = 4 };
         foreach (var box in new[] { _matchCase, _wholeWords, _regex, _unicode, _hex }) options.Children.Add(box);
-        ToolTip.SetTip(_archives, "Also finds names inside ZIP, 7z, RAR, TAR, and the other archives FileCat opens (not their contents, and not archives inside archives)");
+        ToolTip.SetTip(_archives, "Also finds names inside ZIP, 7z, RAR, TAR, CAB, and the other archives FileCat opens (not their contents, and not archives inside archives)"); // CAB-F-01
         ToolTip.SetTip(_unicode, "Also finds the text where a file keeps it as UTF-16 (either byte order) or UTF-8: in programs, fonts, the Registry's files, and other binary files, not only in text files");
         ToolTip.SetTip(_hex, "The text is bytes: hex pairs (4D 5A) and text in quotes (\"MZ\")");
         ToolTip.SetTip(_wholeWords, "No letter, digit, or underscore right before or after the text");
@@ -533,19 +533,26 @@ public sealed partial class FindWindow : Window, IViewActions
         UpdateShortcutHints();
     }
 
-    private List<Control> FileItems() =>
-    [
-        FindActionItem(CommandIds.FindOpen, "Open", OpenFocused, () => _tab is not null, CommandIds.Open),
-        FindActionItem(CommandIds.FindShowInPanel, "Show in the active panel", () => FocusInPanel(enter: false), () => _tab is not null, CommandIds.GoTo),
-        CommandItem(CommandIds.View), CommandItem(CommandIds.ViewAlternate), CommandItem(CommandIds.Edit), new Separator(),
-        CommandItem(CommandIds.Copy), CommandItem(CommandIds.Move), CommandItem(CommandIds.Delete), CommandItem(CommandIds.DeletePermanent),
-        new Separator(),
-        CommandItem(CommandIds.Properties), CommandItem(CommandIds.PermissionsOwnership), CommandItem(CommandIds.FileRecord), CommandItem(CommandIds.HiddenData),
-        CommandItem(CommandIds.UserMenu), CommandItem(CommandIds.Checksum), CommandItem(CommandIds.StorageAttributes), CommandItem(CommandIds.Pack),
-        new Separator(),
-        CommandItem(CommandIds.CopyNames), CommandItem(CommandIds.CopyPaths), CommandItem(CommandIds.CopyToClipboard),
-        CommandItem(CommandIds.AddToWorkingSet),
-    ];
+    private List<Control> FileItems() => BuildFileItems(_vm.SupportsOpenWith ? CommandItem(CommandIds.OpenWith) : null);
+
+    private List<Control> BuildFileItems(MenuItem? openWith)
+    {
+        List<Control> items =
+        [
+            FindActionItem(CommandIds.FindOpen, "Open", OpenFocused, () => _tab is not null, CommandIds.Open),
+            FindActionItem(CommandIds.FindShowInPanel, "Show in the active panel", () => FocusInPanel(enter: false), () => _tab is not null, CommandIds.GoTo),
+            CommandItem(CommandIds.View), CommandItem(CommandIds.ViewAlternate), CommandItem(CommandIds.Edit), new Separator(),
+            CommandItem(CommandIds.Copy), CommandItem(CommandIds.Move), CommandItem(CommandIds.Delete), CommandItem(CommandIds.DeletePermanent),
+            new Separator(),
+            CommandItem(CommandIds.Properties), CommandItem(CommandIds.PermissionsOwnership), CommandItem(CommandIds.FileRecord), CommandItem(CommandIds.HiddenData),
+            CommandItem(CommandIds.UserMenu), CommandItem(CommandIds.Checksum), CommandItem(CommandIds.StorageAttributes), CommandItem(CommandIds.Pack),
+            new Separator(),
+            CommandItem(CommandIds.CopyNames), CommandItem(CommandIds.CopyPaths), CommandItem(CommandIds.CopyToClipboard),
+            CommandItem(CommandIds.AddToWorkingSet),
+        ];
+        if (openWith is not null) items.Insert(1, openWith);
+        return items;
+    }
 
     private static MenuItem Submenu(string header, List<Control> items)
     {
@@ -614,11 +621,13 @@ public sealed partial class FindWindow : Window, IViewActions
     }
 
     /// <summary>The icon a command shows in every menu (D-49), and this window's own for its actions.</summary>
-    private static Image? MenuIcon(string? id) => id is not null && CommandIcons.Get(id) is { } icon ? new Image { Source = icon, Width = 16, Height = 16 } : null;
+    private static Image? MenuIcon(string? id) => MenuIconFactory.CreateDefined(id);
 
-    private void ShowListMenu(Point point)
+    private void ShowListMenu(Point point, int? invokedStoreIndex = null)
     {
-        var menu = new ContextMenu { ItemsSource = FileItems().Concat([new Separator(), FindActionItem(CommandIds.FindHideSelected, "Hide selected items", HideSelected, icon: "find.hideSelected")]).ToList() };
+        var openWith = _scope is { } scope
+            ? ContextMenuFactory.OpenWithItem(_vm, MainViewModel.OpenWithTarget(_tab, invokedStoreIndex), scope) : null;
+        var menu = new ContextMenu { ItemsSource = BuildFileItems(openWith).Concat([new Separator(), FindActionItem(CommandIds.FindHideSelected, "Hide selected items", HideSelected, icon: "find.hideSelected")]).ToList() };
         foreach (var item in menu.Items.OfType<MenuItem>())
             if (item.Tag is Func<(bool Enabled, string? Reason)> state)
             {
@@ -1273,15 +1282,20 @@ public sealed partial class FindWindow : Window, IViewActions
         var paths = selection.Select(s => s.FileSystemPath).OfType<string>().Take(10_000).ToList();
         ItemSources.Release(selection);
         if (paths.Count == 0) return;
-        var transfer = new DataTransfer();
+        var items = new List<IStorageItem>(paths.Count);
         foreach (var p in paths)
         {
-            Avalonia.Platform.Storage.IStorageItem? item = Directory.Exists(p)
+            IStorageItem? item = Directory.Exists(p)
                 ? await StorageProvider.TryGetFolderFromPathAsync(p)
                 : await StorageProvider.TryGetFileFromPathAsync(p);
-            if (item is not null) transfer.Add(DataTransferItem.CreateFile(item));
+            if (item is not null) items.Add(item);
         }
-        await DragDrop.DoDragDropAsync(press, transfer, DragDropEffects.Copy | DragDropEffects.Move | DragDropEffects.Link);
+        if (items.Count == 0) return;
+        try { await DragExport.StartAsync(this, press, items); }
+        catch (Exception ex) when (ex is IOException or InvalidOperationException)
+        {
+            ShowNotification("Dragging could not start: " + Formatters.SafeName(ex.Message), true);
+        }
     }
 
     // ---- Keys --------------------------------------------------------------------------------------------------

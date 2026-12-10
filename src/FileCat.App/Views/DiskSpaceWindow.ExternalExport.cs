@@ -62,7 +62,7 @@ public sealed partial class DiskSpaceWindow
             cancel.Token.ThrowIfCancellationRequested(); if (items.Count == 0) return null;
             string folder = items[0].TryGetLocalPath() ?? throw new NotSupportedException("Choose a directly accessible local output folder.");
             AnalysisExportDestination.ValidateFolder(folder);
-            string name = "Analysis " + DateTime.Now.ToString("yyyy-MM-dd HHmmss", System.Globalization.CultureInfo.InvariantCulture) + (report?.Extension ?? ".fcdsa");
+            string name = "Analysis " + DiskSpaceViewModel.FileStamp(DateTime.Now) + (report?.Extension ?? ".fcdsa");
             while (true)
             {
                 string? reviewed = await ReviewExternalOutputAsync(_dialogs, folder, observed, name, report, cancel.Token);
@@ -109,7 +109,7 @@ public sealed partial class DiskSpaceWindow
         { rememberFailure(error); return "Output was not exported: " + AnalysisNames.Display(error.Message, 600); }
     }
     private static string ExportObservation(SessionIdentity identity, NamespaceCoverage coverage, AnalysisTaint taint) =>
-        "Observed " + identity.StartedUtc.ToString("u") + " – " + identity.ObservedUtc.ToString("u") + ". " +
+        "Observed " + DiskSpaceViewModel.LocalInterval(identity.StartedUtc, identity.ObservedUtc) + ". " +
         (coverage == NamespaceCoverage.CompleteUnderPolicy ? "Traversal complete under captured policy." : "Partial observations remain partial.") +
         (taint.HasFlag(AnalysisTaint.PrivilegedDerived) ? " Includes privileged-derived observations." : "");
     private sealed partial class SessionView

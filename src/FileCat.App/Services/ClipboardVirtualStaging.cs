@@ -15,19 +15,28 @@ internal static partial class ClipboardVirtualStaging
     private sealed record Entry(WindowsClipboardFileDrop.VirtualDescriptor Descriptor,
         string RelativePath, IStorageFile? File);
 
-    internal sealed class Prepared(string directory, IReadOnlyList<string> paths) : IDisposable
+    internal sealed class Prepared(string directory, IReadOnlyList<string> paths, JobManager? jobs) : IDisposable
     {
         private bool _handedOff;
         private bool _disposed;
         internal IReadOnlyList<string> Paths { get; } = paths;
+        internal bool CleanupDeferred { get; private set; }
         internal void HandOff() => _handedOff = true;
         internal void Complete() { _handedOff = false; Dispose(); }
         public void Dispose()
         {
             if (_disposed || _handedOff) return;
             _disposed = true;
-            // Never through a link: one in the folder's place, or inside it, is removed itself.
-            TemporarySweep.RemoveTree(directory);
+            try
+            {
+                using var owner = jobs?.BeginDirectMutation();
+                owner?.Verify();
+                // Never through a link: one in the folder's place, or inside it, is removed itself.
+                TemporarySweep.RemoveTree(directory);
+                owner?.Verify();
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ObjectDisposedException)
+            { CleanupDeferred = true; }
         }
     }
 
@@ -38,7 +47,7 @@ internal static partial class ClipboardVirtualStaging
     private static partial void OleUninitialize();
 
     internal static Task<Prepared> StageAsync(IReadOnlyList<IStorageItem> files,
-        IReadOnlyList<WindowsClipboardFileDrop.VirtualDescriptor> descriptors, string tempRoot)
+        IReadOnlyList<WindowsClipboardFileDrop.VirtualDescriptor> descriptors, string tempRoot, JobManager? jobs = null)
     {
         if (WindowsTokenAuthority.IsHighIntegrity)
             throw new InvalidOperationException("Virtual clipboard files cannot be pasted by an elevated FileCat session. Run FileCat normally and paste again.");
@@ -91,7 +100,7 @@ internal static partial class ClipboardVirtualStaging
             try
             {
                 if (initialized < 0) Marshal.ThrowExceptionForHR(initialized);
-                completion.TrySetResult(StageOnSta(entries, tempRoot));
+                completion.TrySetResult(StageOnSta(entries, tempRoot, jobs));
             }
             catch (Exception ex) { completion.TrySetException(ex); }
             finally { if (initialized >= 0) OleUninitialize(); }
@@ -101,14 +110,16 @@ internal static partial class ClipboardVirtualStaging
         return completion.Task;
     }
 
-    private static Prepared StageOnSta(IReadOnlyList<Entry> entries, string tempRoot)
+    private static Prepared StageOnSta(IReadOnlyList<Entry> entries, string tempRoot, JobManager? jobs)
     {
+        using var owner = jobs?.BeginDirectMutation();
+        owner?.Verify();
         string parent = Path.Combine(tempRoot, Folder);
         Directory.CreateDirectory(parent);
         string directory = Path.Combine(parent, Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(directory);
         var paths = new List<string>();
-        var prepared = new Prepared(directory, paths);
+        var prepared = new Prepared(directory, paths, jobs);
         try
         {
             long total = 0;
@@ -147,6 +158,7 @@ internal static partial class ClipboardVirtualStaging
                     File.SetLastWriteTimeUtc(target, modified);
                 if (!entry.Descriptor.Name.Contains('\\')) paths.Add(target);
             }
+            owner?.Verify();
             return prepared;
         }
         catch

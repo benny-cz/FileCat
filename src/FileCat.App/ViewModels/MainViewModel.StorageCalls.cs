@@ -34,7 +34,7 @@ public sealed partial class MainViewModel
             catch (ObjectDisposedException error) { throw new IOException("This FileCat session has closed.", error); }
             catch (OperationCanceledException error) when (!ct.IsCancellationRequested && Services.Io.IsStopped)
             { throw new IOException("This FileCat session has closed.", error); }
-        });
+        }, Services.Jobs);
         report.ConfigureStorageCallExport(ct => SaveStorageCallsAsync(leaf, prefix, ct));
         report.Show(); return report;
     }

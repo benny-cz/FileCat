@@ -245,7 +245,7 @@ public sealed partial class MetadataService : IDisposable
     {
         if (!TryEligibleField(fieldId, entry, out var field, out var rejection)) return rejection;
         if (ct.IsCancellationRequested) return new MetadataValue(MetadataState.NotRequested);
-        if (field!.ObservationLane && Records.FileObservationRequests.HasAdmission && !Records.FileObservationRequests.IsAdmittedFor(PathUtil.GetDeviceKey(path)))
+        if (field!.ObservationLane && Records.FileObservationRequests.HasAdmission && !AdmissionCovers(path))
             return new(MetadataState.Unsupported, Detail: "The observation admission belongs to a different device.");
         if (field!.ObservationLane && !Records.FileObservationRequests.HasAdmission)
         {
@@ -273,6 +273,16 @@ public sealed partial class MetadataService : IDisposable
             if (!IsCurrent(production)) Notify();
         }
     }
+
+    /// <summary>
+    /// Whether the observation admission this thread holds covers <paramref name="path"/>: it is the path's own device's,
+    /// or that of the folder holding it. A row that is itself a mount point (a folder in /mnt or /Volumes; each mount is a
+    /// device on Linux and macOS) is observed with the folder that lists it, as its listing read it; on Windows both are
+    /// always the same volume.
+    /// </summary>
+    private static bool AdmissionCovers(string path) =>
+        Records.FileObservationRequests.IsAdmittedFor(PathUtil.GetDeviceKey(path)) ||
+        Path.GetDirectoryName(path) is { Length: > 0 } folder && Records.FileObservationRequests.IsAdmittedFor(PathUtil.GetDeviceKey(folder));
 
     private void Schedule(string key, MetadataField field, string path, string deviceKey, TimeSpan? refresh, Func<bool>? isStillWanted)
     {
@@ -798,8 +808,14 @@ public static class BuiltInFields
         {
             var inventory = HiddenDataSource is { IsSupported: true } source ? source.ReadInventory(p, new(), ct)
                 : HiddenData.HiddenInventory.Unavailable(p, HiddenData.HiddenInventoryState.Unsupported, "A bounded inventory adapter is unavailable.");
-            // A category a line, then when it was read: the tooltip lays these lines out (DetailLines).
+            string[] inspectionSteps = inventory.Categories.Any(c => c.Kind == HiddenData.HiddenKind.NtfsAttribute &&
+                c.State == HiddenData.HiddenInventoryState.NotInspected)
+                ? ["Press Alt+Shift+Enter to open Streams and attributes.",
+                   "Click Read extended attributes… and confirm.",
+                   "Select an attribute and press F3 to view its value."]
+                : [];
             return new FileDetailsFields.Cell(inventory.CountText, string.Join('\n', [.. inventory.DescriptionLines,
+                .. inspectionSteps,
                 "Observed " + inventory.ObservedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture)]),
                 inventory.ExactCount, !inventory.IsComplete);
         },

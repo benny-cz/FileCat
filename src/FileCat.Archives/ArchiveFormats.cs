@@ -2,6 +2,7 @@ using System.Formats.Tar;
 using System.IO.Compression;
 using System.Reflection;
 using System.Runtime.ExceptionServices;
+using FileCat.Core.Archives.Cab;
 using FileCat.Core.Diagnostics;
 using FileCat.Core.FileSystem;
 using DiscUtils;
@@ -23,12 +24,14 @@ public enum ArchiveKind
     Tar, TarGzip, TarBzip2, TarXz, TarZstd,
     Gzip, Bzip2, Xz, Zstd,
     SevenZip, Rar, DiscImage,
+    Cab, EmbeddedCabinets,
 }
 
 public enum MemberKind { File, Directory, SymbolicLink, HardLink, Special }
 
 /// <summary>One member as its format lists it; <see cref="Index"/> is its position for <see cref="IMemberReader.Open"/>.</summary>
-public sealed record MemberInfo(int Index, string Path, MemberKind Kind, long Size, long CompressedSize, DateTime? ModifiedUtc, bool Encrypted, string? LinkTarget = null);
+public sealed record MemberInfo(int Index, string Path, MemberKind Kind, long Size, long CompressedSize, DateTime? ModifiedUtc,
+    bool Encrypted, string? LinkTarget = null, string? Details = null);
 
 /// <summary>A format reader over one archive. Callers serialize access; sequential formats keep a forward cursor.</summary>
 public interface IMemberReader : IDisposable
@@ -52,6 +55,33 @@ internal interface IVolumeStreams
     IReadOnlyList<string> VolumePaths { get; }
 }
 
+internal interface IVolumeRediscovery
+{
+    IReadOnlyList<string> Rediscover();
+}
+
+internal interface IArchiveLength
+{
+    long ArchiveLength { get; }
+}
+
+/// <summary>A reader that keeps tables or a layout of its own while its index is cached: the index estimate counts them.</summary>
+internal interface IRetainedMemory
+{
+    long RetainedBytes { get; }
+}
+
+public interface IListingNotes
+{
+    IReadOnlyList<string> Notes { get; }
+}
+
+/// <summary>A listed reader's header-level reason for refusing changes to its archive.</summary>
+public interface IWriteRefusalSource
+{
+    string? WriteRefusal { get; }
+}
+
 /// <summary>Formats FileCat reads (ADR-07, P8), recognized by name or by signature, all read-only.</summary>
 public static class ArchiveFormats
 {
@@ -66,6 +96,7 @@ public static class ArchiveFormats
         (".7z", ArchiveKind.SevenZip), (".cb7", ArchiveKind.SevenZip),
         (".rar", ArchiveKind.Rar), (".cbr", ArchiveKind.Rar),
         (".iso", ArchiveKind.DiscImage), (".udf", ArchiveKind.DiscImage),
+        (".cab", ArchiveKind.Cab),
     ];
 
     public static ArchiveKind? ByName(string fileName)
@@ -74,6 +105,10 @@ public static class ArchiveFormats
             if (fileName.Length > suffix.Length && fileName.EndsWith(suffix, StringComparison.OrdinalIgnoreCase)) return kind;
         return null;
     }
+
+    public static ArchiveKind? KindOf(string? session, string fileName)
+        => session is not null && Enum.IsDefined(typeof(ArchiveKind), session)
+            ? Enum.Parse<ArchiveKind>(session) : ByName(fileName);
 
     /// <summary>The format from the file's first bytes (Ctrl+PgDn on a file without a known extension).</summary>
     public static ArchiveKind? BySignature(Stream s)
@@ -85,6 +120,7 @@ public static class ArchiveFormats
         if (n >= 6 && head[..6].SequenceEqual((ReadOnlySpan<byte>)[0x37, 0x7A, 0xBC, 0xAF, 0x27, 0x1C])) return ArchiveKind.SevenZip;
         if (n >= 7 && head[..6].SequenceEqual("Rar!\x1A\x07"u8) &&
             (head[6] == 0 || n >= 8 && head[6] == 1 && head[7] == 0)) return ArchiveKind.Rar;
+        if (CabHeader.LooksLikeCabinet(head)) return ArchiveKind.Cab;
         if (n >= 2 && head[0] == 0x1F && head[1] == 0x8B) return ArchiveKind.Gzip;
         if (n >= 3 && head[..3].SequenceEqual("BZh"u8)) return ArchiveKind.Bzip2;
         if (n >= 6 && head[..6].SequenceEqual((ReadOnlySpan<byte>)[0xFD, 0x37, 0x7A, 0x58, 0x5A, 0x00])) return ArchiveKind.Xz;
@@ -96,6 +132,9 @@ public static class ArchiveFormats
             s.Position = 0x8001;
             if (s.ReadAtLeast(cd, 5, throwOnEndOfStream: false) == 5 && (cd.SequenceEqual("CD001"u8) || cd.SequenceEqual("BEA01"u8))) return ArchiveKind.DiscImage;
         }
+        if (n >= 2 && head[..2].SequenceEqual("MZ"u8)) return ArchiveKind.EmbeddedCabinets;
+        if (n >= 8 && head[..8].SequenceEqual((ReadOnlySpan<byte>)[0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]))
+            return ArchiveKind.EmbeddedCabinets;
         return null;
     }
 
@@ -112,13 +151,18 @@ public static class ArchiveFormats
         ArchiveKind.Zstd => "zstd",
         ArchiveKind.SevenZip => "7z",
         ArchiveKind.Rar => "RAR",
-        _ => "disc image",
+        ArchiveKind.DiscImage => "disc image",
+        ArchiveKind.Cab => "CAB", // CAB-D-20
+        ArchiveKind.EmbeddedCabinets => "cabinets inside a file", // CAB-D-22
+        _ => throw new ArgumentOutOfRangeException(nameof(kind)),
     };
 
     /// <summary>Opens a reader; the archive file is read-shared so others may keep using it.</summary>
     public static IMemberReader Open(string path, ArchiveKind kind, string displayName) => Open(path, kind, displayName, null);
 
-    public static IMemberReader Open(string path, ArchiveKind kind, string displayName, Action<string, Microsoft.Win32.SafeHandles.SafeFileHandle>? verifyOpened = null) => kind switch
+    public static IMemberReader Open(string path, ArchiveKind kind, string displayName,
+        Action<string, Microsoft.Win32.SafeHandles.SafeFileHandle>? verifyOpened = null, CancellationToken ct = default,
+        bool allowCabSiblings = false) => kind switch
     {
         ArchiveKind.Tar => new TarMemberReader(path, null, "TAR", verifyOpened),
         ArchiveKind.TarGzip => new TarMemberReader(path, s => new GZipStream(s, System.IO.Compression.CompressionMode.Decompress), "TAR (gzip)", verifyOpened),
@@ -131,8 +175,19 @@ public static class ArchiveFormats
         ArchiveKind.Zstd => new SingleStreamReader(path, s => new SharpCompress.Compressors.ZStandard.DecompressionStream(s, 0, false, false), "zstd", displayName, ".zst", verifyOpened),
         ArchiveKind.SevenZip => SharpArchiveReader.Open(path, verifyOpened),
         ArchiveKind.Rar => Rar.RarReader.Open(path, verifyOpened),
-        _ => new DiscImageReader(path, verifyOpened),
+        ArchiveKind.DiscImage => new DiscImageReader(path, verifyOpened),
+        ArchiveKind.Cab => Cab.CabReader.Open(path, verifyOpened, ct, allowCabSiblings),
+        ArchiveKind.EmbeddedCabinets => Cab.EmbeddedCabinetHostReader.Open(path, verifyOpened, ct, allowCabSiblings),
+        _ => throw Unrecognized(),
     };
+
+    public static bool ContainsCabinets(string path, CancellationToken ct)
+    {
+        using var reader = Cab.EmbeddedCabinetHostReader.Open(path, null, ct, allowCabSiblings: true);
+        return reader.CabinetCount > 0 || reader.Cut;
+    }
+
+    private static InvalidDataException Unrecognized() => new("This file is not in an archive format FileCat reads.");
 
     internal static FileStream OpenShared(string path) => OpenShared(path, null);
 
@@ -144,6 +199,18 @@ public static class ArchiveFormats
             ? new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 64 * 1024, FileOptions.SequentialScan)
             : new FileStream(UnixFiles.OpenRegularFileForRead(path), FileAccess.Read, 64 * 1024, isAsync: false);
         try { verifyOpened?.Invoke(path, file.SafeFileHandle); return file; }
+        catch { file.Dispose(); throw; }
+    }
+
+    internal static FileStream OpenSharedNoFollow(Cab.CabDirectory parent, string leaf,
+        Action<string, Microsoft.Win32.SafeHandles.SafeFileHandle>? verifyOpened = null)
+    {
+        var file = parent.OpenRegular(leaf, followFinalLink: false);
+        try
+        {
+            verifyOpened?.Invoke(Path.Combine(parent.Path, leaf), file);
+            return new FileStream(file, FileAccess.Read, bufferSize: 1, isAsync: false);
+        }
         catch { file.Dispose(); throw; }
     }
 

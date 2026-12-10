@@ -68,16 +68,13 @@ public sealed partial class MainViewModel
             : new ChoiceItem("Unreadable journal " + Path.GetFileName(l.Path), l.Error)).ToList();
         var chosen = await Dialogs.ChooseAsync(new ChoiceOptions("Interrupted hex saves", items)
         {
-            Hint = "Enter reviews the save: finish it, restore the original bytes, or discard the journal. Nothing changes before you confirm.",
+            Hint = "Enter reviews a readable save: finish it, restore the original bytes, or discard the journal. Unreadable evidence is kept.",
         });
         if (chosen.Index < 0) return;
         var (journal, record, inspection, error) = loaded[chosen.Index];
         if (record is null)
         {
-            if (await Dialogs.ConfirmAsync("Discard unreadable journal?",
-                    $"The journal {journal} cannot be read ({error}), so it cannot finish or undo anything. Discarding it deletes it and leaves the file as it is.",
-                    "Discard journal", danger: true))
-                TryDeleteJournal(journal);
+            Notify($"The journal {journal} cannot be verified ({error}). It was kept for inspection; FileCat cannot safely retire unreadable recovery evidence.", true);
             return;
         }
         var editor = HexEditorWindow.OpenWindows.FirstOrDefault(w => string.Equals(w.DisplayName, record.TargetPath, StringComparison.OrdinalIgnoreCase));
@@ -110,7 +107,7 @@ public sealed partial class MainViewModel
                         "The file keeps its current mix of original and new bytes, and the journal's copy of the original bytes is deleted. This cannot be undone.",
                         "Discard journal", danger: true))
                     return;
-                if (TryDeleteJournal(journal)) Notify("The recovery journal was discarded; the file was not changed.");
+                if (TryDeleteJournal(record)) Notify("The recovery journal was discarded; the file was not changed.");
                 return;
             case "finish":
             case "rollback":
@@ -118,7 +115,7 @@ public sealed partial class MainViewModel
                 try
                 {
                     Notify("Verifying and recovering the hex save…");
-                    await Task.Run(() => HexSaveJournal.Recover(record, rollback));
+                    await Task.Run(() => { using var owner = Services.Jobs.BeginDirectMutation(); HexSaveJournal.Recover(record, rollback); });
                     Notify(rollback ? "Original bytes restored and verified; the recovery journal was removed." : "Save finished and verified; the recovery journal was removed.");
                     RefreshTabsShowing(Path.GetDirectoryName(record.TargetPath));
                 }
@@ -136,14 +133,15 @@ public sealed partial class MainViewModel
         : inspection.AlreadyRolledBack ? "every range still has the original bytes"
         : $"{inspection.ReplacedRanges} of {record.Ranges.Count} ranges new" + (inspection.MixedRanges > 0 ? $", {inspection.MixedRanges} partly written" : "");
 
-    private bool TryDeleteJournal(string journal)
+    private bool TryDeleteJournal(HexRecoveryRecord record)
     {
         try
         {
-            File.Delete(journal);
+            using var owner = Services.Jobs.BeginDirectMutation();
+            HexSaveJournal.Discard(record);
             return true;
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or System.ComponentModel.Win32Exception)
         {
             Notify("The journal could not be deleted: " + ex.Message, true);
             return false;

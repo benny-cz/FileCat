@@ -154,13 +154,42 @@ public sealed unsafe class WindowsShellServices : PortableShellServices
     }
 
     /// <summary>
-    /// "auto" as it stands on this computer: Windows Terminal when installed (it opens the user's default profile,
-    /// PowerShell unless they chose otherwise), else PowerShell 7, else Windows PowerShell.
+    /// "auto" as it stands on this computer, for Open terminal: Windows Terminal when installed (it opens the user's
+    /// default profile, PowerShell unless they chose otherwise), else PowerShell 7, else Windows PowerShell.
     /// </summary>
-    public static string ResolveShell(string shell) => shell != "auto" ? shell
-        : WindowsTerminalPackages.FindExecutable() is not null ? "wt"
-        : SystemPowerShell7 is not null ? "pwsh"
+    public static string ResolveShell(string shell) => ResolveShell(shell, TerminalPrograms.Current);
+
+    internal static string ResolveShell(string shell, TerminalPrograms programs) => shell != "auto" ? shell
+        : programs.RegisteredTerminal is not null ? "wt"
+        : programs.SystemPowerShell7 is not null ? "pwsh"
         : "powershell";
+
+    /// <summary>The terminal programs on this computer, as the terminal commands find them; tests stand in their own.</summary>
+    internal sealed record TerminalPrograms(string? RegisteredTerminal, string? SystemPowerShell7, Func<string, string, string> Installed)
+    {
+        internal static TerminalPrograms Current => new(AutomaticWindowsTerminal, WindowsShellServices.SystemPowerShell7, WindowsShellServices.Installed);
+    }
+
+    /// <summary>System32's command processor, by full path (a bare name would be looked for in the current directory first, I16).</summary>
+    internal static string SystemCommandProcessor => Path.Combine(Environment.SystemDirectory, "cmd.exe");
+
+    /// <summary>
+    /// cmd.exe's command line for the desktop command line (H-19), on every route: no AutoRun commands (/D); no delayed
+    /// expansion whatever the Registry says, also for what the user types next in that window (/V:OFF); and /S, so cmd.exe
+    /// removes only the quotes added around the line, never its old rule's first and last quote of a line that holds more.
+    /// </summary>
+    internal static string CommandProcessorArguments(string command) => "/D /V:OFF /S /K \"" + command + "\"";
+
+    /// <summary>
+    /// cmd.exe refuses a network (UNC) or \\?\ current directory and runs in C:\Windows instead, where a typed relative
+    /// command such as <c>del *.tmp</c> would act (H-19): such a folder is refused wherever cmd.exe would start in it.
+    /// </summary>
+    private static void RefuseCommandProcessorFolder(string directory)
+    {
+        if (directory.StartsWith(@"\\", StringComparison.Ordinal) || directory.StartsWith("//", StringComparison.Ordinal))
+            throw new IOException($"cmd.exe does not run in a network (UNC) or \\\\?\\ folder such as \"{directory}\": it would run in C:\\Windows instead. " +
+                "Use a mapped network drive, or choose powershell or pwsh as the terminal in Settings.");
+    }
 
     /// <summary>Windows PowerShell where Windows keeps it: started by bare name it would be looked for in the current directory first (I16).</summary>
     internal static string WindowsPowerShell => Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe");
@@ -178,12 +207,15 @@ public sealed unsafe class WindowsShellServices : PortableShellServices
     /// <summary>Automatic terminal choice uses a registered package, not an executable from PATH.</summary>
     internal static string? AutomaticWindowsTerminal => WindowsTerminalPackages.FindExecutable();
 
-    /// <summary>The command terminal's child is the system command processor, even when the working folder is writable.</summary>
-    internal static string WindowsTerminalCommandArguments(string directory, string command)
-    {
-        string systemCmd = Path.Combine(Environment.SystemDirectory, "cmd.exe");
-        return $"-d \"{directory.TrimEnd('\\')}\\\\\" \"{systemCmd}\" /D /K {command}";
-    }
+    /// <summary>
+    /// wt.exe's arguments for the command line under the "wt" setting: the folder, then System32's command processor (even
+    /// when the working folder is writable) with <see cref="CommandProcessorArguments"/>. Windows Terminal quotes an
+    /// argument again only where it holds a space, so a line without one goes in its own quotes; whether Windows Terminal
+    /// gives back exactly this is <see cref="WindowsTerminalCommandLine.CommandProblem"/>'s question.
+    /// </summary>
+    internal static string WindowsTerminalCommandArguments(string directory, string command) =>
+        "-d " + WindowsTerminalCommandLine.QuoteArgument(directory) + " " + WindowsTerminalCommandLine.QuoteArgument(SystemCommandProcessor) +
+        " /D /V:OFF /S /K " + WindowsTerminalCommandLine.QuoteArgument(command.Contains(' ', StringComparison.Ordinal) ? command : "\"" + command + "\"");
 
     /// <summary>A program found by full path, or the error starting a missing one would give (never a bare name, I16).</summary>
     private static string Installed(string exe, string what) =>
@@ -270,61 +302,84 @@ public sealed unsafe class WindowsShellServices : PortableShellServices
     public override void OpenTerminal(string directory, string shell)
     {
         RefuseElevatedTerminal();
+        Process.Start(OpenTerminalStartInfo(directory, shell, TerminalPrograms.Current))?.Dispose();
+    }
+
+    /// <summary>How Open terminal starts in <paramref name="directory"/>, or an <see cref="IOException"/> saying why it does not (H-19).</summary>
+    internal static ProcessStartInfo OpenTerminalStartInfo(string directory, string shell, TerminalPrograms programs)
+    {
         ProcessStartInfo psi;
-        switch (ResolveShell(shell))
+        switch (ResolveShell(shell, programs))
         {
             case "powershell":
                 psi = new ProcessStartInfo(WindowsPowerShell) { ArgumentList = { "-NoExit", "-NoLogo", "-NoProfile" } };
                 break;
             case "pwsh":
                 psi = new ProcessStartInfo(shell == "auto"
-                    ? SystemPowerShell7 ?? throw new System.ComponentModel.Win32Exception(2, "The system PowerShell 7 installation disappeared.")
-                    : Installed("pwsh.exe", "PowerShell 7")) { ArgumentList = { "-NoExit", "-NoLogo", "-NoProfile" } };
+                    ? programs.SystemPowerShell7 ?? throw new System.ComponentModel.Win32Exception(2, "The system PowerShell 7 installation disappeared.")
+                    : programs.Installed("pwsh.exe", "PowerShell 7")) { ArgumentList = { "-NoExit", "-NoLogo", "-NoProfile" } };
                 break;
             case "wt":
-                // As separate arguments: a quoted folder ending in a backslash ("C:\dir\") would escape its own quote.
+                // Windows Terminal parses its command line again: a ';' in the folder would start another command there.
+                string arguments = "-d " + WindowsTerminalCommandLine.QuoteArgument(directory);
+                if (WindowsTerminalCommandLine.FolderProblem(directory, arguments) is { } problem)
+                    throw new IOException(problem + ". Choose cmd, powershell or pwsh as the terminal in Settings to open it.");
                 psi = new ProcessStartInfo(shell == "auto"
-                    ? AutomaticWindowsTerminal ?? throw new System.ComponentModel.Win32Exception(2, "The registered Windows Terminal package disappeared.")
-                    : Installed("wt.exe", "Windows Terminal")) { ArgumentList = { "-d", directory } };
+                    ? programs.RegisteredTerminal ?? throw new System.ComponentModel.Win32Exception(2, "The registered Windows Terminal package disappeared.")
+                    : programs.Installed("wt.exe", "Windows Terminal")) { Arguments = arguments };
                 break;
             default:
-                psi = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "cmd.exe")) { ArgumentList = { "/D" } };
+                RefuseCommandProcessorFolder(directory);
+                psi = new ProcessStartInfo(SystemCommandProcessor) { ArgumentList = { "/D" } };
                 break;
         }
         psi.WorkingDirectory = directory;
         psi.UseShellExecute = false;
         psi.CreateNoWindow = false;
-        Process.Start(psi)?.Dispose();
+        return psi;
     }
 
     public override void RunInTerminal(string directory, string command, string shell)
     {
         RefuseElevatedTerminal();
+        Process.Start(CommandLineStartInfo(directory, command, shell, TerminalPrograms.Current))?.Dispose();
+    }
+
+    /// <summary>
+    /// How the desktop command line starts <paramref name="command"/> in <paramref name="directory"/>, or an
+    /// <see cref="IOException"/> saying why it does not (H-19). A typed line is cmd.exe's language: "auto" and "cmd"
+    /// start System32's cmd.exe directly, which Windows' default-terminal setting hosts in Windows Terminal where the user
+    /// chose that; "wt" passes the line through wt.exe only where Windows Terminal's parsing gives it back unchanged;
+    /// "powershell" and "pwsh" run it in PowerShell.
+    /// </summary>
+    internal static ProcessStartInfo CommandLineStartInfo(string directory, string command, string shell, TerminalPrograms programs)
+    {
         ProcessStartInfo psi;
-        // A typed command line is cmd's language: "auto" keeps it so (inside Windows Terminal when it is there).
-        switch (shell == "auto" ? AutomaticWindowsTerminal is not null ? "wt" : "cmd" : shell)
+        switch (shell)
         {
             case "powershell":
             case "pwsh":
                 // -EncodedCommand avoids every layer of command-line quoting for the user's text.
-                var exe = shell == "pwsh" ? Installed("pwsh.exe", "PowerShell 7") : WindowsPowerShell;
+                var exe = shell == "pwsh" ? programs.Installed("pwsh.exe", "PowerShell 7") : WindowsPowerShell;
                 var encoded = Convert.ToBase64String(Encoding.Unicode.GetBytes(command));
                 psi = new ProcessStartInfo(exe) { Arguments = "-NoExit -NoLogo -NoProfile -EncodedCommand " + encoded };
                 break;
             case "wt":
-                psi = new ProcessStartInfo(shell == "auto"
-                    ? AutomaticWindowsTerminal ?? throw new System.ComponentModel.Win32Exception(2, "The registered Windows Terminal package disappeared.")
-                    : Installed("wt.exe", "Windows Terminal")) { Arguments = WindowsTerminalCommandArguments(directory, command) };
+                RefuseCommandProcessorFolder(directory);
+                string arguments = WindowsTerminalCommandArguments(directory, command);
+                if (WindowsTerminalCommandLine.CommandProblem(directory, arguments, SystemCommandProcessor, CommandProcessorArguments(command)) is { } problem)
+                    throw new IOException(problem + ". Choose \"auto\" or \"cmd\" as the terminal in Settings to run the line in cmd.exe directly.");
+                psi = new ProcessStartInfo(programs.Installed("wt.exe", "Windows Terminal")) { Arguments = arguments };
                 break;
             default:
-                // Explicit shell mode: the user's command line goes to cmd.exe verbatim.
-                psi = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "cmd.exe")) { Arguments = "/D /K " + command };
+                RefuseCommandProcessorFolder(directory);
+                psi = new ProcessStartInfo(SystemCommandProcessor) { Arguments = CommandProcessorArguments(command) };
                 break;
         }
         psi.WorkingDirectory = directory;
         psi.UseShellExecute = false;
         psi.CreateNoWindow = false;
-        Process.Start(psi)?.Dispose();
+        return psi;
     }
 
     private static void RefuseElevatedTerminal()

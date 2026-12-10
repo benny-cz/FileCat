@@ -15,6 +15,19 @@ public sealed partial class DiskSpaceViewModel : Services.IAnalysisSavedReferenc
     public bool HasPrivateStorage => _services is not null && !_services.Io.IsStopped && !_privateStorageUnavailable && !_actualWork.HasUnconfirmedClose;
     public bool CanSave => !_disposed && HasPrivateStorage && Tree is not null && _lease is not null && !IsSaving;
     public bool CanExport => !_disposed && _services is not null && !_services.Io.IsStopped && !_actualWork.HasUnconfirmedClose && Tree is not null && _lease is not null && !IsSaving;
+    /// <summary>M-16: why this tab cannot use the profile's private analysis storage, or null when it can.</summary>
+    internal string? PrivateStorageRefusal => _disposed ? "This analysis is closed." :
+        _services is null ? "This window has no FileCat profile to keep analyses in." :
+        _services.Io.IsStopped ? "FileCat is stopping its storage work." :
+        _privateStorageUnavailable ? "This profile's private analysis storage could not be prepared, so this result stays in memory only." :
+        _actualWork.HasUnconfirmedClose ? "Closing a source could not be confirmed. Keep these observations and restart FileCat." : null;
+    /// <summary>Why the result cannot be saved, compared or exported yet, when the storage itself is usable.</summary>
+    private string? ResultRefusal => Tree is null || _lease is null ? "Wait until the first results are shown." :
+        IsSaving ? "A save of this analysis is running." : null;
+    internal string? SaveRefusal => PrivateStorageRefusal ?? ResultRefusal;
+    internal string? ExportRefusal => _disposed ? "This analysis is closed." : _services is null ? "This window has no FileCat profile to export from." :
+        _services.Io.IsStopped ? "FileCat is stopping its storage work." :
+        _actualWork.HasUnconfirmedClose ? "Closing a source could not be confirmed. Keep these observations and restart FileCat." : ResultRefusal;
     public string? SavedInventoryName { get; private set; }
     public string? SavedDirectory => _services?.Paths.AnalysisSnapshotsDirectory;
     public string RootDisplayId(string rootId) => _rootDisplayIds?.GetValueOrDefault(rootId) ?? rootId;

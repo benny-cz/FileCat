@@ -189,7 +189,7 @@ public sealed partial class AnalysisSession
             var ids = await AppendCapturedBatchAsync(entries, parent.Directory.Path, root.Id, scan.Source.Basis).ConfigureAwait(false);
             for (int i = 0; i < ids.Length; i++)
             {
-                var entry = entries[i];
+                var entry = entries[i]; CountObserved(entry);
                 if (entry.IssueCode is { } reason) Issue(reason, ids[i], entry.MetadataState, root.Id);
                 if (entry.ExtraAllocation?.Measurement.State == MeasurementState.Changed)
                     Issue("extra-data-changed-during-observation", ids[i], MeasurementState.Changed, root.Id);

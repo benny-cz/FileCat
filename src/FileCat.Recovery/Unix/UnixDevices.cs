@@ -15,16 +15,20 @@ namespace FileCat.Recovery.Unix;
 /// when this user may (root, Linux's disk group, a disk image the user attached on macOS); otherwise the system's own
 /// authorization hands one over: UDisks2 asks polkit on Linux, authopen asks for an administrator on macOS. Nothing runs
 /// with more rights than that descriptor, and there is no write member.
+/// On Linux the descriptor also holds the kernel's exclusive claim on the device (O_EXCL, directly or through UDisks2's
+/// flags option; terminal gate 1): the open is refused while a file system on the device is mounted or something else
+/// holds it, and while the reader is open no file system on it can be mounted, so no FileCat of any version writes to it.
 /// </summary>
-public sealed class UnixDeviceSource : IBlockSource, IDevicePathGuard, IDeviceSelectionIdentity
+public sealed class UnixDeviceSource : IBlockSource, IDevicePathGuard, IDeviceSelectionIdentity, IExclusiveDeviceClaim
 {
     private const int MaxChunk = 4 * 1024 * 1024;
     private readonly SafeFileHandle _handle;
     private readonly UnixStat? _identity;
     private readonly int _sector;
     private readonly bool _wholeSectors;
+    private readonly bool _exclusiveClaim;
 
-    private UnixDeviceSource(SafeFileHandle handle, string description, long length, int sector, bool wholeSectors)
+    private UnixDeviceSource(SafeFileHandle handle, string description, long length, int sector, bool wholeSectors, bool exclusiveClaim)
     {
         _handle = handle;
         _identity = UnixFiles.Stat(handle);
@@ -32,25 +36,30 @@ public sealed class UnixDeviceSource : IBlockSource, IDevicePathGuard, IDeviceSe
         Length = length;
         _sector = sector;
         _wholeSectors = wholeSectors;
+        _exclusiveClaim = exclusiveClaim;
     }
 
     public string Description { get; }
     public long Length { get; }
     public string? SelectionIdentity => _identity is { Inode: > 0 } selected ? selected.Identity.ToString() : null;
 
+    /// <inheritdoc/>
+    public bool HoldsExclusiveClaim => _exclusiveClaim && !_handle.IsClosed;
+
     /// <summary>
     /// Opens <paramref name="device"/> for reading, asking the system when this user may not. Throws
     /// <see cref="OperationCanceledException"/> when the approval is declined or dismissed,
-    /// <see cref="UnauthorizedAccessException"/> when it is refused, and <see cref="NotSupportedException"/> when there
-    /// is no way to ask (no UDisks2).
+    /// <see cref="UnauthorizedAccessException"/> when it is refused, <see cref="NotSupportedException"/> when there
+    /// is no way to ask (no UDisks2), and on Linux <see cref="DeviceInUseException"/> when the device cannot be held
+    /// exclusively (mounted, or in use).
     /// </summary>
     public static UnixDeviceSource Open(string device, string description, CancellationToken ct) =>
-        Open(device, description, ct, OpenHandle);
+        Open(device, description, ct, OpenHandle, exclusiveClaim: OperatingSystem.IsLinux());
 
     // Authorization can wait while a device disappears and another takes its path, even with the same size.
     // Bind both the received descriptor and the current path to the entry observed before asking for access.
     internal static UnixDeviceSource Open(string device, string description, CancellationToken ct,
-        Func<string, CancellationToken, SafeFileHandle> openHandle)
+        Func<string, CancellationToken, SafeFileHandle> openHandle, bool exclusiveClaim = false)
     {
         ct.ThrowIfCancellationRequested();
         if (UnixFiles.Stat(device, followLinks: true) is not { Inode: > 0 } selected)
@@ -70,7 +79,7 @@ public sealed class UnixDeviceSource : IBlockSource, IDevicePathGuard, IDeviceSe
         {
             if (!SameEntry(UnixFiles.Stat(handle), selected) || !SameEntry(UnixFiles.Stat(device, followLinks: true), selected))
                 throw new IOException("The selected device changed or was removed while opening. Select it again.");
-            return From(handle, device, description);
+            return From(handle, device, description, exclusiveClaim: exclusiveClaim);
         }
         catch
         {
@@ -96,8 +105,12 @@ public sealed class UnixDeviceSource : IBlockSource, IDevicePathGuard, IDeviceSe
         }
     }
 
-    private static SafeFileHandle OpenHandle(string device, CancellationToken ct) =>
-        OpenHandle(device, ct, static (path, _) => File.OpenHandle(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite),
+    private static SafeFileHandle OpenHandle(string device, CancellationToken ct) => OperatingSystem.IsLinux()
+        // Linux: the exclusive claim directly, or the same claim opened by UDisks2 (flags O_EXCL|O_CLOEXEC, honoured since
+        // OpenDevice first appeared in 2.7.3) and handed over; refused (DeviceInUseException) while the device is in use.
+        ? OpenHandle(device, ct, static (path, _) => UnixNative.OpenLinuxExclusive(path),
+            static (path, token) => UDisks.Open(path, token, exclusive: true))
+        : OpenHandle(device, ct, static (path, _) => File.OpenHandle(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite),
             static (path, token) => OperatingSystem.IsMacOS() ? AuthOpen.Open(path, token) : UDisks.Open(path, token));
 
     internal static SafeFileHandle OpenHandle(string device, CancellationToken ct,
@@ -121,13 +134,14 @@ public sealed class UnixDeviceSource : IBlockSource, IDevicePathGuard, IDeviceSe
     /// (/dev/rdisk…) read whole sectors only; Linux's block devices read any range (<paramref name="wholeSectors"/>
     /// overrides that for tests).
     /// </summary>
-    internal static UnixDeviceSource From(SafeFileHandle handle, string device, string description, bool? wholeSectors = null, int? sectorSize = null)
+    internal static UnixDeviceSource From(SafeFileHandle handle, string device, string description, bool? wholeSectors = null, int? sectorSize = null,
+        bool exclusiveClaim = false)
     {
         long length = UnixNative.DeviceLength(handle, out int sector);
         if (length <= 0) length = RandomAccess.GetLength(handle); // a regular file
         if (length <= 0) throw new IOException($"{device} reports no size: is a medium in it?");
         bool whole = wholeSectors ?? (OperatingSystem.IsMacOS() && Path.GetFileName(device).StartsWith("rdisk", StringComparison.Ordinal));
-        return new UnixDeviceSource(handle, description, length, sectorSize ?? sector, whole);
+        return new UnixDeviceSource(handle, description, length, sectorSize ?? sector, whole, exclusiveClaim);
     }
 
     public int Read(long offset, Span<byte> buffer)
@@ -176,7 +190,43 @@ public sealed class UnixDeviceSource : IBlockSource, IDevicePathGuard, IDeviceSe
 /// <summary>Linux: UDisks2 opens a drive for reading after polkit asks the user, and passes FileCat the descriptor.</summary>
 internal static class UDisks
 {
-    public static SafeFileHandle Open(string device, CancellationToken ct, bool interactive = true)
+    /// <summary>
+    /// OpenDevice's options: no user interaction when asked, and with <paramref name="exclusive"/> the open(2) flags
+    /// O_EXCL|O_CLOEXEC, which UDisks2 passes to open() as they are (every version with OpenDevice, 2.7.3 and later).
+    /// </summary>
+    internal static DBusValue.Dict Options(bool interactive, bool exclusive)
+    {
+        var entries = new List<(string Key, DBusValue Value)>();
+        if (!interactive) entries.Add(("auth.no_user_interaction", new DBusValue.Bool(true)));
+        if (exclusive) entries.Add(("flags", new DBusValue.Int32(UnixNative.LinuxExclusive | UnixNative.LinuxCloseOnExec)));
+        return new DBusValue.Dict(entries);
+    }
+
+    /// <summary>
+    /// What UDisks2's failure to open a device means. The kernel's EBUSY for an exclusive open comes back as its
+    /// strerror text in UDisks2's Error.Failed message: "Device or resource busy" in English, but in the daemon's own
+    /// language elsewhere (a Czech system's udisksd says "Zařízení nebo zdroj je používán"). So any other failure of an
+    /// exclusive open is checked against what visibly uses the device (<paramref name="inUse"/>, by default its mounts,
+    /// holders and swap), and named as a device in use when something does.
+    /// </summary>
+    internal static Exception Failure(string device, string name, string message, bool exclusive, Exception inner,
+        Func<string, bool>? inUse = null) => name switch
+    {
+        "org.freedesktop.UDisks2.Error.NotAuthorizedDismissed" => new OperationCanceledException("The request to read the drive was dismissed.", inner),
+        "org.freedesktop.UDisks2.Error.NotAuthorized" or "org.freedesktop.UDisks2.Error.NotAuthorizedCanObtain" =>
+            new UnauthorizedAccessException($"Reading {device} was not authorized: {message}", inner),
+        "org.freedesktop.DBus.Error.ServiceUnknown" or "org.freedesktop.DBus.Error.NameHasNoOwner" =>
+            new NotSupportedException(NoWay(device, "UDisks2 is not running here"), inner),
+        "org.freedesktop.DBus.Error.UnknownMethod" => new NotSupportedException(NoWay(device, "this UDisks2 is too old to hand out drives (2.7.3 or later can)"), inner),
+        "org.freedesktop.DBus.Error.UnknownObject" => new IOException($"UDisks2 does not know {device}.", inner),
+        _ when exclusive && (message.Contains("busy", StringComparison.OrdinalIgnoreCase) || message.Contains("EBUSY", StringComparison.Ordinal) ||
+                             (inUse ?? UnixDisks.InUse)(device)) =>
+            new DeviceInUseException(device, inner),
+        _ when exclusive => new IOException($"UDisks2 did not open {device}: {message} If a file system on it is mounted, unmount it first.", inner),
+        _ => new IOException($"UDisks2 did not open {device}: {message}", inner),
+    };
+
+    public static SafeFileHandle Open(string device, CancellationToken ct, bool interactive = true, bool exclusive = false)
     {
         string name = Path.GetFileName(device);
         DBusConnection bus;
@@ -193,9 +243,8 @@ internal static class UDisks
         {
             try
             {
-                DBusValue.Dict options = interactive ? new([]) : new([("auth.no_user_interaction", new DBusValue.Bool(true))]);
                 var reply = bus.Call("org.freedesktop.UDisks2", "/org/freedesktop/UDisks2/block_devices/" + Escape(name), "org.freedesktop.UDisks2.Block",
-                    "OpenDevice", [new DBusValue.Str("r"), options], DBusConnection.AllowInteractiveAuthorization);
+                    "OpenDevice", [new DBusValue.Str("r"), Options(interactive, exclusive)], DBusConnection.AllowInteractiveAuthorization);
                 int index = (int)reply.Body().UInt32();
                 for (int i = 0; i < reply.Fds.Count; i++)
                     if (i != index) UnixNative.Close(reply.Fds[i]);
@@ -204,17 +253,7 @@ internal static class UDisks
             }
             catch (DBusException ex)
             {
-                throw ex.Name switch
-                {
-                    "org.freedesktop.UDisks2.Error.NotAuthorizedDismissed" => new OperationCanceledException("The request to read the drive was dismissed.", ex),
-                    "org.freedesktop.UDisks2.Error.NotAuthorized" or "org.freedesktop.UDisks2.Error.NotAuthorizedCanObtain" =>
-                        new UnauthorizedAccessException($"Reading {device} was not authorized: {ex.Message}", ex),
-                    "org.freedesktop.DBus.Error.ServiceUnknown" or "org.freedesktop.DBus.Error.NameHasNoOwner" =>
-                        new NotSupportedException(NoWay(device, "UDisks2 is not running here"), ex),
-                    "org.freedesktop.DBus.Error.UnknownMethod" => new NotSupportedException(NoWay(device, "this UDisks2 is too old to hand out drives (2.7.3 or later can)"), ex),
-                    "org.freedesktop.DBus.Error.UnknownObject" => new IOException($"UDisks2 does not know {device}.", ex),
-                    _ => new IOException($"UDisks2 did not open {device}: {ex.Message}", ex),
-                };
+                throw Failure(device, ex.Name, ex.Message, exclusive, ex);
             }
             catch (Exception ex) when (ct.IsCancellationRequested && ex is IOException or ObjectDisposedException or System.Net.Sockets.SocketException)
             {
@@ -311,6 +350,64 @@ public static class UnixDisks
             Identity = UnixFiles.Stat(device.Device, followLinks: true) is { Inode: > 0 } selected
                 ? selected.Identity.ToString() : null,
         }).ToArray();
+    }
+
+    /// <summary>
+    /// Linux: what visibly uses <paramref name="device"/> or, for a whole disk, any of its partitions: mounted file systems,
+    /// swap, and devices stacked on it (device-mapper, RAID) that sysfs lists as holders. Empty when nothing is seen. Only
+    /// the reason shown before the question: the exclusive open of the device itself decides (terminal gate 1).
+    /// </summary>
+    public static IReadOnlyList<string> LinuxUse(UnixBlockDevice device, IReadOnlyList<UnixBlockDevice> all) =>
+        LinuxUse(device, all, "/sys", "/proc/swaps");
+
+    /// <summary>
+    /// Linux: whether something visibly uses <paramref name="device"/> (<see cref="LinuxUse(UnixBlockDevice, IReadOnlyList{UnixBlockDevice})"/>).
+    /// False when nothing is seen, the device is not listed, or that cannot be read; elsewhere always false.
+    /// </summary>
+    internal static bool InUse(string device)
+    {
+        if (!OperatingSystem.IsLinux()) return false;
+        try
+        {
+            var all = List();
+            return all.FirstOrDefault(entry => entry.Device == device) is { } listed && LinuxUse(listed, all).Count > 0;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException) { return false; }
+    }
+
+    internal static IReadOnlyList<string> LinuxUse(UnixBlockDevice device, IReadOnlyList<UnixBlockDevice> all, string sys, string swaps)
+    {
+        var reasons = new List<string>();
+        var members = new List<UnixBlockDevice> { device };
+        if (device.Disk is null) members.AddRange(all.Where(d => d.Disk == device.Device && d.Device != device.Device));
+        var swapped = new HashSet<string>(StringComparer.Ordinal);
+        try
+        {
+            if (File.Exists(swaps))
+                foreach (string line in File.ReadLines(swaps).Skip(1))
+                {
+                    string first = line.Split([' ', '\t'], StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? "";
+                    if (first.StartsWith("/dev/", StringComparison.Ordinal)) swapped.Add(Path.GetFileName(RealPath(first)));
+                }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        foreach (var member in members)
+        {
+            foreach (string point in member.MountPoints) reasons.Add($"{member.Device} is mounted at {point}");
+            string holders = Path.Combine(sys, "class", "block", member.Name, "holders");
+            try
+            {
+                if (Directory.Exists(holders))
+                    foreach (string holder in Directory.EnumerateFileSystemEntries(holders).Select(Path.GetFileName).OfType<string>().Order(StringComparer.Ordinal))
+                    {
+                        string? mapped = Read(Path.Combine(sys, "class", "block", holder), "dm/name");
+                        reasons.Add($"{member.Device} is used by /dev/{holder}" + (string.IsNullOrEmpty(mapped) ? "" : $" ({mapped})"));
+                    }
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+            if (swapped.Contains(member.Name)) reasons.Add($"{member.Device} is swap space in use");
+        }
+        return reasons;
     }
 
     // ---- Linux ------------------------------------------------------------------------------------------------

@@ -24,7 +24,7 @@ public static class ApkInspector
         long cdOffset = CentralDirectory(r, out int declaredEntries);
         if (declaredEntries > MaxEntries) return null;
         ZipArchive zip;
-        try { zip = new ZipArchive(new ContentStream(source), ZipArchiveMode.Read, leaveOpen: true); }
+        try { zip = Archives.ArchiveLegacyNames.OpenZip(new ContentStream(source), leaveOpen: true); }
         catch (Exception ex) when (ex is InvalidDataException or IOException or NotSupportedException) { return null; }
         using (zip)
         {

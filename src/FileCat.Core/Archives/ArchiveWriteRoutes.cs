@@ -23,46 +23,61 @@ internal static class ArchiveWriteRoutes
 {
     internal sealed record Route(ArchiveWriteFormat Format, string RuntimeIdentifier, string FileSystem, string EvidenceId);
 
+    // Each runtime's evidence (CAB plan §9): the ten formats' requalification on the CAB release candidate, and the CAB
+    // route's own qualification. Declared before the list, which their values initialize.
+    private static readonly string WindowsTen = ArchiveRouteEvidence.Requalification(ArchiveRouteEvidence.Windows),
+        WindowsCab = ArchiveRouteEvidence.Cab(ArchiveRouteEvidence.Windows);
+    private static readonly string LinuxTen = ArchiveRouteEvidence.Requalification(ArchiveRouteEvidence.Linux),
+        LinuxCab = ArchiveRouteEvidence.Cab(ArchiveRouteEvidence.Linux);
+    private static readonly string MacOSTen = ArchiveRouteEvidence.Requalification(ArchiveRouteEvidence.MacOS),
+        MacOSCab = ArchiveRouteEvidence.Cab(ArchiveRouteEvidence.MacOS);
+
     /// <summary>
-    /// The owner's route decision of 12 November 2026 (RELEASE_ROUTE_DECISION.md), listed after the final independent
-    /// review closed (ledger row 14). The file system names are those .NET reports for the folder's mount. A format added
-    /// to the enumeration later is not listed by this: each route is written out.
+    /// The owner's route decision of 12 November 2026 (RELEASE_ROUTE_DECISION.md) for the ten formats, listed after the
+    /// final independent review closed (ledger row 14) and requalified on the CAB release candidate; then CAB, by the
+    /// owner's decision of 2 December 2026, copied with its date on 5 December 2026 into the CAB route decision
+    /// (docs/validation/cab-archive/ROUTE_DECISION.md), which lists it on all three runtimes. The file system names are
+    /// those .NET reports for the folder's mount. A format added to the enumeration later is not listed by this: each
+    /// route is written out.
     /// </summary>
     internal static IReadOnlyList<Route> Qualified { get; } =
     [
-        // Windows x64 on NTFS: every format.
-        new(ArchiveWriteFormat.Zip, "win-x64", "NTFS", ArchiveRouteEvidence.Windows),
-        new(ArchiveWriteFormat.Tar, "win-x64", "NTFS", ArchiveRouteEvidence.Windows),
-        new(ArchiveWriteFormat.TarGzip, "win-x64", "NTFS", ArchiveRouteEvidence.Windows),
-        new(ArchiveWriteFormat.TarBzip2, "win-x64", "NTFS", ArchiveRouteEvidence.Windows),
-        new(ArchiveWriteFormat.TarZstd, "win-x64", "NTFS", ArchiveRouteEvidence.Windows),
-        new(ArchiveWriteFormat.SevenZip, "win-x64", "NTFS", ArchiveRouteEvidence.Windows),
-        new(ArchiveWriteFormat.Gzip, "win-x64", "NTFS", ArchiveRouteEvidence.Windows),
-        new(ArchiveWriteFormat.Bzip2, "win-x64", "NTFS", ArchiveRouteEvidence.Windows),
-        new(ArchiveWriteFormat.Zstd, "win-x64", "NTFS", ArchiveRouteEvidence.Windows),
-        new(ArchiveWriteFormat.Rar5, "win-x64", "NTFS", ArchiveRouteEvidence.Windows),
-        // Linux x64 on ext4: every format.
-        new(ArchiveWriteFormat.Zip, "linux-x64", "ext4", ArchiveRouteEvidence.Linux),
-        new(ArchiveWriteFormat.Tar, "linux-x64", "ext4", ArchiveRouteEvidence.Linux),
-        new(ArchiveWriteFormat.TarGzip, "linux-x64", "ext4", ArchiveRouteEvidence.Linux),
-        new(ArchiveWriteFormat.TarBzip2, "linux-x64", "ext4", ArchiveRouteEvidence.Linux),
-        new(ArchiveWriteFormat.TarZstd, "linux-x64", "ext4", ArchiveRouteEvidence.Linux),
-        new(ArchiveWriteFormat.SevenZip, "linux-x64", "ext4", ArchiveRouteEvidence.Linux),
-        new(ArchiveWriteFormat.Gzip, "linux-x64", "ext4", ArchiveRouteEvidence.Linux),
-        new(ArchiveWriteFormat.Bzip2, "linux-x64", "ext4", ArchiveRouteEvidence.Linux),
-        new(ArchiveWriteFormat.Zstd, "linux-x64", "ext4", ArchiveRouteEvidence.Linux),
-        new(ArchiveWriteFormat.Rar5, "linux-x64", "ext4", ArchiveRouteEvidence.Linux),
-        // macOS arm64 on APFS: every format.
-        new(ArchiveWriteFormat.Zip, "osx-arm64", "apfs", ArchiveRouteEvidence.MacOS),
-        new(ArchiveWriteFormat.Tar, "osx-arm64", "apfs", ArchiveRouteEvidence.MacOS),
-        new(ArchiveWriteFormat.TarGzip, "osx-arm64", "apfs", ArchiveRouteEvidence.MacOS),
-        new(ArchiveWriteFormat.TarBzip2, "osx-arm64", "apfs", ArchiveRouteEvidence.MacOS),
-        new(ArchiveWriteFormat.TarZstd, "osx-arm64", "apfs", ArchiveRouteEvidence.MacOS),
-        new(ArchiveWriteFormat.SevenZip, "osx-arm64", "apfs", ArchiveRouteEvidence.MacOS),
-        new(ArchiveWriteFormat.Gzip, "osx-arm64", "apfs", ArchiveRouteEvidence.MacOS),
-        new(ArchiveWriteFormat.Bzip2, "osx-arm64", "apfs", ArchiveRouteEvidence.MacOS),
-        new(ArchiveWriteFormat.Zstd, "osx-arm64", "apfs", ArchiveRouteEvidence.MacOS),
-        new(ArchiveWriteFormat.Rar5, "osx-arm64", "apfs", ArchiveRouteEvidence.MacOS),
+        // Windows x64 on NTFS: every format, then CAB.
+        new(ArchiveWriteFormat.Zip, "win-x64", "NTFS", WindowsTen),
+        new(ArchiveWriteFormat.Tar, "win-x64", "NTFS", WindowsTen),
+        new(ArchiveWriteFormat.TarGzip, "win-x64", "NTFS", WindowsTen),
+        new(ArchiveWriteFormat.TarBzip2, "win-x64", "NTFS", WindowsTen),
+        new(ArchiveWriteFormat.TarZstd, "win-x64", "NTFS", WindowsTen),
+        new(ArchiveWriteFormat.SevenZip, "win-x64", "NTFS", WindowsTen),
+        new(ArchiveWriteFormat.Gzip, "win-x64", "NTFS", WindowsTen),
+        new(ArchiveWriteFormat.Bzip2, "win-x64", "NTFS", WindowsTen),
+        new(ArchiveWriteFormat.Zstd, "win-x64", "NTFS", WindowsTen),
+        new(ArchiveWriteFormat.Rar5, "win-x64", "NTFS", WindowsTen),
+        new(ArchiveWriteFormat.Cab, "win-x64", "NTFS", WindowsCab),
+        // Linux x64 on ext4: every format, then CAB.
+        new(ArchiveWriteFormat.Zip, "linux-x64", "ext4", LinuxTen),
+        new(ArchiveWriteFormat.Tar, "linux-x64", "ext4", LinuxTen),
+        new(ArchiveWriteFormat.TarGzip, "linux-x64", "ext4", LinuxTen),
+        new(ArchiveWriteFormat.TarBzip2, "linux-x64", "ext4", LinuxTen),
+        new(ArchiveWriteFormat.TarZstd, "linux-x64", "ext4", LinuxTen),
+        new(ArchiveWriteFormat.SevenZip, "linux-x64", "ext4", LinuxTen),
+        new(ArchiveWriteFormat.Gzip, "linux-x64", "ext4", LinuxTen),
+        new(ArchiveWriteFormat.Bzip2, "linux-x64", "ext4", LinuxTen),
+        new(ArchiveWriteFormat.Zstd, "linux-x64", "ext4", LinuxTen),
+        new(ArchiveWriteFormat.Rar5, "linux-x64", "ext4", LinuxTen),
+        new(ArchiveWriteFormat.Cab, "linux-x64", "ext4", LinuxCab),
+        // macOS arm64 on APFS: every format, then CAB.
+        new(ArchiveWriteFormat.Zip, "osx-arm64", "apfs", MacOSTen),
+        new(ArchiveWriteFormat.Tar, "osx-arm64", "apfs", MacOSTen),
+        new(ArchiveWriteFormat.TarGzip, "osx-arm64", "apfs", MacOSTen),
+        new(ArchiveWriteFormat.TarBzip2, "osx-arm64", "apfs", MacOSTen),
+        new(ArchiveWriteFormat.TarZstd, "osx-arm64", "apfs", MacOSTen),
+        new(ArchiveWriteFormat.SevenZip, "osx-arm64", "apfs", MacOSTen),
+        new(ArchiveWriteFormat.Gzip, "osx-arm64", "apfs", MacOSTen),
+        new(ArchiveWriteFormat.Bzip2, "osx-arm64", "apfs", MacOSTen),
+        new(ArchiveWriteFormat.Zstd, "osx-arm64", "apfs", MacOSTen),
+        new(ArchiveWriteFormat.Rar5, "osx-arm64", "apfs", MacOSTen),
+        new(ArchiveWriteFormat.Cab, "osx-arm64", "apfs", MacOSCab),
     ];
 
     internal static ArchiveWriteRouteRefusal Check(IReadOnlyList<Route> routes, ArchiveWriteFormat format, string runtimeIdentifier, string? fileSystem)

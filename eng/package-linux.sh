@@ -11,7 +11,7 @@ set -euo pipefail
 umask 022
 writable_by_others() { [ -n "$(find "$1" -perm /022 ! -type l -print -quit)" ]; }
 
-VERSION="${1:-1.0.0-dev}"
+VERSION="${1:-1.1.0-dev}"
 RID="${2:-linux-x64}"
 PRODUCT_VERSION="${3:-$VERSION}"
 CANDIDATE_REF="${4:-}"
@@ -25,19 +25,23 @@ if [[ ! "$SOURCE_COMMIT" =~ ^[0-9a-f]{40}$ || -z "$CREATED_UTC" ]]; then
   exit 2
 fi
 if [[ -n "$CANDIDATE_REF" ]]; then
-  if [[ ! "$VERSION" =~ ^1\.0\.0-rc\.[1-9][0-9]*$ || "$CANDIDATE_REF" != "refs/tags/v$VERSION" || "$PRODUCT_VERSION" != 1.0.0 ]]; then
-    echo "An RC package requires its exact candidate ref and explicit product version 1.0.0." >&2; exit 2
+  # A release candidate X.Y.Z-rc.N is built as product version X.Y.Z, the numeric part of its own version (I634).
+  RELEASE_VERSION=""
+  CANDIDATE_RX='^((0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*))-rc\.[1-9][0-9]*$'
+  if [[ "$VERSION" =~ $CANDIDATE_RX ]]; then RELEASE_VERSION="${BASH_REMATCH[1]}"; fi
+  if [[ -z "$RELEASE_VERSION" || "$CANDIDATE_REF" != "refs/tags/v$VERSION" || "$PRODUCT_VERSION" != "$RELEASE_VERSION" ]]; then
+    echo "An RC package requires its exact candidate ref and explicit product version (the numeric part of the RC version)." >&2; exit 2
   fi
   if [[ "${GITHUB_ACTIONS:-}" == true && ( "${GITHUB_REF:-}" != "$CANDIDATE_REF" || "${GITHUB_SHA:-}" != "$SOURCE_COMMIT" ) ]]; then
     echo "The RC ref and source must match the checked-out GitHub event." >&2; exit 2
   fi
   VERSION_ARGS=(-p:Version="$PRODUCT_VERSION" -p:VersionPrefix="$PRODUCT_VERSION" \
     -p:InformationalVersion="$PRODUCT_VERSION+$SOURCE_COMMIT" -p:IncludeSourceRevisionInInformationalVersion=false)
-  # A candidate is FileCat 1.0.0 built from its RC reference, and its bytes say so throughout (I634): the app's
-  # informational version, the .deb version, the tarball's folder and every file name carry 1.0.0, so the qualified
-  # packages can be published as 1.0.0 unchanged. The reference stays in the producer manifest and the candidate's draft.
+  # A candidate is its release version built from its RC reference, and its bytes say so throughout (I634): the app's
+  # informational version, the .deb version, the tarball's folder and every file name carry the release version, so the
+  # qualified packages can be published unchanged. The reference stays in the producer manifest and the candidate's draft.
   VERSION="$PRODUCT_VERSION"
-elif [[ "$VERSION" == 1.0.0-rc.* || "$PRODUCT_VERSION" != "$VERSION" ]]; then
+elif [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+-rc\. || "$PRODUCT_VERSION" != "$VERSION" ]]; then
   echo "An RC package requires an explicit candidate ref and product version; other packages cannot override their version." >&2; exit 2
 else
   PREFIX="${VERSION%%-*}"
@@ -72,6 +76,13 @@ case "$QUALIFY_PERMISSIONS" in
   *) echo "FILECAT_LINUX_PERMISSIONS_QUALIFICATION must be 0 or 1." >&2; exit 2 ;;
 esac
 
+METAINFO="$ROOT/eng/linux/io.github.benny_cz.FileCat.metainfo.xml"
+if ! command -v appstreamcli >/dev/null 2>&1; then
+  echo "Linux packaging requires appstreamcli (Ubuntu/Debian package: appstream)." >&2
+  exit 2
+fi
+appstreamcli validate --no-net "$METAINFO"
+
 publish_linux_client() {
   local destination="$1"
   shift
@@ -79,6 +90,9 @@ publish_linux_client() {
     -p:PublishReadyToRun=true "${VERSION_ARGS[@]}" -p:DebugType=embedded "$@" -o "$destination"
   # Windows-only helpers (Shell host, administrator broker) do not ship on Linux.
   rm -f "$destination"/FileCat.ShellHost* "$destination"/FileCat.PrivilegedHost*
+  # Publishing copies build outputs with the modes they were built with, whatever this script's umask: a build left
+  # group-writable (umask 002) would otherwise reach a payload, such as the .deb's, which publishes a second time.
+  chmod -R u=rwX,go=rX "$destination"
 }
 
 stage_permissions_broker() {
@@ -161,7 +175,7 @@ desktop_entry() { # $1: Exec, $2: Icon
 Type=Application
 Name=FileCat
 GenericName=File Manager
-Comment=Keyboard-first two-panel file manager
+Comment=Multi-panel file manager with built-in viewers and recovery
 Exec=$1 %F
 Icon=$2
 Terminal=false
@@ -171,9 +185,13 @@ StartupWMClass=FileCat
 EOF
 }
 
-# 1) Tarball: runs from wherever it is unpacked; the script adds a menu entry for the current user.
+# 1) Tarball: runs from wherever it is unpacked; the script adds a menu entry for the current user. FileCat needs the
+#    machine launch guard's root-owned lock files, which only the .deb provisions by itself: the tarball ships the
+#    guard's rule and install-launch-guard.sh (the terminal tarball's), run once per machine with sudo.
 desktop_entry filecat filecat > "$PUB/filecat.desktop"
 install -m 755 "$ROOT/eng/install-linux-desktop-entry.sh" "$PUB/install-desktop-entry.sh"
+install -m 644 "$ROOT/eng/TerminalHostComparison/filecat-launch-guard.tmpfiles.conf" "$PUB/filecat-launch-guard.conf"
+install -m 755 "$ROOT/eng/linux/filecat-tui-install-launch-guard.sh" "$PUB/install-launch-guard.sh"
 TARBALL="$OUT/FileCat-$VERSION-$RID.tar.gz"
 SBOM_TAR="$OUT/sbom-$VERSION-$RID-tar.spdx.json"
 rm -f "$TARBALL"
@@ -192,9 +210,16 @@ cp -a "$PUB/." "$DEB/opt/filecat/"
 if [[ "$RID" == linux-x64 ]]; then
   publish_linux_client "$DEB/opt/filecat" -p:StartupHookSupport=false
 fi
-rm -f "$DEB/opt/filecat/install-desktop-entry.sh"
+# Tarball-only files: the package installs its own menu entry and guard rule.
+rm -f "$DEB/opt/filecat/install-desktop-entry.sh" "$DEB/opt/filecat/install-launch-guard.sh" "$DEB/opt/filecat/filecat-launch-guard.conf"
 ln -s /opt/filecat/FileCat "$DEB/usr/bin/filecat"
 desktop_entry filecat filecat > "$DEB/usr/share/applications/filecat.desktop"
+install -Dm 644 "$METAINFO" "$DEB/usr/share/metainfo/$(basename "$METAINFO")"
+# Both installed desktop and terminal hosts open these machine-wide inodes before
+# account state or user-file writes. Keep the f rules in the package so boot and
+# upgrade provision the same endpoints without unlinking an active host's lock.
+install -Dm 644 "$ROOT/eng/TerminalHostComparison/filecat-launch-guard.tmpfiles.conf" \
+  "$DEB/usr/lib/tmpfiles.d/filecat-launch-guard.conf"
 for s in $ICON_SIZES; do
   install -Dm 644 "$ICONS/filecat-$s.png" "$DEB/usr/share/icons/hicolor/${s}x${s}/apps/filecat.png"
 done
@@ -210,6 +235,17 @@ fi
 cat > "$DEB/DEBIAN/postinst" <<'EOF'
 #!/bin/sh
 set -e
+guard_config=/usr/lib/tmpfiles.d/filecat-launch-guard.conf
+if [ "$1" = configure ]; then
+  if ! command -v systemd-tmpfiles >/dev/null 2>&1; then
+    echo "FileCat: systemd-tmpfiles is required to provision the machine launch guard." >&2
+    exit 1
+  fi
+  if ! systemd-tmpfiles --create "$guard_config"; then
+    echo "FileCat: machine launch guard provisioning failed; the installed hosts remain unavailable." >&2
+    exit 1
+  fi
+fi
 restriction=/proc/sys/kernel/apparmor_restrict_unprivileged_userns
 source_profile=/usr/share/filecat/apparmor/filecat
 active_profile=/etc/apparmor.d/filecat
@@ -294,13 +330,16 @@ Priority: optional
 Architecture: $DEB_ARCH
 Installed-Size: $SIZE_KB
 Maintainer: FileCat contributors <filecat@users.noreply.github.com>
-Homepage: https://github.com/benny-cz/FileCat
-Depends: libc6, libgcc-s1, libstdc++6, libssl3 | libssl1.1, libicu78 | libicu76 | libicu74 | libicu72 | libicu71 | libicu70 | libicu67, libfontconfig1, libx11-6, libice6, libsm6$BROKER_DEPENDS
-Recommends: xdg-utils, libsecret-1-0, apparmor, libwebkit2gtk-4.1-0 | libwebkit2gtk-4.0-37
-Description: Keyboard-first two-panel file manager
- FileCat is a two-panel file manager in the tradition of Altap Salamander, Total
- Commander, and FAR Manager: keyboard-first work with folders, archives, and
- SFTP and FTP servers, with previews and guarded operations.
+Homepage: https://www.filecat.eu/
+Depends: libc6, libgcc-s1, libstdc++6, libssl3 | libssl1.1, libicu78 | libicu76 | libicu74 | libicu72 | libicu71 | libicu70 | libicu67, libfontconfig1, libx11-6, libice6, libsm6, systemd | systemd-standalone-tmpfiles$BROKER_DEPENDS
+Recommends: xdg-utils, libglib2.0-0t64 | libglib2.0-0, shared-mime-info, libsecret-1-0, apparmor, libwebkit2gtk-4.1-0 | libwebkit2gtk-4.0-37
+Description: Multi-panel file manager with built-in viewers and recovery
+ FileCat brings local folders, archives and remote servers into a workspace
+ with dockable panels and tabs. Built-in viewers open text, hex, images, PDF,
+ HTML and Markdown; structured inspectors show executable and media metadata.
+ It also offers file and folder comparison, checksums, duplicate search,
+ batch renaming and read-only NTFS, FAT and exFAT recovery scans of disks
+ and images.
 EOF
 # The package's Debian version keeps '~' so that a preview sorts before its release. GitHub renames release assets
 # whose names contain '~', so the file is named with FileCat's own version.
@@ -318,8 +357,10 @@ APPDIR="$OUT/FileCat-$RID.AppDir"
 rm -rf "$APPDIR"
 mkdir -p "$APPDIR/usr/lib/filecat"
 cp -a "$PUB/." "$APPDIR/usr/lib/filecat/"
-rm -f "$APPDIR/usr/lib/filecat/install-desktop-entry.sh"
+# Tarball-only files; the AppImage's guard steps are documented (docs/DOWNLOAD.md).
+rm -f "$APPDIR/usr/lib/filecat/install-desktop-entry.sh" "$APPDIR/usr/lib/filecat/install-launch-guard.sh" "$APPDIR/usr/lib/filecat/filecat-launch-guard.conf"
 desktop_entry FileCat filecat > "$APPDIR/filecat.desktop"
+install -Dm 644 "$METAINFO" "$APPDIR/usr/share/metainfo/$(basename "$METAINFO")"
 install -m 644 "$PUB/filecat.png" "$APPDIR/filecat.png"
 for s in $ICON_SIZES; do
   install -Dm 644 "$ICONS/filecat-$s.png" "$APPDIR/usr/share/icons/hicolor/${s}x${s}/apps/filecat.png"
@@ -367,6 +408,8 @@ rm -f "$APPIMAGE" "$APPIMAGE.rejected"
 rm -f "$SBOM_APPIMAGE"
 # Runs without FUSE (CI containers).
 if writable_by_others "$APPDIR"; then echo "The AppImage payload is group- or other-writable." >&2; exit 2; fi
+# appimagetool 1.9.1 only looks for filecat.appdata.xml and may validate online.
+# The canonical metainfo file is validated explicitly, offline, above.
 APPIMAGE_EXTRACT_AND_RUN=1 ARCH="$APPIMAGE_ARCH" "$TOOL" --no-appstream --runtime-file "$RUNTIME" "$APPDIR" "$APPIMAGE"
 rm -rf "$APPDIR" "$DEB"
 # The AppImage must start with the reviewed runtime, which its source bundle describes: apart from the digest section,

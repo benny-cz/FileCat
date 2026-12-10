@@ -98,11 +98,13 @@ internal static partial class WindowsArchiveJobBackend
     [System.Runtime.InteropServices.LibraryImport("cldapi.dll", StringMarshalling = System.Runtime.InteropServices.StringMarshalling.Utf16)]
     private static unsafe partial int CfGetSyncRootInfoByPath(string path, int infoClass, void* buffer, uint length, out uint returned);
 
-    internal static IArchiveJobBackend Create(ArchiveWriteFormat format, string executable, bool retainArtifacts = false)
+    internal static IArchiveJobBackend Create(ArchiveWriteFormat format, string executable, bool retainArtifacts = false,
+        string? workerHostProblem = null)
     {
         if (!Path.IsPathFullyQualified(executable)) throw new ArgumentException("An absolute application worker is required.", nameof(executable));
         return new ArchiveNativeJobBackend<WindowsArchiveFile>(format,
             _ => !OperatingSystem.IsWindows() ? ArchiveJobAvailability.Unqualified
+                : workerHostProblem is not null ? new(false, workerHostProblem)
                 : ArchiveAppContainer.RuntimeAccessProblem(executable) is { } problem ? new(false, problem) : ArchiveJobAvailability.Ready,
             (plan, ct) => new Scope(plan, ct, retainArtifacts),
             new((nonce, cpu) => ArchiveAppContainer.StartAssessment(executable, nonce, cpu, 2), protocolVersion: 2),

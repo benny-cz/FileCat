@@ -1,5 +1,6 @@
 using System.IO.Compression;
 using System.Security.Cryptography;
+using FileCat.Core.FileSystem;
 
 namespace FileCat.Core.Archives;
 
@@ -99,10 +100,15 @@ public sealed record ArchivePlan(string ArchivePath, ArchiveBaseline? Baseline, 
 {
     [System.Text.Json.Serialization.JsonIgnore]
     internal IArchiveOwnedEditInput? EditInput { get; init; }
+    /// <summary>Parent-only reviewed CAB F4 copy; a captured replacement with this identity keeps the old member's DOS bits.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    internal ArchiveCabEditDescriptor? CabEdit { get; init; }
     /// <summary>Typed native jobs require the complete command-time observation; serialized paths confer no authority.</summary>
     internal ArchiveFileObservation? NativeBaseline { get; init; }
     /// <summary>The complete command-time catalog, rechecked before any input capture or artifact creation.</summary>
     internal string? ReviewedManifestDigest { get; init; }
+    /// <summary>Optional command-time identity/metadata for each local addition root; rechecked before native input capture.</summary>
+    internal IReadOnlyDictionary<string, SourcePathReview>? ExpectedSourceRoots { get; init; }
     /// <summary>An explicit local move: remove only successfully archived, unchanged sources after verified publication.</summary>
     public bool MoveSources { get; init; }
     /// <summary>
@@ -115,3 +121,5 @@ public sealed record ArchivePlan(string ArchivePath, ArchiveBaseline? Baseline, 
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public ArchiveAddConflictPolicy? AddConflictPolicy { get; init; }
 }
+
+internal sealed record ArchiveCabEditDescriptor(ArchiveMemberKey Key, long Length, string Sha256);

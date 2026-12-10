@@ -956,7 +956,7 @@ public sealed class HexEditorWindow : Window
         {
             var file = _file;
             var overlay = _overlay;
-            await Task.Run(() => HexSaveJournal.Save(file, overlay, journals));
+            await Task.Run(() => { using var owner = _services.Jobs.BeginDirectMutation(); HexSaveJournal.Save(file, overlay, journals); });
             Status($"Saved: {Formatters.Plural(dirty, "byte was", "bytes were")} written in place, flushed, and read back.");
         }
         catch (HexSaveInterruptedException ex)
@@ -1009,10 +1009,17 @@ public sealed class HexEditorWindow : Window
         try
         {
             var file = _file;
-            await Task.Run(() => HexSaveJournal.Recover(record, rollback, file));
+            await Task.Run(() => { using var owner = _services.Jobs.BeginDirectMutation(); HexSaveJournal.Recover(record, rollback, file); });
             _interrupted = null;
             _recoveryBar.IsVisible = false;
             if (!rollback) _overlay.AcceptSave();
+            else
+            {
+                // The baseline changed but the staged overlay's revision did not.
+                _reader.Invalidate();
+                InvalidateSearch();
+                _hex.ContentChanged();
+            }
             Status(rollback ? "Original bytes restored and verified. Your edits are still open and unsaved."
                 : "Save finished: every modified byte is written, flushed, and read back.");
         }
@@ -1070,7 +1077,11 @@ public sealed class HexEditorWindow : Window
                     " A destination without sparse-file support may allocate space for the entire file, including its holes." : efsContents;
                 if (!await ApproveHexOutputAsync(review, "Save an edited copy without EFS protection?",
                     disclosure, "Save copy", token)) return;
-                result = await Task.Run(() => HexSaveAs.CreateNew(review, token, progress), token);
+                result = await Task.Run(() =>
+                {
+                    using var owner = _services.Jobs.BeginDirectMutation();
+                    return HexSaveAs.CreateNew(review, token, progress);
+                }, token);
             }
             string notes = result.ExpandedSparseHoles ? " This destination required writing the source's holes and may use more disk space."
                 : result.Sparse && result.BytesWritten < file.Length ? " Unallocated ranges stayed sparse." : "";

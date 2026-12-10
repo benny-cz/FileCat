@@ -78,7 +78,7 @@ public sealed partial class DiskSpaceWindow
                 try { if (admission is not null) await admission.CloseAfterAsync(close); else await close; }
                 catch (Exception error) when (AnalysisCloseUnconfirmedException.IsPresent(error)) { RecordIndexedCloseFailure(error); throw; }
             }
-            finally { if (--_pendingIndexed == 0) { _indexedIdle.TrySetResult(); if (_closed) _indexedLifetime.Dispose(); } }
+            finally { if (--_pendingIndexed == 0) { _indexedIdle.TrySetResult(); if (_closed) _indexedLifetime.Dispose(); else CloseIfLeftEmpty(); } }
         }
         async Task ClosePreparedAsync()
         {

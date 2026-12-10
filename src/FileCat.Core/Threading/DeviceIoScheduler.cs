@@ -63,6 +63,20 @@ public sealed partial class DeviceIoScheduler : IDisposable
         return new UserWait(clock);
     }
 
+    /// <summary>
+    /// Marks progress in the device call this code runs for: its hang clock restarts. A call made of many short steps that
+    /// each answer (a folder's name lookups, C-02) is then measured per step, so only a step that does not answer within
+    /// the threshold reports the device as not responding (C2 review round 2: 5,000 lookups of 50 ms reported a server
+    /// that answered every one). Outside a device call it does nothing.
+    /// </summary>
+    /// <param name="oldestPending">Where steps run side by side, when the oldest one still waiting started: the clock then
+    /// measures that one, so a step slower than the threshold is reported although others answer (review round 3). Null
+    /// restarts the clock now.</param>
+    public static void CallProgressed(long? oldestPending = null)
+    {
+        if (_currentCall.Value is { } clock) Volatile.Write(ref clock.Started, oldestPending ?? Stopwatch.GetTimestamp());
+    }
+
     /// <summary>For tests: whether the device call this code runs for is waiting for a person.</summary>
     internal static bool IsAwaitingUser => _currentCall.Value is { } clock && Volatile.Read(ref clock.UserWaits) > 0;
     /// <summary>For tests: when the hang clock of the device call this code runs for last started.</summary>

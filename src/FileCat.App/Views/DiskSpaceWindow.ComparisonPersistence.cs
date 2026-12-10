@@ -37,7 +37,7 @@ public sealed partial class DiskSpaceWindow
         }
         private void RefreshComparisonPersistence()
         {
-            _openComparison.IsEnabled = Model.HasPrivateStorage && !_persistenceBusy;
+            Offer(_openComparison, _persistenceBusy ? PersistenceBusy : Model.PrivateStorageRefusal);
             if (_comparisonExport is not null) _comparisonExport.IsEnabled = Model.CanExportComparison && !_persistenceBusy && !_comparisonChartBusy && !_comparisonChartUnapplied && !_actualWork.HasUnconfirmedClose;
             if (_comparisonReportExport is not null) _comparisonReportExport.IsEnabled = Model.CanExportComparison && !_persistenceBusy && !_comparisonChartBusy && !_comparisonChartUnapplied && !_actualWork.HasUnconfirmedClose;
             if (_comparisonSave is not null)

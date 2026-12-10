@@ -705,6 +705,7 @@ public sealed partial class MainViewModel
         {
             await Task.Run(() =>
             {
+                using var owner = Services.Jobs.BeginDirectMutation();
                 string temp = path + ".filecat-" + Guid.NewGuid().ToString("N") + ".tmp";
                 File.WriteAllBytes(temp, value.Data);
                 File.Move(temp, path, overwrite: true);

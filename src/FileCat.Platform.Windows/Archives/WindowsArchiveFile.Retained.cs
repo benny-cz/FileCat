@@ -66,6 +66,7 @@ internal sealed partial class WindowsArchiveFile
         return new(version, parent.Identity.ToString(), KnownName, metadata.Digest, metadata.Origin, modified, 0x1a4)
         {
             HasSparseMainStream = (metadata.Attributes & (uint)FileAttributes.SparseFile) != 0,
+            DosAttributes = (int)(metadata.Attributes & 0x27),
         };
     }
     string IArchiveRetainedArtifact.ReviewCreation(ArchiveArtifactReservation reservation, CancellationToken ct)

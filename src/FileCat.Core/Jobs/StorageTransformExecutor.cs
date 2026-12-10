@@ -14,7 +14,7 @@ internal sealed class StorageTransformExecutor(Job job, IStorageTransforms adapt
         internal ulong Owners = inherited, Selected;
         internal bool? Directory = directory;
         internal int Receipt = -1;
-        internal bool Started, Settled, Complete = true, Descend;
+        internal bool Started, Settled, Complete = true, Descend, Estimated;
         internal IEnumerator<StorageTraversalEntry>? Entries;
     }
     private readonly StorageTransformRequest _request = job.Request.StorageTransform ?? throw new InvalidOperationException("Missing storage approval.");
@@ -27,6 +27,7 @@ internal sealed class StorageTransformExecutor(Job job, IStorageTransforms adapt
     private bool _stop;
     private int _source;
     private StorageObjectIdentity _volumeRoot = null!;
+    private long _bytesDone, _bytesDropped;
 
     public void Execute()
     {
@@ -39,8 +40,10 @@ internal sealed class StorageTransformExecutor(Job job, IStorageTransforms adapt
             var id = root.Observation.Identity;
             _selected[id] = _selected.TryGetValue(id, out var prior) ? (root.PinIndex, prior.Sources | (1UL << root.SourceIndex)) : (root.PinIndex, 1UL << root.SourceIndex);
         }
+        IDisposable? count = null;
         try
         {
+            count = StartCount(pins);
             _plan = StorageExecutionPlan.Build(owner, _request, OpenRoot, job.Checkpoint, job.Token);
             foreach (var root in _plan.Roots)
             {
@@ -71,6 +74,7 @@ internal sealed class StorageTransformExecutor(Job job, IStorageTransforms adapt
         }
         finally
         {
+            StopCount(count);
             Drain();
             _account.Canceled |= job.IsCancellationRequested;
             for (int pin = 0; pin < pins.Length; pin++)
@@ -84,6 +88,44 @@ internal sealed class StorageTransformExecutor(Job job, IStorageTransforms adapt
             else { _account.PersistenceFault = true; _account.ReviewPending = true; }
             job.SetCurrent(null); Publish();
         }
+    }
+
+    /// <summary>
+    /// The adapter's advisory scope count, the time estimate's denominator (plan §6.4.1 as amended 2026-12-08). It feeds
+    /// the estimate only, so failing to start or stop it never changes the job or its outcome.
+    /// </summary>
+    private IDisposable? StartCount(IReadOnlyList<IStorageReviewLease> pins)
+    {
+        var progress = job.StorageProgress!;
+        progress.BeginCount();
+        try
+        {
+            var count = adapter.StartScopeCount(pins, _request.Action, _request.Scope, progress);
+            if (count is null) progress.NoCount();
+            return count;
+        }
+        catch (Exception error) when (Operational(error) || error is InvalidOperationException or ArgumentException)
+        {
+            ((IStorageScopeCountSink)progress).End(false);
+            return null;
+        }
+    }
+    private static void StopCount(IDisposable? count)
+    {
+        try { count?.Dispose(); }
+        catch (Exception error) when (Operational(error) || error is InvalidOperationException) { }
+    }
+
+    /// <summary>
+    /// Moves this item's expected rewrite out of the estimate's remaining work, once: done when its native call ran, else
+    /// dropped from the total (refused, already in that state, not processed).
+    /// </summary>
+    private void Estimate(Frame frame, bool called)
+    {
+        if (frame.Estimated) return;
+        frame.Estimated = true;
+        long bytes = Math.Max(0, frame.Held.RewrittenBytes(_request.Action));
+        if (called) _bytesDone += bytes; else _bytesDropped += bytes;
     }
 
     private IStorageTraversal OpenRoot(IStorageReviewLease pin) => StorageExecutionRetry.Run(job, pin.Target.Path,
@@ -178,6 +220,7 @@ internal sealed class StorageTransformExecutor(Job job, IStorageTransforms adapt
         {
             frame.Owners = frame.Inherited; frame.Selected = 0;
             _account.ObservationCounts = true; _account.AmbiguousDuplicates++;
+            frame.Estimated = true; // its expected rewrite was settled where it was first encountered
             NoCall(frame, StorageEffect.NotProcessed, Changed("This identity was already encountered; its earlier outcome cannot establish this scope's current subtree.").Problem); return;
         }
         _account.Reach(frame.Selected);
@@ -195,6 +238,7 @@ internal sealed class StorageTransformExecutor(Job job, IStorageTransforms adapt
         frame.Directory = result.Result.Before.IsDirectory;
         _account.ObservationCounts |= result.Result.Problem?.Kind == StorageReasonKind.IdentityChanged;
         _account.Outcome(frame.Owners, frame.Held.Path, result.Result.Effect, result.Result.Problem, result.Result.NativeCallAttempted);
+        Estimate(frame, result.Result.NativeCallAttempted);
         _visited.Settle(receipt, result.Result.Effect); frame.Settled = true;
         bool success = result.Result.Effect is StorageEffect.Changed or StorageEffect.AlreadySatisfied;
         frame.Complete &= success;
@@ -211,6 +255,7 @@ internal sealed class StorageTransformExecutor(Job job, IStorageTransforms adapt
     private void NoCall(Frame frame, StorageEffect effect, StorageProblem? problem)
     {
         _account.Outcome(frame.Owners, frame.Held.Path, effect, problem, false);
+        Estimate(frame, false);
         if (frame.Receipt >= 0) { _visited.Settle(frame.Receipt, effect); frame.Settled = true; }
         frame.Complete = false; frame.Descend = false;
         _account.Incomplete(frame.Owners, RecursiveDirectory(frame)); Publish();
@@ -274,7 +319,11 @@ internal sealed class StorageTransformExecutor(Job job, IStorageTransforms adapt
         _account.Incomplete(owners, _request.Scope == StorageScope.ExistingDescendants && lease.Observation.IsDirectory);
         _account.Finish(selected, false);
     }
-    private void Publish() => job.SetStorageResult(_account.Snapshot(writer.Prefix) with { CurrentPath = job.CurrentItem, ObservedUtc = DateTime.UtcNow });
+    private void Publish()
+    {
+        job.SetStorageResult(_account.Snapshot(writer.Prefix) with { CurrentPath = job.CurrentItem, ObservedUtc = DateTime.UtcNow });
+        job.StorageProgress!.Settled(_account.Counts.Observed, _bytesDone, _bytesDropped);
+    }
     private static bool Operational(Exception error) => error is IOException or UnauthorizedAccessException or NotSupportedException;
     private static StorageInspectionException Changed(string message) => new(new(StorageReasonKind.IdentityChanged, "scope-changed", message, true));
     private static StorageProblem Problem(Exception error, string code) => error is StorageInspectionException inspection ? inspection.Problem :

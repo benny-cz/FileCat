@@ -47,7 +47,8 @@ public sealed class ArchiveJobPassword : IDisposable
     {
         Encoding encoding = format switch
         {
-            ArchiveWriteFormat.Rar5 => Utf8,
+            // ZIP passwords are only read (ZipPasswordSession tries several encodings); UTF-8 bounds their length.
+            ArchiveWriteFormat.Rar5 or ArchiveWriteFormat.Zip => Utf8,
             ArchiveWriteFormat.SevenZip => Utf16,
             _ => throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, "Password protection is unavailable for this archive format."),
         };

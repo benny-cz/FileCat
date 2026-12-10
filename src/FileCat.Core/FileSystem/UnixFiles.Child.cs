@@ -20,6 +20,25 @@ public static unsafe partial class UnixFiles
         }
         finally { if (added) parent.DangerousRelease(); }
     }
+
+    /// <summary>The Linux mount instance of one leaf relative to its held parent, without following a link.</summary>
+    internal static ulong? LinuxMountIdChild(SafeFileHandle parent, string leaf)
+    {
+        if (!OperatingSystem.IsLinux() || string.IsNullOrEmpty(leaf) || leaf is "." or ".." ||
+            leaf.Contains('/') || leaf.Contains('\0')) return null;
+        byte* buffer = stackalloc byte[256];
+        new Span<byte>(buffer, 256).Clear();
+        bool added = false;
+        try
+        {
+            parent.DangerousAddRef(ref added);
+            int fd = checked((int)parent.DangerousGetHandle());
+            return Statx(fd, leaf, AtSymlinkNoFollow, 0x1000, buffer) == 0 &&
+                (*(uint*)buffer & 0x1000) != 0 && *(ulong*)(buffer + 144) != 0
+                ? *(ulong*)(buffer + 144) : null;
+        }
+        finally { if (added) parent.DangerousRelease(); }
+    }
     [LibraryImport("libc", EntryPoint = "fstatat", StringMarshalling = StringMarshalling.Utf8, SetLastError = true)]
     private static partial int MacFstatAt(int parent, string leaf, byte* buffer, int flags);
     [LibraryImport("libc", EntryPoint = "fstatat$INODE64", StringMarshalling = StringMarshalling.Utf8, SetLastError = true)]

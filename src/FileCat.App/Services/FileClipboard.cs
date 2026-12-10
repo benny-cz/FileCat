@@ -99,7 +99,7 @@ internal sealed class FileClipboard
         }
     }
 
-    public async Task<Snapshot> ReadAsync(IClipboard clipboard, string? tempRoot = null)
+    public async Task<Snapshot> ReadAsync(IClipboard clipboard, string? tempRoot = null, JobManager? jobs = null)
     {
         if (_writePending) throw new InvalidOperationException("Copy or Cut is still preparing the clipboard. Paste again when it finishes.");
         long revision = _writeRevision;
@@ -152,7 +152,7 @@ internal sealed class FileClipboard
                             if (publication is not null || files.Any(file => file.TryGetLocalPath() is { } path && Path.IsPathFullyQualified(path))
                                 || advertisedFiles != files.Length || tempRoot is null || virtualDescriptors is null)
                                 throw new InvalidOperationException("The clipboard includes an item without a local file-system path. No items were pasted; copy the complete selection to a folder first.");
-                            staging = await ClipboardVirtualStaging.StageAsync(files, virtualDescriptors, tempRoot);
+                            staging = await ClipboardVirtualStaging.StageAsync(files, virtualDescriptors, tempRoot, jobs);
                             foreach (var path in staging.Paths)
                                 items.Add(ItemRef.ForFileSystemPath(path,
                                     Directory.Exists(path) ? EntryKind.Directory : EntryKind.File));
@@ -186,7 +186,7 @@ internal sealed class FileClipboard
             {
                 if (tempRoot is null)
                     throw new InvalidOperationException("The clipboard's virtual-folder selection could not be prepared. Nothing was pasted.");
-                staging = await ClipboardVirtualStaging.StageAsync([], virtualDescriptors, tempRoot);
+                staging = await ClipboardVirtualStaging.StageAsync([], virtualDescriptors, tempRoot, jobs);
                 foreach (var path in staging.Paths)
                     items.Add(ItemRef.ForFileSystemPath(path, EntryKind.Directory));
                 text = null;

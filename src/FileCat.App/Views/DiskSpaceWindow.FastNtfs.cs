@@ -48,8 +48,8 @@ public sealed partial class DiskSpaceWindow
                 await Model.StartFastNtfsAsync(_rootEditors.Select(e => e.Text ?? "").ToArray(), owner,
                     (scope, token) => ConfirmFastNtfsAsync(_window._dialogs, scope, token), CaptureFolderExclusions(), _usePanelFilter.IsChecked == true);
             };
-            _setup.Children.Add(_fastNtfsScan);
-            _setup.Children.Add(_fastNtfsHelp);
+            _setupOptionsPanel.Children.Add(_fastNtfsScan);
+            _setupOptionsPanel.Children.Add(_fastNtfsHelp);
             AttachedToVisualTree += async (_, _) => await Model.CheckFastNtfsHelperAsync();
         }
 

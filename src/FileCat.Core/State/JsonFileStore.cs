@@ -135,10 +135,12 @@ public static class JsonFileStore
     public static void SaveNew<T>(string path, T value, JsonTypeInfo<T> typeInfo) =>
         SaveCore(path, fs => JsonSerializer.Serialize(fs, value, typeInfo), createNew: true, mayReplace: null);
 
-    internal static void SaveSettingsBytes(string path, byte[] bytes, Func<bool> mayReplace) =>
-        SaveCore(path, fs => fs.Write(bytes), createNew: false, mayReplace);
+    internal static void SaveSettingsBytes(string path, byte[] bytes, Func<bool> mayReplace,
+        bool preserveExistingBackup = false) =>
+        SaveCore(path, fs => fs.Write(bytes), createNew: false, mayReplace, preserveExistingBackup);
 
-    private static void SaveCore(string path, Action<FileStream> write, bool createNew, Func<bool>? mayReplace)
+    private static void SaveCore(string path, Action<FileStream> write, bool createNew, Func<bool>? mayReplace,
+        bool preserveExistingBackup = false)
     {
         if (ProcessAuthority.IsElevatedOrRoot)
             throw new IOException($"FileCat does not save user-profile state while running {ProcessAuthority.RunningAs}. " +
@@ -152,14 +154,14 @@ public static class JsonFileStore
                 if (UnixFiles.Stat(existing) is { IsRegular: false })
                     throw new IOException("The state or backup path is not a regular file.");
         }
-        // Unix needs a fresh exclusive sibling so an old crash-left .tmp FIFO cannot block a save.
-        // Keep the existing Windows temporary path and overwrite behavior.
-        var tmp = OperatingSystem.IsWindows() ? path + ".tmp" : path + ".tmp-" + Guid.NewGuid().ToString("N");
+        // A new name may have concurrent creators. Unix also needs an exclusive sibling to avoid crash-left FIFOs.
+        bool exclusive = createNew || !OperatingSystem.IsWindows();
+        var tmp = exclusive ? path + ".tmp-" + Guid.NewGuid().ToString("N") : path + ".tmp";
         try
         {
             var options = new FileStreamOptions
             {
-                Mode = OperatingSystem.IsWindows() ? FileMode.Create : FileMode.CreateNew,
+                Mode = exclusive ? FileMode.CreateNew : FileMode.Create,
                 Access = FileAccess.Write, Share = FileShare.None,
                 BufferSize = 4096, Options = FileOptions.WriteThrough,
             };
@@ -180,6 +182,13 @@ public static class JsonFileStore
             }
             if (mayReplace is not null && !mayReplace())
                 throw new IOException("The saved state changed before it could be replaced.");
+            // A recovered primary is corrupt. Keep the last known good backup rather than
+            // rotating that corrupt primary over it during the first repaired save.
+            if (preserveExistingBackup)
+            {
+                File.Move(tmp, path, overwrite: true);
+                return;
+            }
             if (File.Exists(path))
             {
                 try

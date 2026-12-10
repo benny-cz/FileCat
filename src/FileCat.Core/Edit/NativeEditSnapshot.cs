@@ -53,9 +53,12 @@ internal sealed class NativeEditSnapshot(EditDirectoryLease capture,EditDirector
                 (request.Sources[0].Flags&Resources.EntryFlags.Link)!=0||
                 request.Destination is not {Scheme:Resources.Schemes.Sftp,Container:null} destination||
                 destination.Session!=session.ProfileId||destination.Path!=folder||request.NewName!=session.DisplayName||
-                request.ExpectedTarget is null||request.ExpectedTargetSha256 is not {Length:64} digest||
-                !digest.All(char.IsAsciiHexDigit))
-                throw new IOException("The retained edit copy authorizes one replacement of its originating server file.");
+                !(request.EditRecreateApproved
+                    ? request.ExpectedTarget is null && request.ExpectedTargetSha256 is null &&
+                      request.Options.Conflicts == Jobs.ConflictPolicy.Skip
+                    : request.ExpectedTarget is not null && request.ExpectedTargetSha256 is {Length:64} digest &&
+                      digest.All(char.IsAsciiHexDigit)))
+                throw new IOException("The retained edit copy authorizes only the reviewed server replacement or an explicit missing-name recreation.");
         }
     }
     public void RequireRequest(ArchivePlan request)

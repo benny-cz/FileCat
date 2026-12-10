@@ -67,6 +67,9 @@ internal sealed unsafe partial class WindowsStorageTransforms
         public IStorageTraversal OpenReviewedRoot(IStorageReviewLease root, StorageAction action, CancellationToken ct) =>
             adapter.OpenReviewedRoot(root, action, ct);
 
+        public IDisposable? StartScopeCount(IReadOnlyList<IStorageReviewLease> roots, StorageAction action, StorageScope scope,
+            IStorageScopeCountSink sink) => adapter.StartScopeCount(roots, action, scope, sink);
+
         public IStorageTraversal OpenReviewedEfsRoot(IStorageReviewLease root, Job job, int sourceIndex,
             StorageEfsRecoverySession recovery, CancellationToken ct)
         {

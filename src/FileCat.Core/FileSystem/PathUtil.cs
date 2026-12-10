@@ -173,13 +173,20 @@ public static class PathUtil
         return first > 2 && t.IndexOfAny(['\\', '/'], first + 1) < 0 && first < t.Length - 1;
     }
 
-    /// <summary>Default device key: volume root ("C:") or UNC server ("\\server"). Platforms may refine it.</summary>
+    /// <summary>
+    /// Default device key, the I/O lane a path's work runs on (<see cref="Threading.DeviceIoScheduler"/>). Windows: the
+    /// volume root ("C:") or the UNC server ("\\SERVER"). Linux and macOS: the mount point that holds the path ("/",
+    /// "/mnt/nas", "/Volumes/Backup"), found by name in the kernel's mount table without touching the path, so a mount
+    /// that stops answering holds only its own lane; "/" when the table cannot be read. A relative path is "local".
+    /// Cheap enough for every row: a few dictionary probes, the table re-read off the calling thread. Platforms may refine it.
+    /// </summary>
     public static string GetDeviceKey(string path)
     {
+        if (!IsWindows) return path.StartsWith('/') ? MountPoints.KeyOf(path) : "local";
         if (IsUncPath(path)) return (GetUncServer(path) ?? path).ToUpperInvariant();
         var root = Path.GetPathRoot(path);
         if (string.IsNullOrEmpty(root)) return "local";
-        return IsWindows ? root.TrimEnd('\\', '/').ToUpperInvariant() : root;
+        return root.TrimEnd('\\', '/').ToUpperInvariant();
     }
 
     private static readonly HashSet<string> ReservedWindowsNames = new(StringComparer.OrdinalIgnoreCase)
@@ -202,7 +209,7 @@ public static class PathUtil
                 if ("<>:\"/\\|?*".Contains(c)) return $"The name cannot contain '{c}'.";
             }
             if (name.EndsWith(' ') || name.EndsWith('.')) return "On Windows a name cannot end with a space or a dot.";
-            var stem = name.Split('.')[0].TrimEnd(' ');
+            var stem = WindowsDeviceStem(name);
             if (ReservedWindowsNames.Contains(stem)) return $"\"{stem}\" is a reserved device name on Windows.";
         }
         else
@@ -212,6 +219,14 @@ public static class PathUtil
         }
         if (Encoding.UTF8.GetByteCount(name) > 1020 || name.Length > 255) return "The name is too long.";
         return null;
+    }
+
+    internal static bool IsReservedWindowsName(string name) => ReservedWindowsNames.Contains(WindowsDeviceStem(name));
+
+    private static string WindowsDeviceStem(string name)
+    {
+        int dot = name.IndexOf('.');
+        return (dot < 0 ? name : name[..dot]).TrimEnd(' ');
     }
 
     /// <summary>Generates "name (2).ext", "name (3).ext"... until <paramref name="exists"/> returns false.</summary>

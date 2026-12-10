@@ -96,7 +96,9 @@ internal sealed class ZipUpdateExecutor(Job job, IFileSystemOperations fs, JobJo
                 // The pathname can be replaced while this descriptor remains open on Unix. Retain
                 // the bytes we actually opened so the replacement backup can be checked later.
                 publication.CaptureOpenedSource(sourceStream);
-                source = new ZipArchive(sourceStream, ZipArchiveMode.Read, leaveOpen: true);
+                // Named as the listing names them: a member chosen there is found here, and a member kept is rewritten under
+                // the name the listing showed.
+                source = ArchiveLegacyNames.OpenZip(sourceStream, leaveOpen: true);
                 if (source.Entries.FirstOrDefault(e => e.IsEncrypted) is { } encrypted)
                     throw new NotSupportedException($"The archive has encrypted members (for example \"{encrypted.FullName}\"), which FileCat cannot re-create, so it cannot be changed here.");
             }
@@ -502,7 +504,7 @@ internal sealed class ZipUpdateExecutor(Job job, IFileSystemOperations fs, JobJo
     {
         Job.SetCurrent("Checking the rebuilt archive…");
         using var stream = publication.OpenStageRead();
-        using var check = new ZipArchive(stream, ZipArchiveMode.Read, leaveOpen: true);
+        using var check = ArchiveLegacyNames.OpenZip(stream, leaveOpen: true);
         var entries = check.Entries;
         if (entries.Count != written.Count) throw new IOException("The rebuilt archive does not have the planned members; the original was kept.");
         var buffer = new byte[BufferSize];
@@ -561,7 +563,7 @@ internal sealed class ZipTestExecutor(Job job, IFileSystemOperations fs, JobJour
         try
         {
             using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 64 * 1024, FileOptions.SequentialScan);
-            using var archive = new ZipArchive(stream, ZipArchiveMode.Read);
+            using var archive = ArchiveLegacyNames.OpenZip(stream, leaveOpen: false);
             Job.AddTotals(archive.Entries.Count, archive.Entries.Sum(e => Math.Max(0, e.Length)));
             foreach (var entry in archive.Entries)
             {

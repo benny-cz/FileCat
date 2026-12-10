@@ -3,7 +3,9 @@ using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
+using FileCat.App.Services;
 using FileCat.Core.Archives;
+using FileCat.Core.Archives.Cab;
 using FileCat.Core.FileSystem;
 
 namespace FileCat.App.Views;
@@ -16,6 +18,7 @@ internal sealed record ArchiveCreationFormat(ArchiveWriteFormat Format, string N
         new(ArchiveWriteFormat.TarBzip2, "TAR + bzip2", ".tar.bz2", ".tbz2", ".tbz"),
         new(ArchiveWriteFormat.TarZstd, "TAR + Zstandard", ".tar.zst", ".tzst"),
         new(ArchiveWriteFormat.SevenZip, "7z", ".7z"), new(ArchiveWriteFormat.Rar5, "RAR5", ".rar"),
+        new(ArchiveWriteFormat.Cab, "CAB", ".cab"),
         // AW7: "Compress file". One regular file becomes one compressed stream named after it (report.txt.gz).
         new(ArchiveWriteFormat.Gzip, "gzip (compress one file)", ".gz"), new(ArchiveWriteFormat.Bzip2, "bzip2 (compress one file)", ".bz2"),
         new(ArchiveWriteFormat.Zstd, "Zstandard (compress one file)", ".zst"),
@@ -31,6 +34,7 @@ internal sealed record ArchiveCreationFormat(ArchiveWriteFormat Format, string N
         ArchiveWriteFormat.Zip => null,
         ArchiveWriteFormat.SevenZip => ArchiveWriteProfile.ForSevenZip(),
         ArchiveWriteFormat.Rar5 => ArchiveWriteProfile.ForRar5(),
+        ArchiveWriteFormat.Cab => ArchiveWriteProfile.ForCab(ArchiveCabMethod.Lzx, 21, 2),
         _ => new(Format),
     };
     public override string ToString() => Name;
@@ -43,10 +47,11 @@ internal sealed class ArchiveCreationDialog : IDisposable
 {
     private sealed record Choice<T>(string Name, T Value) { public override string ToString() => Name; }
     private readonly TextBox path, password, confirmation;
-    private readonly ComboBox format, level, codec, filter, dictionary, header, protection;
+    private readonly ComboBox format, level, archiveMethod, codec, filter, dictionary, header, protection, cabMethod, cabWindow;
     private readonly NumericUpDown delta;
-    private readonly Control compressionRow, protectionRow, protectionRows, confirmationRow, dictionaryRow, deltaRow;
-    private readonly TextBlock passwordHelp;
+    private readonly Control methodRow, levelRow, protectionRow, protectionRows, confirmationRow, dictionaryRow, deltaRow,
+        cabMethodRow, cabWindowRow;
+    private readonly TextBlock fixedMethod, passwordHelp, cabHelp;
     private readonly Expander advanced;
     private readonly TextBlock problem, preview, estimate;
     private readonly Func<ArchivePlan, ArchiveJobAvailability> availability;
@@ -56,6 +61,7 @@ internal sealed class ArchiveCreationDialog : IDisposable
     private readonly string generatedStem;
     private readonly string? singleFileName;
     private string? externalProblem;
+    private PackEstimateResult? estimateFacts;
     internal bool ExistingTarget { get; private set; }
     internal StackPanel Content { get; }
     internal Control InitialFocus => path;
@@ -73,12 +79,21 @@ internal sealed class ArchiveCreationDialog : IDisposable
         generatedStem = known is null ? suggestedPath : suggestedPath[..^known.Length];
         path = new() { Text = suggestedPath, MinWidth = 240 };
         format = Box("Archive format", formats); format.SelectedIndex = 0;
-        level = Box("Compression", Array.Empty<object>());
+        level = Box("Compression level", Array.Empty<object>());
+        archiveMethod = Box("Compression method", Array.Empty<object>());
+        cabMethod = Box("CAB method", new[] { new Choice<ArchiveCabMethod>("LZX", ArchiveCabMethod.Lzx),
+            new("MSZIP", ArchiveCabMethod.Mszip), new("Stored", ArchiveCabMethod.Stored) });
+        cabWindow = Box("LZX window", new[] { new Choice<int>("2 MiB", 21), new("1 MiB", 20),
+            new("512 KiB", 19), new("256 KiB", 18), new("128 KiB", 17), new("64 KiB", 16), new("32 KiB", 15) });
+        const string methodHelp = "LZX favors size and takes longer. MSZIP is fast. Stored does not compress. Windows reads all three.";
+        const string windowHelp = "A larger window finds repeats that lie further apart. 2 MiB is the largest a cabinet allows.";
+        ToolTip.SetTip(cabMethod, methodHelp); AutomationProperties.SetHelpText(cabMethod, methodHelp);
+        ToolTip.SetTip(cabWindow, windowHelp); AutomationProperties.SetHelpText(cabWindow, windowHelp);
         codec = Box("7z compression method", new[] {
             new Choice<ArchiveSevenZipCodec>("LZMA2", ArchiveSevenZipCodec.Lzma2), new("LZMA", ArchiveSevenZipCodec.Lzma),
-            new("PPMd", ArchiveSevenZipCodec.Ppmd7), new("Bzip2", ArchiveSevenZipCodec.Bzip2),
+            new("PPMd", ArchiveSevenZipCodec.Ppmd7), new("bzip2", ArchiveSevenZipCodec.Bzip2),
             new("Deflate", ArchiveSevenZipCodec.Deflate), new("Zstandard (compatible reader required)", ArchiveSevenZipCodec.Zstandard),
-            new("Store", ArchiveSevenZipCodec.Copy),
+            new("Store (no compression)", ArchiveSevenZipCodec.Copy),
         });
         filter = Box("7z preprocessing", new[] {
             new Choice<ArchiveSevenZipFilter>("None", ArchiveSevenZipFilter.None), new("Delta", ArchiveSevenZipFilter.Delta),
@@ -103,14 +118,21 @@ internal sealed class ArchiveCreationDialog : IDisposable
         estimate = Text("Checking what will be packed…"); estimate.Classes.Add("muted");
         AutomationProperties.SetName(estimate, "Size and space estimate");
         preview = Text("");
-        compressionRow = Row("Compression:", level);
+        fixedMethod = Text("");
+        methodRow = Row("Compression method", new Panel { Children = { archiveMethod, codec, fixedMethod } });
+        levelRow = Row("Compression level", level);
+        cabMethodRow = Row("CAB method:", cabMethod);
+        cabWindowRow = Row("LZX window:", cabWindow);
+        cabHelp = Text(OperatingSystem.IsWindows()
+            ? "LZX favors size and takes longer; MSZIP is fast; Stored does not compress. FileCat records the files' read-only, hidden, system and archive attributes in the cabinet. Windows' own tools restore them; FileCat's extraction does not. Times are stored as local clock time in steps of two seconds. Folders without files are not stored."
+            : "LZX favors size and takes longer; MSZIP is fast; Stored does not compress. A file without write permission is recorded as read-only. Times are stored as local clock time in steps of two seconds. Folders without files are not stored.");
         protectionRow = Row("Protection:", protection);
         confirmationRow = Row("Confirm password:", confirmation);
         passwordHelp = Text("Enter the existing archive's password, or leave it empty for an unprotected archive. Its protection mode is preserved.");
         protectionRows = new StackPanel { Spacing = 6, Children = { passwordHelp, Row("Password:", password), confirmationRow } };
         dictionaryRow = Row("Dictionary:", dictionary); deltaRow = Row("Delta distance:", delta);
         advanced = new() { Header = "7z options", HorizontalAlignment = HorizontalAlignment.Stretch,
-            Content = new StackPanel { Spacing = 8, Children = { Row("Method:", codec), Row("Preprocessing:", filter),
+            Content = new StackPanel { Spacing = 8, Children = { Row("Preprocessing:", filter),
                 dictionaryRow, deltaRow, Row("Header compression:", header) } } };
         var included = new Expander { Header = "What is included", Content = Text(
             "Regular files and folders are checked before writing; links are not followed. Unsupported inputs are reviewed or refused. " +
@@ -118,7 +140,7 @@ internal sealed class ArchiveCreationDialog : IDisposable
         // Screen readers name an unnamed expander by its type ("Expander panel" in Orca); give each its header's words.
         AutomationProperties.SetName(advanced, "7z options"); AutomationProperties.SetName(included, "What is included");
         Content = new() { Spacing = 8, Children = { Text("Pack " + selectedSummary + " into:"), path,
-            Row("Format:", format), compressionRow, advanced, protectionRow, protectionRows,
+            Row("Format:", format), methodRow, cabMethodRow, cabWindowRow, levelRow, cabHelp, advanced, protectionRow, protectionRows,
             preview, estimate, problem, included } };
         // TextChanged is queued, so it cannot distinguish an automatic suffix change from an edit once
         // the updating scope has ended. Property changes are synchronous and keep that ownership exact.
@@ -131,7 +153,9 @@ internal sealed class ArchiveCreationDialog : IDisposable
         password.PropertyChanged += (_, change) => { if (change.Property == TextBox.TextProperty) { if (!updating) externalProblem = null; Validate(); } };
         confirmation.PropertyChanged += (_, change) => { if (change.Property == TextBox.TextProperty) { if (!updating) externalProblem = null; Validate(); } };
         format.SelectionChanged += (_, _) => ChangeFormat();
-        foreach (var box in new[] { level, codec, filter, dictionary, header, protection }) box.SelectionChanged += (_, _) => Validate();
+        cabMethod.SelectionChanged += (_, _) => ChangeCabMethod();
+        foreach (var box in new[] { level, archiveMethod, codec, filter, dictionary, header, protection }) box.SelectionChanged += (_, _) => Validate();
+        cabWindow.SelectionChanged += (_, _) => Validate();
         delta.ValueChanged += (_, _) => Validate();
         ChangeFormat();
     }
@@ -150,10 +174,32 @@ internal sealed class ArchiveCreationDialog : IDisposable
                     ? Path.Combine(Path.GetDirectoryName(generatedStem) ?? "", singleFileName) : generatedStem;
                 path.Text = stem + selected.Extension;
             }
+            bool seven = selected.Format == ArchiveWriteFormat.SevenZip;
+            bool canStore = selected.Format is ArchiveWriteFormat.Zip or ArchiveWriteFormat.Rar5;
+            // A cabinet has its own method and window rows (UI_TEXT.md section 3).
+            methodRow.IsVisible = selected.Format != ArchiveWriteFormat.Cab;
+            archiveMethod.IsVisible = canStore;
+            codec.IsVisible = advanced.IsVisible = seven;
+            fixedMethod.IsVisible = !canStore && !seven;
+            fixedMethod.Text = selected.Format switch
+            {
+                ArchiveWriteFormat.Tar => "Uncompressed",
+                ArchiveWriteFormat.TarGzip or ArchiveWriteFormat.Gzip => "gzip (Deflate)",
+                ArchiveWriteFormat.TarBzip2 or ArchiveWriteFormat.Bzip2 => "bzip2",
+                ArchiveWriteFormat.TarZstd or ArchiveWriteFormat.Zstd => "Zstandard",
+                _ => "",
+            };
+            if (canStore)
+            {
+                archiveMethod.ItemsSource = new[] { new Choice<bool>(selected.Format == ArchiveWriteFormat.Zip ? "Deflate" : "RAR5 compression", false),
+                    new("Store (no compression)", true) };
+                archiveMethod.SelectedIndex = 0;
+            }
             level.ItemsSource = selected.Format switch
             {
-                ArchiveWriteFormat.Zip => new[] { new Choice<int>("Normal compression", 2), new("Fastest", 1), new("No compression (store)", 0) },
-                ArchiveWriteFormat.Rar5 => new[] { new Choice<int>("Normal", 3), new("Fastest", 1), new("Fast", 2), new("Good", 4), new("Best", 5), new("Store", 0) },
+                ArchiveWriteFormat.Zip => new[] { new Choice<int>("Normal", 2), new("Fastest", 1) },
+                ArchiveWriteFormat.Rar5 => new[] { new Choice<int>("Normal", 3), new("Fastest", 1), new("Fast", 2), new("Good", 4), new("Best", 5) },
+                ArchiveWriteFormat.Cab => CabLevels(Value<ArchiveCabMethod>(cabMethod)),
                 _ => new[] { new Choice<int>("Normal", 2), new("Fast", 1), new("Smaller", 3) },
             };
             level.SelectedIndex = 0; externalProblem = null;
@@ -164,17 +210,60 @@ internal sealed class ArchiveCreationDialog : IDisposable
         Validate();
     }
 
+    private static Choice<int>[] CabLevels(ArchiveCabMethod method) => method switch
+    {
+        ArchiveCabMethod.Lzx => [new("Normal", 2), new("Smaller (much slower)", 3)],
+        ArchiveCabMethod.Mszip => [new("Normal", 2), new("Fast", 1), new("Smaller", 3)],
+        ArchiveCabMethod.Stored => [new("Stored", 0)],
+        _ => throw new ArgumentOutOfRangeException(nameof(method)),
+    };
+
+    private void ChangeCabMethod()
+    {
+        if (updating || format.SelectedItem is not ArchiveCreationFormat { Format: ArchiveWriteFormat.Cab }) return;
+        int oldLevel = level.SelectedItem is Choice<int> previous ? previous.Value : -1;
+        updating = true;
+        try
+        {
+            Choice<int>[] choices = CabLevels(Value<ArchiveCabMethod>(cabMethod));
+            level.ItemsSource = choices;
+            int kept = Array.FindIndex(choices, choice => choice.Value == oldLevel);
+            level.SelectedIndex = kept < 0 ? 0 : kept;
+        }
+        finally { updating = false; }
+        Validate();
+    }
+
     private void Validate()
     {
         if (updating) return;
         Selection = null;
         if (format.SelectedItem is not ArchiveCreationFormat selected) return;
-        bool seven = selected.Format == ArchiveWriteFormat.SevenZip, encryptedFormat = seven || selected.Format == ArchiveWriteFormat.Rar5;
+        bool seven = selected.Format == ArchiveWriteFormat.SevenZip, cab = selected.Format == ArchiveWriteFormat.Cab,
+            encryptedFormat = seven || selected.Format == ArchiveWriteFormat.Rar5;
+        var sevenCodec = seven ? Value<ArchiveSevenZipCodec>(codec) : ArchiveSevenZipCodec.Copy;
+        ArchiveCabMethod cabCompression = Value<ArchiveCabMethod>(cabMethod);
+        cabMethodRow.IsVisible = cab;
+        cabWindowRow.IsVisible = cab && cabCompression == ArchiveCabMethod.Lzx;
+        cabHelp.IsVisible = cab;
+        cabHelp.Text = ExistingTarget
+            ? "This cabinet exists. The files are added to it, compressed the way the cabinet already is; the method and level chosen here are not used."
+            : OperatingSystem.IsWindows()
+                ? "LZX favors size and takes longer; MSZIP is fast; Stored does not compress. FileCat records the files' read-only, hidden, system and archive attributes in the cabinet. Windows' own tools restore them; FileCat's extraction does not. Times are stored as local clock time in steps of two seconds. Folders without files are not stored."
+                : "LZX favors size and takes longer; MSZIP is fast; Stored does not compress. A file without write permission is recorded as read-only. Times are stored as local clock time in steps of two seconds. Folders without files are not stored.";
+        cabMethod.IsEnabled = cabWindow.IsEnabled = level.IsEnabled = !cab || !ExistingTarget;
         protectionRow.IsVisible = encryptedFormat && !ExistingTarget;
-        advanced.IsVisible = seven;
-        compressionRow.IsVisible = selected.Format is not (ArchiveWriteFormat.Tar or ArchiveWriteFormat.TarBzip2 or ArchiveWriteFormat.Bzip2) &&
-            (!seven || Value<ArchiveSevenZipCodec>(codec) != ArchiveSevenZipCodec.Copy);
-        dictionaryRow.IsVisible = seven && Value<ArchiveSevenZipCodec>(codec) is ArchiveSevenZipCodec.Lzma or ArchiveSevenZipCodec.Lzma2;
+        bool hasLevels = selected.Format switch
+        {
+            ArchiveWriteFormat.Zip or ArchiveWriteFormat.Rar5 => !Value<bool>(archiveMethod),
+            ArchiveWriteFormat.SevenZip => sevenCodec != ArchiveSevenZipCodec.Copy,
+            ArchiveWriteFormat.Cab => cabCompression != ArchiveCabMethod.Stored,
+            ArchiveWriteFormat.Tar or ArchiveWriteFormat.TarBzip2 or ArchiveWriteFormat.Bzip2 => false,
+            _ => true,
+        };
+        levelRow.IsVisible = hasLevels;
+        bool usesDictionary = sevenCodec is ArchiveSevenZipCodec.Lzma or ArchiveSevenZipCodec.Lzma2;
+        dictionaryRow.IsVisible = usesDictionary;
         deltaRow.IsVisible = seven && Value<ArchiveSevenZipFilter>(filter) == ArchiveSevenZipFilter.Delta;
         var mode = !encryptedFormat ? ArchiveEncryptionMode.None : ExistingTarget
             ? string.IsNullOrEmpty(password.Text) ? ArchiveEncryptionMode.None : ArchiveEncryptionMode.Data
@@ -188,7 +277,7 @@ internal sealed class ArchiveCreationDialog : IDisposable
             string destination = ResolvePath(path.Text ?? "", selected);
             if (selected.IsStandalone && singleFileName is null)
                 throw new ArgumentException($"A compressed file holds exactly one file. To pack several items or a folder, choose {selected.TarAlternative}.");
-            int effort = Value<int>(level);
+            int effort = hasLevels ? Value<int>(level) : 0;
             int distance = checked((int)(delta.Value ?? 1));
             if (seven && Value<ArchiveSevenZipFilter>(filter) == ArchiveSevenZipFilter.Delta && delta.Value != distance)
                 throw new ArgumentException("Delta distance must be a whole number from 1 to 256.");
@@ -201,11 +290,12 @@ internal sealed class ArchiveCreationDialog : IDisposable
                 ArchiveWriteFormat.Zip => new ArchiveWriteProfile(ArchiveWriteFormat.Zip, compressionLevel: effort switch { 0 => 3, 1 => 1, _ => 0 }) is var zip &&
                     composes(new(destination, null, [], Profile: zip)) ? zip : null,
                 ArchiveWriteFormat.Rar5 => ArchiveWriteProfile.ForRar5((ArchiveRar5Compression)effort, encryption),
-                ArchiveWriteFormat.SevenZip => ArchiveWriteProfile.ForSevenZip(new(Value<ArchiveSevenZipCodec>(codec), Value<ArchiveSevenZipFilter>(filter),
+                ArchiveWriteFormat.Cab => ExistingTarget ? ArchiveWriteProfile.ForCab(ArchiveCabMethod.Preserve, level: 3)
+                    : ArchiveWriteProfile.ForCab(cabCompression, cabCompression == ArchiveCabMethod.Lzx ? Value<int>(cabWindow) : 0, effort),
+                ArchiveWriteFormat.SevenZip => ArchiveWriteProfile.ForSevenZip(new(sevenCodec, Value<ArchiveSevenZipFilter>(filter),
                     deltaDistance: Value<ArchiveSevenZipFilter>(filter) == ArchiveSevenZipFilter.Delta ? distance : 1,
                     headerCompression: Value<ArchiveSevenZipHeaderCompression>(header)),
-                    Value<ArchiveSevenZipCodec>(codec) == ArchiveSevenZipCodec.Copy ? 0 : effort,
-                    Value<ArchiveSevenZipCodec>(codec) is ArchiveSevenZipCodec.Lzma or ArchiveSevenZipCodec.Lzma2 ? Value<int>(dictionary) : 8 << 20, encryption),
+                    effort, usesDictionary ? Value<int>(dictionary) : 8 << 20, encryption),
                 ArchiveWriteFormat.Tar or ArchiveWriteFormat.TarBzip2 or ArchiveWriteFormat.Bzip2 => new(selected.Format),
                 _ => new(selected.Format, compressionLevel: effort),
             };
@@ -215,6 +305,7 @@ internal sealed class ArchiveCreationDialog : IDisposable
                 ArchiveJobPassword.ValidateEncoding(selected.Format, password.Text.AsSpan());
                 if (!ExistingTarget && !string.Equals(password.Text, confirmation.Text, StringComparison.Ordinal)) throw new ArgumentException("The passwords do not match.");
             }
+            if (cab && estimateFacts is { } measured) ValidateCabEstimate(measured, cabCompression);
             if (profile is not null && availability(new(destination, null, [], Profile: profile)) is { Available: false } refused)
                 throw new ArgumentException(refused.Reason ?? "Writing this format is unavailable here. Choose another format or location.");
             if (error is null) Selection = new(destination, selected, profile,
@@ -224,6 +315,27 @@ internal sealed class ArchiveCreationDialog : IDisposable
         catch (Exception failure) when (failure is ArgumentException or IOException or NotSupportedException or OverflowException)
         { error = failure.Message; preview.Text = ""; }
         problem.Text = error ?? ""; AutomationProperties.SetName(problem, error ?? ""); problem.IsVisible = error is not null;
+    }
+
+    private void ValidateCabEstimate(PackEstimateResult measured, ArchiveCabMethod method)
+    {
+        if (measured.Files > CabFormat.MaxFiles)
+            throw new ArgumentException(CabTexts.TooManyFiles(measured.Files));
+        if (measured.LargestFile > CabFormat.MaxFolderBytes)
+            throw new ArgumentException(CabTexts.FileTooLarge(measured.LargestFileName));
+        if (ExistingTarget) return;
+        decimal blocks = decimal.Ceiling((decimal)measured.Bytes / CabFormat.FrameBytes);
+        int payload = method switch
+        {
+            ArchiveCabMethod.Stored => CabFormat.MaxStoredBlock,
+            ArchiveCabMethod.Mszip => CabFormat.FrameBytes + 7,
+            ArchiveCabMethod.Lzx => 36864,
+            _ => throw new ArgumentOutOfRangeException(nameof(method)),
+        };
+        decimal bound = CabFormat.HeaderBytes + CabFormat.FolderEntryBytes +
+            measured.Files * (CabFormat.FileEntryBytes + 2m) + blocks * (CabFormat.DataHeaderBytes + payload);
+        if (measured.Bytes > CabFormat.MaxFolderBytes || bound > CabFormat.MaxCabinetBytes)
+            throw new ArgumentException(CabTexts.WorstCaseTooLarge(measured.Bytes));
     }
 
     internal static string ResolvePath(string text, ArchiveCreationFormat format)
@@ -278,6 +390,12 @@ internal sealed class ArchiveCreationDialog : IDisposable
     // Left-aligned: a stretched block narrower than the dialog (its long path box) would otherwise be centered.
     private static TextBlock Text(string text) => new() { Text = text, TextWrapping = TextWrapping.Wrap, MaxWidth = 620, HorizontalAlignment = HorizontalAlignment.Left };
     internal string EstimateText => estimate.Text ?? string.Empty;
+    internal void SetEstimate(PackEstimateResult result)
+    {
+        estimateFacts = result;
+        estimate.Text = result.Text;
+        Validate();
+    }
     internal void ShowEstimate(string text) => estimate.Text = text;
     private static Control Row(string label, Control control) => new WrapPanel { ItemSpacing = 8, LineSpacing = 4,
         Children = { new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center }, control } };

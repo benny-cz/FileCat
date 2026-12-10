@@ -115,7 +115,9 @@ public sealed partial class JobViewModel : ObservableObject
 
     // What a running operation shows beyond one line (release issue I30): how far in words, what it does now, the file in
     // hand, how long it has run, and its pace over the last minute and a half.
-    [ObservableProperty] private string _percentText = string.Empty;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(ShowsPercentText))] private string _percentText = string.Empty;
+    /// <summary>A storage job has a percentage only once its scope is counted; until then the bar alone shows activity.</summary>
+    public bool ShowsPercentText => !IsStorage || PercentText.Length > 0;
     [ObservableProperty] private string _phaseText = string.Empty;
     [ObservableProperty] private string _currentFileText = string.Empty;
     [ObservableProperty] private double _currentFilePercent;
@@ -388,7 +390,11 @@ public sealed partial class InterruptedJobViewModel(InterruptedJob job, bool arc
     public string Title => IsStorage ? Formatters.SafeName(Job.Title) + " · needs review"
         : $"{Formatters.SafeName(Job.Title)} (interrupted {Job.CreatedUtc.ToLocalTime():g})";
     public string Details => IsStorage ? "Result not confirmed. Review the recorded storage changes and uncertainty before acknowledging this history. Historical paths are evidence; this action does not replay changes or delete user files."
+        : Job.ContinuationReserved ? "Continuation assigned to child " + Formatters.SafeName(Job.ContinuationChildId ?? "(identity uncertain)") +
+            ". Inspect that child and the retained journal before any cleanup or transfer."
+        : Job.JournalDamaged ? "The journal has damaged or uncertain records. Inspect its retained evidence before any cleanup or transfer."
         : Job.IsReviewedAnalysisCopy ? "Inspect the recorded output paths to confirm what was published. A new copy requires a fresh analysis review."
+        : Job.IsReviewedLocalCopy ? "Inspect the recorded paths and artifact identities. Start a fresh copy from the panels to review the current items."
         : Job.IsPermissions ? "Review the recorded permission calls, then inspect the current values before preparing a new change."
         : Job.ArchiveTransactions.HasRecords ? ArchiveDetails
         : Job.HasLegacyZipRecovery ? InterruptedRecoveryReport.LegacyZipReviewWarning :
@@ -419,15 +425,16 @@ public sealed partial class InterruptedJobViewModel(InterruptedJob job, bool arc
     public string ReviewReportLabel => (IsStorage ? "Review storage changes for " : "Review retained recovery report for ") + Formatters.SafeName(Job.Title);
     public string MarkReviewedLabel => (IsStorage ? "Acknowledge reviewed storage history for " : "Mark interrupted recovery reviewed for ") + Formatters.SafeName(Job.Title);
     public string HideLabel => "Hide interrupted recovery notice for " + Formatters.SafeName(Job.Title);
-    public bool CanCleanup => !IsStorage && !Job.IsReviewedAnalysisCopy && !Job.IsPermissions && !Job.HasLegacyZipRecovery &&
+    public bool CanCleanup => !Job.ContinuationReserved && !Job.JournalDamaged && !IsStorage && !Job.IsReviewedAnalysisCopy && !Job.IsReviewedLocalCopy && !Job.IsPermissions && !Job.HasLegacyZipRecovery &&
         (!Job.ArchiveTransactions.HasRecords || archiveCleanupAvailable);
     public bool CanReviewArchiveCleanup => Job.ArchiveTransactions.HasRecords && archiveCleanupAvailable;
-    public bool CanMarkReviewed => !IsStorage && !Job.IsPermissions && !Job.ArchiveTransactions.RequiresReview;
+    public bool CanMarkReviewed => !Job.ContinuationReserved && !Job.JournalDamaged && !IsStorage && !Job.IsPermissions && !Job.IsReviewedLocalCopy && !Job.ArchiveTransactions.RequiresReview;
 
     /// <summary>Continuation requires complete, supported original meaning as well as known source paths.</summary>
     public bool CanRunAgain => !Job.ArchiveTransactions.HasRecords && Job.CanContinueTransfer;
     public string ContinueLabel => Job.Kind == nameof(JobKind.Move) ? "Continue move…" : "Continue copy…";
-    public bool CanReviewNewTransfer => !Job.ArchiveTransactions.HasRecords && !CanRunAgain && Job.Kind is nameof(JobKind.Copy) or nameof(JobKind.Move) && Job.SourcesKnown &&
+    public bool CanReviewNewTransfer => !Job.ContinuationReserved && !Job.JournalDamaged && !Job.IsReviewedLocalCopy && !Job.ArchiveTransactions.HasRecords &&
+        !CanRunAgain && Job.Kind is nameof(JobKind.Copy) or nameof(JobKind.Move) && Job.SourcesKnown &&
         Job.Sources.All(RecoverableTransferIntent.ValidPath) && Job.SourceCount <= RecoverableTransferIntent.RootLimit &&
         RecoverableTransferIntent.LocalDestination(Job.Destination) is not null;
 
@@ -669,7 +676,7 @@ public sealed partial class OperationCenterViewModel : ObservableObject
         }
         if (job.Kind == JobKind.StorageTransform)
         {
-            IssueSummary = job.StorageResult is { } storage ? StorageOperationText.Details(storage)
+            IssueSummary = job.StorageResult is { } storage ? StorageOperationText.Details(storage, job.State.IsFinished(), job)
                 : "Storage observations are not yet available.";
             return;
         }
@@ -793,8 +800,10 @@ public sealed partial class OperationCenterViewModel : ObservableObject
     internal static (TaskbarProgressState State, double Fraction) TaskbarFor(JobViewModel? shown, JobViewModel? primary) =>
         shown switch
         {
-            { IsStorage: true, NeedsDecision: true } or { IsStorage: true, Job: { State: JobState.Paused or JobState.Pausing } } => (TaskbarProgressState.Paused, 0),
+            // A storage job's fraction exists only once its scope is counted (Percent stays 0 until then).
+            { IsStorage: true, NeedsDecision: true } or { IsStorage: true, Job: { State: JobState.Paused or JobState.Pausing } } => (TaskbarProgressState.Paused, shown.Percent / 100),
             { IsStorage: true, IsIndeterminate: true } => (TaskbarProgressState.Indeterminate, 0),
+            { IsStorage: true, IsActive: true, ShowsOverallProgress: true } => (TaskbarProgressState.Normal, shown.Percent / 100),
             { IsStorage: true } => (TaskbarProgressState.None, 0),
             null when primary is { IsStorage: true, IsFinished: true, Severity: "error" } => (TaskbarProgressState.Error, 0),
             null when primary is { IsStorage: true } => (TaskbarProgressState.None, 0),

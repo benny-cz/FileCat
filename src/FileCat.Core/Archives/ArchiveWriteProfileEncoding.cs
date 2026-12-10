@@ -20,6 +20,7 @@ internal static class ArchiveWriteProfileEncoding
             if (profile.SevenZip is { } seven)
             { Put(bytes, 4, (int)seven.Codec); Put(bytes, 5, (int)seven.Filter); Put(bytes, 6, seven.ModelOrder); Put(bytes, 7, seven.ModelMemoryBytes);
                 Put(bytes, 8, seven.DeltaDistance); Put(bytes, 9, (int)seven.HeaderCompression); }
+            if (profile.Cab is { } cab) Put(bytes, 4, (int)cab.Method);
             Put(bytes, 10, (int)profile.Encryption.Mode); Put(bytes, 11, profile.Encryption.CountPower); Put(bytes, 12, profile.Rar5?.AlgorithmVersion ?? 0);
         }
         return length;
@@ -47,6 +48,9 @@ internal static class ArchiveWriteProfileEncoding
                     (ArchiveSevenZipHeaderCompression)Value(bytes, 9)), encryption: encryption),
             ArchiveWriteFormat.Rar5 when Value(bytes, 4) == 0 && Value(bytes, 5) == 0 && Value(bytes, 6) == 0 && Value(bytes, 7) == 0 && Value(bytes, 8) == 0 && Value(bytes, 9) == 0 =>
                 new(format, 2, level, dictionary, rar5: new(Value(bytes, 12)), encryption: encryption),
+            ArchiveWriteFormat.Cab when Value(bytes, 5) == 0 && Value(bytes, 6) == 0 && Value(bytes, 7) == 0 && Value(bytes, 8) == 0 &&
+                Value(bytes, 9) == 0 && Value(bytes, 12) == 0 =>
+                new(format, 2, level, dictionary, encryption: encryption, cab: new((ArchiveCabMethod)Value(bytes, 4))),
             _ => throw ArchiveEncryptionOptions.Invalid(),
         };
     }

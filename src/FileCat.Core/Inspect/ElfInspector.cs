@@ -144,13 +144,20 @@ public static class ElfInspector
             Notes(r.Read(At(offset), (int)Math.Min(size, MaxNote)), is64, machine, U32, notes, properties);
         string? Note(string name) => notes.FirstOrDefault(n => n.Item1 == name).Item2;
 
+        // A shared object flagged DF_1_PIE, or with an interpreter and no soname, is a position-independent executable:
+        // readelf says "DYN (Position-Independent Executable file)" and file(1) "pie executable". A library with an
+        // interpreter and a soname stays a shared object, as both say: glibc's libc.so.6 runs, but it is a library.
+        bool pie = type == 3 && ((dtFlags1 & 0x08000000) != 0 || interpreter is not null && Dyn(14) is null);
+        string kind = pie ? "Position-independent executable (PIE)"
+            : type == 3 && interpreter is not null ? "Shared object, runnable (has an interpreter)" : typeName;
+
         // The summary.
         var header = new List<(string, string)>
         {
             ("Class", is64 ? "64-bit" : "32-bit"),
             ("Byte order", little ? "little-endian" : "big-endian"),
             ("OS ABI", osAbi),
-            ("Type", typeName),
+            ("Type", kind),
             ("Machine", Machine(machine)),
             ("Entry point", $"0x{entry:X}"),
         };
@@ -177,10 +184,9 @@ public static class ElfInspector
             if (Dyn(29) is { } runpath) libs.Add(("RUNPATH", Str(runpath)));
             // The newest version of each library's symbols the file needs: the oldest system it runs on.
             foreach (var (library, newest) in NewestVersions(versionsNeeded)) libs.Add(($"Newest {library} version needed", newest));
-            sections.Add(new InspectionSection($"Dynamic linking ({needed.Count} libraries)", libs));
+            sections.Add(new InspectionSection($"Dynamic linking ({needed.Count} {(needed.Count == 1 ? "library" : "libraries")})", libs));
         }
 
-        bool pie = type == 3 && (interpreter is not null || (dtFlags1 & 0x08000000) != 0);
         var security = new List<(string, string)>
         {
             ("Position independent (PIE)", type == 2 ? "no (fixed addresses)" : pie ? "yes" : type == 3 ? "shared object" : "not applicable"),
@@ -192,7 +198,8 @@ public static class ElfInspector
             bool protector = imports.Any(i => i[0] is "__stack_chk_fail" or "__stack_chk_guard" or "__stack_chk_fail_local");
             int fortified = imports.Count(i => i[0].StartsWith("__", StringComparison.Ordinal) && i[0].EndsWith("_chk", StringComparison.Ordinal) && i[0] != "__stack_chk_fail");
             security.Add(("Stack protector", protector ? "yes (__stack_chk_fail is used)" : "no sign of it"));
-            security.Add(("Fortified functions (FORTIFY_SOURCE)", fortified > 0 ? $"{fortified} checked functions used" : "none used"));
+            security.Add(("Fortified functions (FORTIFY_SOURCE)",
+                fortified > 0 ? $"{fortified} checked function{(fortified == 1 ? "" : "s")} used" : "none used"));
         }
         foreach (var property in properties) security.Add(property switch
         {
@@ -212,7 +219,7 @@ public static class ElfInspector
             ("Data", little ? "two's complement, little-endian" : "two's complement, big-endian"),
             ("Version", $"{id[6]}{(id[6] == 1 ? " (current)" : "")}"),
             ("OS ABI", $"{osAbi}, ABI version {id[8]}"),
-            ("Type", $"{type} ({typeName})"),
+            ("Type", pie ? $"{type} (DYN, position-independent executable)" : $"{type} ({typeName})"),
             ("Machine", $"{machine} ({Machine(machine)})"),
             ("Entry point", $"0x{entry:X}"),
             ("Program headers", $"{phnum} at offset 0x{phoff:X}, {phentsize} bytes each"),
@@ -261,7 +268,8 @@ public static class ElfInspector
                     More = symbols.Count > MaxListed ? $"{symbols.Count - MaxListed:N0} more are not listed" : null,
                 },
             });
-        return new InspectionReport($"ELF {(is64 ? "64" : "32")}-bit {typeName.ToLowerInvariant()} · {Machine(machine)}", sections, warnings);
+        return new InspectionReport($"ELF {(is64 ? "64" : "32")}-bit {(pie ? "PIE executable" : typeName.ToLowerInvariant())} · {Machine(machine)}",
+            sections, warnings);
     }
 
     private delegate ushort Reader16(ReadOnlySpan<byte> b, int at);

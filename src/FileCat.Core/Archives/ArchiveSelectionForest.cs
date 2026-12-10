@@ -21,7 +21,7 @@ internal sealed class ArchiveSelectionForest : IArchiveSelectionTree, IArchiveSe
 
     internal static ArchiveCapturedSelection Capture(IReadOnlyList<ArchiveSelectionSource> requests,
         Func<string, IArchiveSelectionTree> open, CancellationToken ct, long retainedNameChars = 0, long retainedHeapBytes = 0,
-        Action<string>? visiting = null)
+        Action<string>? visiting = null, ArchiveCabEditDescriptor? cabEdit = null)
     {
         ArgumentNullException.ThrowIfNull(open);
         var forest = new ArchiveSelectionForest();
@@ -75,14 +75,14 @@ internal sealed class ArchiveSelectionForest : IArchiveSelectionTree, IArchiveSe
             }
             for (int i = 0; i < rootParents.Length; i++) forest.owners.Add(i + 1, parents[rootParents[i]]);
             // Capture takes exclusive ownership, including on failure.
-            return Transfer(forest, roots, ct, visiting);
+            return Transfer(forest, roots, ct, visiting, cabEdit);
         }
         catch { forest.Dispose(); throw; }
     }
 
     private static ArchiveCapturedSelection Transfer(ArchiveSelectionForest forest, ArchiveSelectionRoot[] roots, CancellationToken ct,
-        Action<string>? visiting)
-        => ArchiveCapturedSelection.Capture(forest, roots, ct, visiting);
+        Action<string>? visiting, ArchiveCabEditDescriptor? cabEdit)
+        => ArchiveCapturedSelection.Capture(forest, roots, ct, visiting, cabEdit);
 
     public ArchiveSelectionEntry InspectRoot(string leaf, CancellationToken ct) => throw Invalid();
     public ArchiveSelectionEntry InspectRoot(ArchiveSelectionRoot root, CancellationToken ct)

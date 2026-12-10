@@ -10,7 +10,9 @@ internal sealed partial class AnalysisIndexedAcquisition
     private readonly CancellationTokenSource _changeHintLifetime = new();
     private Task? _changeHintSetup;
 
-    internal string? ReadRuntimeChangeHints()
+    /// <summary>The change hints for the captured locations; with <paramref name="staleOnly"/>, only what needs attention now (M-03:
+    /// which locations may be stale, or that the hints stopped), leaving the standing watch notice to the details.</summary>
+    internal string? ReadRuntimeChangeHints(bool staleOnly = false)
     {
         lock (_gate)
         {
@@ -18,9 +20,9 @@ internal sealed partial class AnalysisIndexedAcquisition
                 _runtimeLocations.Length == 0) return null;
 
             _changeHintSetup ??= StartRuntimeChangeHintsAsync(session, _runtimeLocations, _changeHintLifetime.Token);
-            if (!_changeHintSetup.IsCompleted) return "Preparing direct change hints for the captured locations.";
+            if (!_changeHintSetup.IsCompleted) return staleOnly ? null : "Preparing direct change hints for the captured locations.";
             if (_changeHintSetup.IsFaulted) return "Live change hints stopped because their source setup did not finish safely.";
-            return _changeHints.Describe();
+            return staleOnly ? _changeHints.DescribeStale() : _changeHints.Describe();
         }
     }
 

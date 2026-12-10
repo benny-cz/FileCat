@@ -341,18 +341,20 @@ internal sealed partial class WindowsStorageReviewEvidence : StorageReviewEviden
             WindowsStorageTransforms.SyncRootProblemAfterHeldWalk(file, WindowsStorageTransforms.ActualVolumeBinding(file, ct).Identity, ct) is not null)
             throw new IOException("Storage evidence cannot use an encrypted, cloud-managed or unavailable directory.");
     }
+    /// <summary>
+    /// The journal folder is FileCat's ordinary state folder, made by whichever FileCat ran first: one started as
+    /// administrator leaves it owned by Administrators, which <see cref="WindowsUserNamespace"/> accepts.
+    /// </summary>
     private static void RequireNamespace(SafeFileHandle file, string owner, CancellationToken ct)
     {
         RequireDirectory(file, ct);
-        var security = new RawSecurityDescriptor(WindowsArchiveNative.ReadOwnerDaclSecurity(file), 0);
-        if (security.Owner?.Value != owner || security.DiscretionaryAcl is not { Count: > 0 } acl)
-            throw new UnauthorizedAccessException("The storage evidence directory is not an invoking-user namespace.");
-        foreach (var entry in acl)
+        switch (WindowsUserNamespace.Check(new RawSecurityDescriptor(WindowsArchiveNative.ReadOwnerDaclSecurity(file), 0), owner))
         {
-            if (entry is not QualifiedAce ace) throw new UnauthorizedAccessException("Storage directory permissions are unqualified.");
-            if (ace.AceQualifier != AceQualifier.AccessAllowed || (ace.AceFlags & AceFlags.InheritOnly) != 0) continue;
-            if (ace.SecurityIdentifier.Value is not ("S-1-5-18" or "S-1-5-32-544") && ace.SecurityIdentifier.Value != owner &&
-                (unchecked((uint)ace.AccessMask) & 0x500D0156u) != 0)
+            case WindowsUserNamespace.Problem.NotUserNamespace:
+                throw new UnauthorizedAccessException("The storage evidence directory is not an invoking-user namespace.");
+            case WindowsUserNamespace.Problem.UnqualifiedEntry:
+                throw new UnauthorizedAccessException("Storage directory permissions are unqualified.");
+            case WindowsUserNamespace.Problem.ForeignWriter:
                 throw new UnauthorizedAccessException("Other identities can change the storage evidence namespace.");
         }
     }

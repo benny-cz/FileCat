@@ -150,7 +150,7 @@ public static partial class UnixTrash
     }
 
     [System.Runtime.Versioning.UnsupportedOSPlatform("windows")]
-    private static void Prepare(Location trash)
+    internal static void Prepare(Location trash)
     {
         // Private from the start: other users must not even see the names of what you delete.
         if (!Directory.Exists(trash.Root)) Directory.CreateDirectory(trash.Root, Private);

@@ -27,7 +27,10 @@ public static class ImageInspector
         if ((ImageHeader.Parse(b, ct) ?? tiffSize) is { } size)
         {
             image.Add(("Dimensions", $"{size.Width:N0} × {size.Height:N0} pixels"));
-            image.Add(("Pixels", $"{(double)size.Width * size.Height / 1_000_000:0.##} megapixels"));
+            long pixels = (long)size.Width * size.Height;
+            image.Add(("Pixels", pixels < 10_000
+                ? $"{pixels:N0} {(pixels == 1 ? "pixel" : "pixels")}"
+                : $"{pixels / 1_000_000d:0.##} megapixels"));
         }
         else warnings.Add("The dimensions could not be read from the header.");
         var sections = new List<InspectionSection> { new("Image", image) };

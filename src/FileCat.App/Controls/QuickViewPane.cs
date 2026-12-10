@@ -265,7 +265,7 @@ public sealed class QuickViewPane : Border
                 try
                 {
                     ct.ThrowIfCancellationRequested();
-                    source = provider.OpenContent(item);
+                    source = ArchiveReadOperation.OpenContent(provider, item, new ArchiveReadOperation(ct), null, out _);
                     ct.ThrowIfCancellationRequested();
                     if (source is null) return;
                     reader = new PagedReader(source, maxPages: 64);
@@ -467,7 +467,7 @@ public sealed class QuickViewPane : Border
             var provider = tab.Services.Providers.For(item.Parent);
             string deviceKey = provider.GetDeviceKey(item.Parent);
             var source = await ViewerLauncher.ReopenSourceAsync(tab.Services, deviceKey,
-                () => provider.OpenContent(item), cts.Token);
+                () => ArchiveReadOperation.OpenContent(provider, item, new ArchiveReadOperation(cts.Token), null, out _), cts.Token);
             if (source is null) throw new IOException("This item has no viewable content");
             if (cts.IsCancellationRequested)
             {

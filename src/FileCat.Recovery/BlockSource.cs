@@ -43,6 +43,30 @@ public interface IDeviceDestinationGuard
     bool? SharesDestinationDisk(string destinationDirectory);
 }
 
+/// <summary>
+/// A device reader whose descriptor holds the operating system's exclusive claim on the device (Linux: O_EXCL on a block
+/// device): no file system on it can be mounted while the reader is open, so nothing writes files to it meanwhile.
+/// </summary>
+public interface IExclusiveDeviceClaim
+{
+    /// <summary>True when the descriptor was opened with the exclusive claim and is still open.</summary>
+    bool HoldsExclusiveClaim { get; }
+}
+
+/// <summary>
+/// The device could not be held exclusively: a file system on it (or on one of its partitions) is mounted, or swap,
+/// device-mapper, RAID or another program uses it. Nothing was read.
+/// </summary>
+public sealed class DeviceInUseException(string device, Exception? inner = null) : IOException(
+    $"FileCat does not read {device} while it is in use. A file system on it (or on one of its partitions) is mounted, or " +
+    "swap, an encrypted or mapped volume, RAID or another program holds it. FileCat reads a disk for deleted files only " +
+    "while it can hold the disk exclusively, so that nothing can mount it and no FileCat, of this version or an older one, " +
+    "and no other program writes files to it during the scan. Unmount it (in Files, or with udisksctl unmount -b and the " +
+    "partition), close what uses it, then choose the disk again.", inner)
+{
+    public string Device { get; } = device;
+}
+
 public static class BlockSourceExtensions
 {
     /// <summary>Reads exactly <paramref name="length"/> bytes, or throws <see cref="InvalidDataException"/> past the end.</summary>

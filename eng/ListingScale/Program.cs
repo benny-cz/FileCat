@@ -9,6 +9,7 @@ int panels = args.Length > 1 ? int.Parse(args[1]) : 1;
 long indexBudget = args.Length > 2 ? long.Parse(args[2]) * 1024 * 1024 : 512L * 1024 * 1024;
 // Optional: each name padded to this many characters (long-name listings, V12); 0 keeps the short names.
 int nameLength = args.Length > 3 ? int.Parse(args[3]) : 0;
+long listingMemoryBudget = args.Length > 4 ? long.Parse(args[4]) * 1024 * 1024 : 96L * 1024 * 1024;
 if (count < 1 || panels is < 1 or > 4) throw new ArgumentOutOfRangeException(nameof(args));
 string scratch = Path.Combine(Path.GetTempPath(), "FileCat-listing-scale-" + Guid.NewGuid().ToString("N"));
 Directory.CreateDirectory(scratch);
@@ -20,7 +21,8 @@ try
     providers.Register(new SyntheticProvider(count, nameLength));
     var indexes = new IndexMemoryBudget(indexBudget);
     var models = Enumerable.Range(0, panels)
-        .Select(_ => new ListingModel(providers, io, ui, scratch, indexBudget: indexes)).ToArray();
+        .Select(_ => new ListingModel(providers, io, ui, scratch,
+            listingMemoryBudgetBytes: listingMemoryBudget, indexBudget: indexes)).ToArray();
     var clock = Stopwatch.StartNew();
     var process = Process.GetCurrentProcess();
     long firstRowsMs = -1;
@@ -41,9 +43,11 @@ try
     }
     ui.Pump(0);
     process.Refresh();
-    Console.WriteLine($"count={count} panels={panels} name_length={(nameLength > 0 ? nameLength : 29)} complete_ms={clock.ElapsedMilliseconds} first_rows_ms={firstRowsMs}");
+    Console.WriteLine($"count={count} panels={panels} name_length={(nameLength > 0 ? nameLength : 29)} listing_memory_budget_mib={listingMemoryBudget / 1024 / 1024} index_budget_mib={indexBudget / 1024 / 1024} complete_ms={clock.ElapsedMilliseconds} first_rows_ms={firstRowsMs}");
     Console.WriteLine($"visible={string.Join(",", models.Select(m => m.VisibleCount))} spill_mib={models.Sum(m => m.Store.SpillBytes) / 1024.0 / 1024.0:F1} external_index_mib={models.Sum(m => m.ExternalIndexBytes) / 1024.0 / 1024.0:F1} reserved_index_mib={indexes.ReservedBytes / 1024.0 / 1024.0:F1}");
-    Console.WriteLine($"managed_mib={GC.GetTotalMemory(true) / 1024.0 / 1024.0:F1} private_mib={process.PrivateMemorySize64 / 1024.0 / 1024.0:F1} peak_managed_mib={peakManaged / 1024.0 / 1024.0:F1} peak_private_mib={peakPrivate / 1024.0 / 1024.0:F1}");
+    long settledManaged = GC.GetTotalMemory(true);
+    process.Refresh();
+    Console.WriteLine($"managed_mib={settledManaged / 1024.0 / 1024.0:F1} private_mib={process.PrivateMemorySize64 / 1024.0 / 1024.0:F1} resident_mib={process.WorkingSet64 / 1024.0 / 1024.0:F1} peak_resident_mib={process.PeakWorkingSet64 / 1024.0 / 1024.0:F1} peak_managed_mib={peakManaged / 1024.0 / 1024.0:F1} peak_private_mib={peakPrivate / 1024.0 / 1024.0:F1}");
     // Whole-listing commands on the first listing, twice each: the first pass includes mapping the spill files.
     var first = models[0];
     static string Time(Action action)

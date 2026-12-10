@@ -358,7 +358,7 @@ public partial class OperationsView : UserControl
 
     private void OnListSyncRemovals(object? sender, RoutedEventArgs e)
     {
-        if (SyncGroupOf(sender) is not { } group) return;
+        if (SyncGroupOf(sender) is not { } group || Main is not { } main) return;
         new ReportWindow("Pending synchronization removals", Formatters.SafeName(group.Target), ct => Task.Run(() =>
         {
             var report = new System.Text.StringBuilder();
@@ -374,7 +374,7 @@ public partial class OperationsView : UserControl
                 report.AppendLine(Formatters.SafeName(path));
             }
             return report.ToString();
-        }, ct)).Show();
+        }, ct), main.Services.Jobs).Show();
     }
 
     private async void OnReviewSyncRemovals(object? sender, RoutedEventArgs e)
@@ -447,7 +447,7 @@ public partial class OperationsView : UserControl
 
     private void OnOpenReport(object? sender, RoutedEventArgs e)
     {
-        if (Center?.Selected?.Job is not { } job) return;
+        if (Center?.Selected?.Job is not { } job || Main is not { } main) return;
         var snapshot = OperationReport.Capture(job);
         var report = new ReportWindow("Operation report", Formatters.SafeName(job.Title), ct => Task.Run(() =>
         {
@@ -455,8 +455,8 @@ public partial class OperationsView : UserControl
             return OperationReport.ForClipboard(snapshot) ??
                 "This retained report exceeds the window's 4 million character reading limit. " +
                 "Use Save report in the operations drawer to export every retained detail.";
-        }, ct));
-        if (job.Kind == FileCat.Core.Jobs.JobKind.StorageTransform && snapshot.Storage?.DurablePrefix is { } prefix && Main is { } main)
+        }, ct), main.Services.Jobs);
+        if (job.Kind == FileCat.Core.Jobs.JobKind.StorageTransform && snapshot.Storage?.DurablePrefix is { } prefix)
         {
             report.ConfigureStorageCalls(() =>
             {
@@ -513,10 +513,12 @@ public partial class OperationsView : UserControl
                 return;
             }
             var snapshot = OperationReport.Capture(job);
-            string? warning = await Task.Run(() => OperationReport.SaveAtomic(path, snapshot, CancellationToken.None));
+            string? warning = await Task.Run(() => OperationReport.SaveAtomic(path, snapshot,
+                CancellationToken.None, main.Services.Jobs));
             main.Notify(warning ?? $"Saved the report for {Formatters.SafeName(job.Title)} to {Formatters.SafeName(path)}.", warning is not null);
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or
+                                   NotSupportedException or ObjectDisposedException)
         {
             main.Notify("The report could not be saved: " + Formatters.SafeName(ex.Message), true);
         }
@@ -750,12 +752,14 @@ public partial class OperationsView : UserControl
 
     private async Task OpenReviewedRecoveryReportAsync(RecoveryReviewRecord record)
     {
+        if (Main is not { } main) return;
         if (record.IsStorage)
         {
-            if (Main is { } main) await main.ShowRetainedStorageHistoryAsync(record);
+            await main.ShowRetainedStorageHistoryAsync(record);
             return;
         }
-        new ReportWindow("Reviewed recovery report", Formatters.SafeName(record.Title), _ => Task.FromResult(record.Report)).Show();
+        new ReportWindow("Reviewed recovery report", Formatters.SafeName(record.Title),
+            _ => Task.FromResult(record.Report), main.Services.Jobs).Show();
     }
 
     private async void OnMoreStorageHistory(object? sender, RoutedEventArgs e) { if (Main is { } main) await main.LoadStorageHistoryPageAsync(); }

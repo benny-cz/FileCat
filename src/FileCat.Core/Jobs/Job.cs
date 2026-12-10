@@ -49,6 +49,7 @@ public sealed partial class Job
     private long _issueTotal, _issueInfo, _issueWarnings, _issueErrors;
     private ulong[] _completedRoots = [];
     private ulong[] _failedRoots = [];
+    private string[] _sourceSample = [];
     private int _completedRootCount, _failedRootCount;
     private readonly HashSet<int> _accessDeniedRoots = [];
     private bool _accessDeniedBeforeTransfer;
@@ -84,6 +85,8 @@ public sealed partial class Job
     }
 
     public Guid Id { get; } = Guid.NewGuid();
+    internal string? ContinuationParentId { get; set; }
+    internal string? ContinuationParentJournal { get; set; }
     public string ShortId => Id.ToString("N")[..8];
     public JobRequest Request { get; }
     public JobKind Kind => Request.Kind;
@@ -278,6 +281,48 @@ public sealed partial class Job
         {
             lock (_lock) return _failedRootCount;
         }
+    }
+
+    /// <summary>The journal's bounded source sample, or a live source beyond it until its capture is released.</summary>
+    public string? SourceEvidenceAt(int index)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(index);
+        if (index >= Request.Sources.Count) throw new ArgumentOutOfRangeException(nameof(index));
+        var sample = Volatile.Read(ref _sourceSample);
+        if (index < sample.Length) return sample[index];
+        try
+        {
+            var source = Request.Sources[index];
+            return source.FileSystemPath ?? source.ToString();
+        }
+        catch (ObjectDisposedException) { return null; }
+    }
+
+    internal void SetSourceSample(string[] sample) => Volatile.Write(ref _sourceSample, sample);
+
+    /// <summary>Reads one root receipt without allocating the complete root-index lists.</summary>
+    public JobRootOutcome RootOutcomeAt(int index)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(index);
+        if (index >= Request.Sources.Count) throw new ArgumentOutOfRangeException(nameof(index));
+        lock (_lock)
+        {
+            bool completed = HasBit(_completedRoots, index);
+            bool failed = HasBit(_failedRoots, index);
+            return (completed, failed) switch
+            {
+                (true, true) => JobRootOutcome.CompletedAndFailed,
+                (true, false) => JobRootOutcome.Completed,
+                (false, true) => JobRootOutcome.Failed,
+                _ => JobRootOutcome.Pending,
+            };
+        }
+    }
+
+    private static bool HasBit(ulong[] bits, int index)
+    {
+        int word = index >> 6;
+        return word < bits.Length && (bits[word] & (1UL << (index & 63))) != 0;
     }
 
     /// <summary>Transfer roots denied before any item in that root finished. Unrelated failures are excluded.</summary>

@@ -15,7 +15,7 @@ internal sealed class AnalysisRootChangeHints : IDisposable
     private readonly List<RootHint> _roots = [];
     private int _version;
     private int _describedVersion = -1;
-    private string? _description;
+    private string? _description, _staleDescription;
     private bool _disposed;
 
     private sealed class RootHint(string label, State state, Action changed)
@@ -123,12 +123,19 @@ internal sealed class AnalysisRootChangeHints : IDisposable
             string detail = changed.Length == 0 ? "" :
                 "Possibly stale: " + string.Join(", ", changed.Take(6)) + (changed.Length > 6 ? $" and {changed.Length - 6} more." : ".") +
                 " Refresh a folder or rescan the locations to record new observations. ";
+            _staleDescription = detail.Length == 0 ? null : detail.TrimEnd();
             int monitored = state.Count(root => root.Status is State.Watching or State.PossiblyStale);
             _description = detail + (monitored == 0 ? "Live change hints are unavailable for these locations." :
                 $"Direct changes watched at {monitored:N0} of {state.Length:N0} selected locations. Other changes can go undetected.");
             _describedVersion = version;
             return _description;
         }
+    }
+
+    /// <summary>Only the locations that may be stale, or null (M-03: the standing watch notice belongs in the details).</summary>
+    internal string? DescribeStale()
+    {
+        lock (_gate) return Describe() is null ? null : _staleDescription;
     }
 
     public void Dispose()

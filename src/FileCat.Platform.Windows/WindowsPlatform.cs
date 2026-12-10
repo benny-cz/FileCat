@@ -20,8 +20,7 @@ public sealed class WindowsPlatform : PortablePlatform
         Core.Jobs.Junctions.CreateHandler = Junction.Create;
         Core.Jobs.JobExecutors.ExtraExecutors[Core.Jobs.JobKind.Elevated] =
             (job, _, _, journal) => new Elevation.ElevatedJobExecutor(job, journal);
-        Core.Jobs.JobExecutors.ExtraExecutors[Core.Jobs.JobKind.Registry] =
-            (job, _, _, journal) => new RegistryExecutor(job, journal);
+        WindowsRegistryJobs.Register();
         // Opening an EFS file whose key is on a smart card can wait for the person's PIN (I685).
         SystemPrompts.ContentMayAsk = WindowsEfsPrompts.MayAsk;
     }

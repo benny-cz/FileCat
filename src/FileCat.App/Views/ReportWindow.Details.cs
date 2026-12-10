@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using FileCat.Core.Records;
+using FileCat.Core.Jobs;
 
 namespace FileCat.App.Views;
 
@@ -40,8 +41,10 @@ public sealed partial class ReportWindow
     public ReportWindow(string subject, FileDetailsReader reader, Action? openExtraData = null,
         Func<string, CancellationToken, Task<FileDetailsTargetCheck>>? openTarget = null, DetailsCompressionLink? compression = null,
         Func<FileDetailsSnapshot?, string?>? permissionsUnavailable = null,
-        Func<FileDetailsSnapshot, Func<bool>, CancellationToken, Task>? openPermissions = null)
-        : this("File-system details", subject, _ => throw new InvalidOperationException("Details require the owned metadata reader."))
+        Func<FileDetailsSnapshot, Func<bool>, CancellationToken, Task>? openPermissions = null,
+        JobManager? mutationJobs = null)
+        : this("File-system details", subject, _ => throw new InvalidOperationException("Details require the owned metadata reader."),
+            mutationJobs)
     {
         _detailsReader = reader;
         _openExtraData = openExtraData;

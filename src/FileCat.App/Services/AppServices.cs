@@ -21,9 +21,11 @@ public sealed class AppServices : IDisposable
         Func<AppPaths,IFileSystemOperations,Core.Edit.EditSessionStore>? editSessionFactory = null, IOwnership? ownershipOverride = null,
         int metadataCacheSize = 50_000, Func<long>? metadataClock = null, IStorageTransforms? storageTransforms = null,
         FileCat.Platform.Windows.AdministratorTransferRegistry? administratorRegistry = null, bool qualifyNativeArm64Storage = false,
-        IPermissionService? permissionService = null, LinuxPermissionBroker? linuxPermissionBroker = null, bool? elevatedOrRoot = null)
+        IPermissionService? permissionService = null, LinuxPermissionBroker? linuxPermissionBroker = null, bool? elevatedOrRoot = null,
+        AccountMutationCoordinator? mutationCoordinator = null)
     {
         Paths = paths;
+        _mutationCoordinator = mutationCoordinator;
         AppLog.Initialize(paths.LogDirectory);
         StateLoadStatus settingsStatus;
         // An administrator window, or root (I655), loads the defaults through JsonFileStore and keeps no settings writer.
@@ -33,8 +35,11 @@ public sealed class AppServices : IDisposable
             Settings = _windowsSettings.Load(out settingsStatus);
         }
         else
-            Settings = JsonFileStore.Load(paths.SettingsFile, StateJsonContext.Default.AppSettings, AppSettings.CurrentSchema,
-                () => new AppSettings(), out settingsStatus);
+        {
+            _sharedSettings = new(paths.SettingsFile, StateJsonContext.Default.AppSettings,
+                AppSettings.CurrentSchema, () => new AppSettings(), "settings");
+            Settings = _sharedSettings.Load(out settingsStatus);
+        }
         SettingsStatus = settingsStatus;
         if (OperatingSystem.IsWindows())
         {
@@ -64,8 +69,9 @@ public sealed class AppServices : IDisposable
         Settings.Terminal.Upgrade();
         DialogSizeMemory.Normalize(Settings);
         DialogSizes = new(Settings, SaveSettings);
-        History = JsonFileStore.Load(paths.HistoryFile, StateJsonContext.Default.HistoryState, HistoryState.CurrentSchema,
-            () => new HistoryState(), out var historyStatus);
+        _sharedHistory = new(paths.HistoryFile, StateJsonContext.Default.HistoryState,
+            HistoryState.CurrentSchema, () => new HistoryState(), "history");
+        History = _sharedHistory.Load(out var historyStatus);
         HistoryStatus = historyStatus;
         History.Folders?.RemoveAll(entry => entry?.Location?.Scheme == Schemes.AnalysisFolder);
         History.Files?.RemoveAll(entry => entry?.Location?.Scheme == Schemes.AnalysisFolder);
@@ -135,7 +141,7 @@ public sealed class AppServices : IDisposable
         ResultSets = new Core.Search.ResultSetProvider(Providers, Platform.FileOperations);
         Providers.Register(ResultSets);
         Providers.Register(AnalysisPanelFolders);
-        WorkingSets = new Core.Search.WorkingSets(paths.WorkingSetsFile, ResultSets);
+        WorkingSets = new Core.Search.WorkingSets(paths.WorkingSetsFile, ResultSets, mutationCoordinator);
         WorkingSets.SaveFailed += ex => ReportSaveFailure("working sets", ex);
         // Provider caches identify the actual local source, including a final symlink target.
         string? ArchiveIdentity(string path) => Platform.FileOperations.GetFileIdentity(Platform.FileOperations.GetFinalPath(path) ?? path);
@@ -151,7 +157,7 @@ public sealed class AppServices : IDisposable
         Providers.Register(Archives);
         // Files staged for dragging out of archives are taken by other programs long before a day passes; members spooled
         // for viewing that a crash left behind (Linux, macOS) go after a day as well. Not when elevated or root (I645).
-        StartupSweep = SweepTemporaryFolders(paths, elevatedOrRoot ?? Shell.IsElevated);
+        StartupSweep = SweepTemporaryFolders(paths, elevatedOrRoot ?? Shell.IsElevated, mutationCoordinator);
         // Deleted items of disk images, read-only (P10).
         Recovery = new FileCat.Recovery.RecoveryProvider { GetSourceIdentity = ArchiveIdentity, GetOpenedSourceIdentity = OpenedArchiveIdentity };
         if (OperatingSystem.IsWindows())
@@ -168,8 +174,17 @@ public sealed class AppServices : IDisposable
         else if (OperatingSystem.IsLinux() || OperatingSystem.IsMacOS())
         {
             // Drives are read directly when this user may, otherwise through the system's own authorization, which hands
-            // over a descriptor that only reads: UDisks2 and polkit on Linux, authopen on macOS (D-47).
-            Recovery.OpenDevice = (device, name, ct) => FileCat.Recovery.Unix.UnixDeviceSource.Open(device, name, ct);
+            // over a descriptor that only reads: UDisks2 and polkit on Linux, authopen on macOS (D-47). On Linux that
+            // descriptor also holds the kernel's exclusive claim on the device (terminal gate 1): it is refused while a file
+            // system on the device is mounted, and while it is open nothing can mount one, so no FileCat of any version
+            // (1.0.0 takes no machine guard) and no other program writes files to the device during the scan.
+            Recovery.OpenDevice = (device, name, ct) =>
+            {
+                Core.Diagnostics.TraceCheckpoints.Pass("before-open");
+                var source = FileCat.Recovery.Unix.UnixDeviceSource.Open(device, name, ct);
+                Core.Diagnostics.TraceCheckpoints.Pass("after-open");
+                return source;
+            };
             Recovery.SharesDisk = FileCat.Recovery.Unix.UnixDisks.SharesDisk;
         }
         Providers.Register(Recovery);
@@ -189,7 +204,8 @@ public sealed class AppServices : IDisposable
                 FileCat.Platform.Windows.WindowsStorageReviewEvidence.IsSupportedHost ? FileCat.Platform.Windows.WindowsStorageReviewEvidence.ReleaseBackend : null,
             createPermissionJournal: (leaf, ct) => OperatingSystem.IsWindows()
                 ? FileCat.Platform.Windows.WindowsAnalysisPrivateDirectory.CreatePermissionJournal(paths.JournalDirectory, leaf, ct)
-                : Core.Analysis.UnixAnalysisPrivateDirectory.CreatePermissionJournal(paths.JournalDirectory, leaf, ct));
+                : Core.Analysis.UnixAnalysisPrivateDirectory.CreatePermissionJournal(paths.JournalDirectory, leaf, ct),
+            mutationCoordinator: mutationCoordinator);
         Archives.MutationAvailability = plan => Jobs.CanReviewArchive(plan) ? Jobs.ArchiveAvailability(plan)
             : Core.Archives.ArchiveJobAvailability.Unqualified;
         // A ZIP route composed here moves ZIP changes to the worker profile, available or refused with its reason; without
@@ -200,8 +216,9 @@ public sealed class AppServices : IDisposable
         // FTP and FTPS (P8) share the remote stack; FTPS certificates the OS does not accept are pinned only on request.
         Sftp = new Remote.Sftp.SftpConnections(FindRemoteProfile,
             new Remote.Sftp.ProtocolConnector(sftpConnector ?? new Remote.Sftp.SshNetConnector(), new Remote.Ftp.FluentFtpConnector()),
-            new Remote.Sftp.HostKeyTrust(Path.Combine(paths.LocalDirectory, "known_hosts")), Platform.Secrets, new RefusingInteraction(),
-            new Remote.Ftp.CertificateTrust(Path.Combine(paths.LocalDirectory, "trusted_certificates")));
+            new Remote.Sftp.HostKeyTrust(Path.Combine(paths.LocalDirectory, "known_hosts"), mutationCoordinator: mutationCoordinator),
+            Platform.Secrets, new RefusingInteraction(),
+            new Remote.Ftp.CertificateTrust(Path.Combine(paths.LocalDirectory, "trusted_certificates"), mutationCoordinator));
         Sftp.ProfileChanged += p =>
         {
             if (!p.Temporary) SaveSettings();
@@ -220,7 +237,11 @@ public sealed class AppServices : IDisposable
         Remote.Sftp.SftpJobs.Register();
         // Shell handlers run only in the restricted helper beside FileCat (plan §8.2, TV-16), started on first use.
         if (FileCat.Platform.Windows.Shell.ShellHostClient.FindExecutable() is { } shellHelper)
+        {
             ShellPictures = new FileCat.Platform.Windows.Shell.ShellPreviews(new FileCat.Platform.Windows.Shell.ShellHostClient(shellHelper), () => Settings.ShellPicturesOnNetworkAndRemovable);
+            _trustVerifier = new FileCat.Platform.Windows.Shell.CabinetTrustVerifier(shellHelper);
+        }
+        Core.Inspect.Inspectors.TrustVerifier = _trustVerifier;
         EditSessions = editSessionFactory is null ? ProductionEditSessions(paths, Platform.FileOperations)
             : editSessionFactory(paths,Platform.FileOperations);
         var ownership = ownershipOverride ?? Platform.Ownership;
@@ -262,14 +283,25 @@ public sealed class AppServices : IDisposable
     /// there to sweep (it refuses drags out of archives and virtual pastes, and keeps archive members in memory), and since
     /// I655 neither does root, whose temporary folder is in its own session folder (<see cref="AppPaths.UsesRootSession"/>).
     /// </summary>
-    internal static Task SweepTemporaryFolders(AppPaths paths, bool elevatedOrRoot)
+    internal static Task SweepTemporaryFolders(AppPaths paths, bool elevatedOrRoot,
+        AccountMutationCoordinator? mutationCoordinator = null)
     {
         if (elevatedOrRoot) return Task.CompletedTask;
         return Task.Run(() =>
         {
+            using var owner = mutationCoordinator?.TryAcquire();
+            if (mutationCoordinator is not null && owner is null)
+            {
+                AppLog.Info("Startup temporary cleanup deferred because another FileCat session owns account file changes.");
+                return;
+            }
+            owner?.Verify();
             Core.Operations.DragStaging.Sweep(paths.TempDirectory, TimeSpan.FromDays(1));
+            owner?.Verify();
             ClipboardVirtualStaging.Sweep(paths.TempDirectory, TimeSpan.FromDays(1));
+            owner?.Verify();
             paths.SweepTemporaryLeftovers(TimeSpan.FromDays(1));
+            owner?.Verify();
         });
     }
 
@@ -347,8 +379,14 @@ public sealed class AppServices : IDisposable
     public Core.Search.ResultSetProvider ResultSets { get; }
     internal AnalysisPanelFolderProvider AnalysisPanelFolders { get; } = new();
     internal Func<AnalysisPanelFolder, bool>? ShowAnalysisPanelFolder { get; set; }
+    internal Func<ItemRef, bool>? ShowAnalysisPanelTarget { get; set; }
+    /// <summary>M-05: opens the folder that holds the target in the workspace, with the target selected.</summary>
+    internal Func<ItemRef, bool>? SelectAnalysisPanelTarget { get; set; }
+    /// <summary>I-02: the active panel's filesystem folder, which a new analysis offers to scan; null when it shows none.</summary>
+    internal Func<string?>? ActivePanelFolder { get; set; }
     /// <summary>Shell thumbnails and per-file icons from the restricted helper; null where this build has none.</summary>
     public FileCat.Platform.Windows.Shell.ShellPreviews? ShellPictures { get; }
+    private readonly Core.Inspect.ISignatureTrustVerifier? _trustVerifier;
 
     /// <summary>The helper, when the user allows Shell pictures.</summary>
     public FileCat.Platform.Windows.Shell.ShellPreviews? AllowedShellPictures => Settings.ShellPictures ? ShellPictures : null;
@@ -385,15 +423,20 @@ public sealed class AppServices : IDisposable
     public IPlatform Platform { get; }
     public IPermissionService Permissions { get; }
     internal LinuxPermissionBroker? LinuxBroker { get; }
-    public IShellServices Shell { get; }
+    public IShellServices Shell { get; internal set; }
     internal IReadOnlyList<CloudSyncRoot> CloudSyncRoots { get; }
     public ProviderRegistry Providers { get; }
 
     public bool SettingsReadOnly => SettingsStatus is StateLoadStatus.NewerSchemaReadOnly or StateLoadStatus.OversizedReadOnly or StateLoadStatus.UnavailableReadOnly;
+    internal bool HistoryReadOnly => HistoryStatus is StateLoadStatus.NewerSchemaReadOnly or StateLoadStatus.OversizedReadOnly or StateLoadStatus.UnavailableReadOnly;
 
     /// <summary>Constructs an isolated composition root at explicit paths (including headless UI tests).</summary>
     /// <param name="sftpConnector">Tests connect to an in-memory server instead of SSH.NET.</param>
     public static AppServices CreateForPaths(AppPaths paths, Remote.Sftp.ISftpConnector? sftpConnector = null) => new(paths, sftpConnector);
+
+    /// <summary>Qualifies shared job admission across separate desktop profiles before installed-root startup wiring.</summary>
+    internal static AppServices CreateForPathsWithMutationOwner(AppPaths paths, AccountMutationCoordinator owner) =>
+        new(paths, mutationCoordinator: owner);
 
     internal static AppServices CreateForPathsWithPermissions(AppPaths paths, IPermissionService permissionService) =>
         new(paths, permissionService: permissionService);
@@ -430,10 +473,12 @@ public sealed class AppServices : IDisposable
 
     /// <param name="overrideRoot">Isolated state root (the TV-01 benchmark never touches the user's profile).</param>
     /// <param name="dataRoot">--data: everything FileCat writes goes below this folder.</param>
-    public static AppServices Initialize(string? profile, string? overrideRoot = null, string? dataRoot = null, string? analysisScratchParent = null)
+    public static AppServices Initialize(string? profile, string? overrideRoot = null, string? dataRoot = null,
+        string? analysisScratchParent = null, AccountMutationCoordinator? mutationCoordinator = null)
     {
         Current = new AppServices(AppPaths.Resolve(profile, overrideRoot: overrideRoot, dataRoot: dataRoot,
-            analysisScratchParent: analysisScratchParent), archiveBackends: ProductionArchiveBackends());
+            analysisScratchParent: analysisScratchParent), archiveBackends: ProductionArchiveBackends(),
+            mutationCoordinator: mutationCoordinator);
         return Current;
     }
 
@@ -447,7 +492,7 @@ public sealed class AppServices : IDisposable
         Core.Archives.ArchiveWriteFormat[] formats = [Core.Archives.ArchiveWriteFormat.Tar, Core.Archives.ArchiveWriteFormat.TarGzip,
             Core.Archives.ArchiveWriteFormat.TarBzip2, Core.Archives.ArchiveWriteFormat.TarZstd, Core.Archives.ArchiveWriteFormat.Rar5,
             Core.Archives.ArchiveWriteFormat.SevenZip, Core.Archives.ArchiveWriteFormat.Gzip, Core.Archives.ArchiveWriteFormat.Bzip2,
-            Core.Archives.ArchiveWriteFormat.Zstd];
+            Core.Archives.ArchiveWriteFormat.Zstd, Core.Archives.ArchiveWriteFormat.Cab];
         return new(formats.Select(format => PlatformArchiveBackend(format, workerExecutable)));
     }
 
@@ -511,10 +556,7 @@ public sealed class AppServices : IDisposable
     /// The runtime the routes are listed for: this process's own, unless it runs emulated (an x64 build on an Arm64
     /// machine), where no route was qualified, so nothing is composed.
     /// </summary>
-    internal static string RouteRuntime() =>
-        System.Runtime.InteropServices.RuntimeInformation.OSArchitecture == System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture
-            ? System.Runtime.InteropServices.RuntimeInformation.RuntimeIdentifier
-            : System.Runtime.InteropServices.RuntimeInformation.RuntimeIdentifier + "-emulated";
+    internal static string RouteRuntime() => Core.Archives.ArchiveHostRouteFacts.RuntimeIdentifier();
 
     /// <summary>Why this platform's writer cannot write an archive path at all, or null (see the backends' TargetProblem).</summary>
     internal static string? PlatformTargetProblem(string archivePath) =>
@@ -528,7 +570,9 @@ public sealed class AppServices : IDisposable
     /// qualified this is the legacy store and the native-only edit actions keep saying why they are unavailable.
     /// </summary>
     internal static Core.Edit.EditSessionStore ProductionEditSessions(AppPaths paths, IFileSystemOperations fileOperations) =>
-        ComposeEditSessions(Core.Edit.NativeEditStorage.Qualified, paths, fileOperations);
+        OperatingSystem.IsLinux() || OperatingSystem.IsMacOS()
+            ? Core.Edit.EditSessionStore.OpenProductionUnix(paths.EditSessionsDirectory, paths.NativeEditSessionsDirectory, fileOperations)
+            : ComposeEditSessions(Core.Edit.NativeEditStorage.Qualified, paths, fileOperations);
 
     internal static Core.Edit.EditSessionStore ComposeEditSessions(IReadOnlyList<Core.Edit.NativeEditStorage.Route> routes, AppPaths paths,
         IFileSystemOperations fileOperations)
@@ -550,31 +594,13 @@ public sealed class AppServices : IDisposable
     }
 
     /// <summary>The filesystem of the mount that holds <paramref name="folder"/>, or null when it cannot be established.</summary>
-    internal static string? FileSystemOf(string folder)
-    {
-        try
-        {
-            string full = Path.GetFullPath(folder);
-            var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
-            // A mount point contains the folder only at a separator boundary: /home does not contain /home2.
-            var drive = DriveInfo.GetDrives().Where(candidate =>
-            {
-                string mount = Path.TrimEndingDirectorySeparator(candidate.Name);
-                return string.Equals(full, mount, comparison) || full.StartsWith(mount + Path.DirectorySeparatorChar, comparison) ||
-                    Path.EndsInDirectorySeparator(candidate.Name) && full.StartsWith(candidate.Name, comparison);
-            }).MaxBy(candidate => candidate.Name.Length);
-            // A Windows network drive is excluded before anything is asked of it: an unreachable server would hold up the UI.
-            if (drive is null || OperatingSystem.IsWindows() && drive.DriveType == DriveType.Network) return null;
-            return drive.IsReady ? LocalFileSystem(drive.DriveType, drive.DriveFormat) : null;
-        }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException) { return null; }
-    }
+    internal static string? FileSystemOf(string folder) => Core.Archives.ArchiveHostRouteFacts.FileSystemOf(folder);
 
     /// <summary>
     /// A mapped network drive reports its server's file system ("NTFS" for a Windows share), but no route or store is
     /// qualified on a share: it has none here. A ZIP there keeps the old route, as a UNC path does.
     /// </summary>
-    internal static string? LocalFileSystem(DriveType type, string format) => type == DriveType.Network ? null : format;
+    internal static string? LocalFileSystem(DriveType type, string format) => Core.Archives.ArchiveHostRouteFacts.LocalFileSystem(type, format);
 
     public void ReloadKeymap() => Keymap = new Keymap(Commands, Settings.KeyBindings);
 
@@ -648,7 +674,30 @@ public sealed class AppServices : IDisposable
         $"{ProcessAuthority.UsualProcessAdviceOn(windows, "it")} to save changes.";
 
     private readonly WindowsSettingsFile? _windowsSettings;
+    private readonly SharedStateFile<AppSettings>? _sharedSettings;
+    private readonly SharedStateFile<HistoryState> _sharedHistory;
+    private readonly AccountMutationCoordinator? _mutationCoordinator;
+
+    /// <summary>One hold on the machine-wide exclusive scan, or null with the reason it cannot be had now.</summary>
+    internal delegate IDisposable? DeviceScanAdmission(out string? refusal);
+
+    /// <summary>
+    /// Enters the exclusive machine scan a live device is read under (the desktop's launch admission on Windows, Linux and
+    /// macOS); null where this FileCat took no machine guard (tests). A Linux live-device scan refuses without it (terminal
+    /// gate 1); elsewhere FileCat then relies on its census and write checks.
+    /// </summary>
+    internal DeviceScanAdmission? EnterDeviceScan { get; set; }
     private bool _applyingTransferredColumns;
+
+    private void SaveWithMutationOwner(Action save)
+    {
+        using var owner = _mutationCoordinator?.TryAcquire();
+        if (_mutationCoordinator is not null && owner is null)
+            throw new IOException("Another FileCat session owns account file changes; the state save was deferred.");
+        owner?.Verify();
+        save();
+        owner?.Verify();
+    }
 
     /// <summary>
     /// Shows column profiles copied from the user's session, validated as saved settings are, without saving them: an
@@ -684,14 +733,20 @@ public sealed class AppServices : IDisposable
     {
         if (!SettingsReadOnly)
         {
-            try
-            {
-                if (OperatingSystem.IsWindows() && _windowsSettings is not null) _windowsSettings.Save(Settings);
-                else JsonFileStore.Save(Paths.SettingsFile, Settings, StateJsonContext.Default.AppSettings);
-            }
+            try { WriteSettings(); }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { ReportSaveFailure("settings", ex); }
         }
-        Saved?.Invoke();
+        AnnounceStateSaved();
+    }
+
+    internal void WriteSettings()
+    {
+        if (SettingsReadOnly) throw new IOException("FileCat settings are read-only.");
+        SaveWithMutationOwner(() =>
+        {
+            if (OperatingSystem.IsWindows() && _windowsSettings is not null) _windowsSettings.Save(Settings);
+            else _sharedSettings!.Save(Settings);
+        });
     }
 
     /// <summary>Saved filters for <c>@name</c> in masks; looked up at parse time, so edits apply to the next mask.</summary>
@@ -700,13 +755,24 @@ public sealed class AppServices : IDisposable
 
     public void SaveHistory()
     {
-        if (HistoryStatus is not (StateLoadStatus.NewerSchemaReadOnly or StateLoadStatus.OversizedReadOnly or StateLoadStatus.UnavailableReadOnly))
+        if (!HistoryReadOnly)
         {
-            try { JsonFileStore.Save(Paths.HistoryFile, History, StateJsonContext.Default.HistoryState); }
+            try { WriteHistory(); }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { ReportSaveFailure("history", ex); }
         }
-        Saved?.Invoke();
+        AnnounceStateSaved();
     }
+
+    internal void WriteHistory()
+    {
+        if (HistoryReadOnly) throw new IOException("The FileCat bookmark store is read-only.");
+        SaveWithMutationOwner(() => _sharedHistory.Save(History));
+    }
+
+    internal void WriteImportedWorkspace(string path, WorkspaceState state) =>
+        SaveWithMutationOwner(() => JsonFileStore.SaveNew(path, state, StateJsonContext.Default.WorkspaceState));
+
+    internal void AnnounceStateSaved() => Saved?.Invoke();
 
     /// <summary>Forgets recent locations and typed text (privacy). Bookmarks stay; pinned entries stay unless included.</summary>
     public void ClearHistory(bool includePinned)
@@ -778,6 +844,8 @@ public sealed class AppServices : IDisposable
         Recovery.CloseAll(); // drives' helper sessions end with FileCat
         WorkingSets.Dispose();
         ShellPictures?.Dispose();
+        if (ReferenceEquals(Core.Inspect.Inspectors.TrustVerifier, _trustVerifier))
+            Core.Inspect.Inspectors.TrustVerifier = null;
         Sftp.Dispose();
         Metadata.Dispose();
         PrincipalNames.Dispose();

@@ -15,6 +15,12 @@ public sealed partial class MainViewModel
     /// <summary>Applies changed settings to every open tab and the window chrome, then saves them.</summary>
     public void ApplySettings()
     {
+        ApplySettingsToView();
+        Services.SaveSettings();
+    }
+
+    private void ApplySettingsToView()
+    {
         var s = Services.Settings;
         ShowHiddenItems = s.ShowHidden;
         AppLog.DiagnosticMode = s.DiagnosticMode;
@@ -29,7 +35,6 @@ public sealed partial class MainViewModel
         Services.ReloadKeymap();
         foreach (var c in Services.Keymap.Conflicts) Notify("Key binding: " + c, true);
         RefreshAppearance();
-        Services.SaveSettings();
     }
 
     internal void RefreshAppearance()
