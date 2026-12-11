@@ -3,7 +3,7 @@
 
     python -I eng/website/build_site.py --out OUT --updated-at YYYY-MM-DDTHH:MM:SSZ
                                          [--release VERSION=FOLDER]... [--update-files VERSION]
-                                         [--without PAGE]... [--repo ROOT]
+                                         [--without PAGE]... [--download-counts SNAPSHOT] [--repo ROOT]
     python -I eng/website/build_site.py --pack-sources REF --version VERSION --out OUT [--repo ROOT]
 
 OUT must not exist or must be empty. A site build writes OUT/site/, the web root that upload_site.py publishes, and
@@ -24,7 +24,7 @@ from __future__ import annotations
 
 import argparse
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 import gzip
 import hashlib
 import html
@@ -50,6 +50,7 @@ HERE = Path(__file__).resolve().parent
 if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 import sitemarkdown as md  # noqa: E402
+import download_counts as dc  # noqa: E402
 
 SITE_HOST = "www.filecat.eu"
 SITE_ORIGIN = "https://www.filecat.eu"
@@ -67,7 +68,7 @@ FORBIDDEN_HOSTS = ("github.com", "githubusercontent.com", "github.io", "gitlab.c
 MARKER_RE = re.compile(r"<!--\s*WORKER", re.IGNORECASE)
 PLACEHOLDER_RE = re.compile(r"\[\[[^\]\n]*\]\]")
 CONTACT_PAGES = ("index.html", "privacy/index.html", "security/index.html")
-TEXT_SUFFIXES = (".html", ".css", ".json", ".txt", ".htaccess")
+TEXT_SUFFIXES = (".html", ".css", ".json", ".txt", ".js", ".php", ".htaccess")
 MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 
 
@@ -592,13 +593,18 @@ def contact_address(repo: Path) -> str:
 
 class Builder:
     def __init__(self, repo: Path, out: Path, releases: list[tuple[str, Path]], update_version: str | None,
-                 without: set[str], updated_at: datetime | None = None):
+                 without: set[str], updated_at: datetime | None = None, count_snapshot: Path | None = None,
+                 live_counts: bool = False):
         self.repo = repo
         self.out = out
         self.release_args = releases
         self.update_version = update_version
         self.without = without
         self.updated_at = updated_at
+        self.count_snapshot_path = count_snapshot
+        self.count_snapshot: dict | None = None
+        self.live_counts = live_counts
+        self.live_count_ids: dict[str, str] = {}
         self.pages = [page for page in ("download", "privacy", "security") if page not in without]
         self.site: Site | None = None
         self.images: dict[str, Path] = {}
@@ -610,12 +616,13 @@ class Builder:
         items += [(page, PAGE_TITLES[page], f"/{page}/") for page in self.pages]
         return items
 
-    def frame(self, title: str, main: str, current: str, description: str | None = None) -> str:
+    def frame(self, title: str, main: str, current: str, description: str | None = None,
+              counter_script: bool = False) -> str:
         links = []
         for key, label, href in self.nav():
             current_attr = ' aria-current="page"' if key == current else ""
             links.append(f'<li><a href="{href}"{current_attr}>{esc(label)}</a></li>')
-        footer = ['FileCat is MIT-licensed. This website uses no cookies, scripts or resources from other sites.']
+        footer = ['FileCat is MIT-licensed. This website uses no cookies or resources from other sites.']
         footer_links = [f'<a href="/{page}/">{PAGE_TITLES[page]}</a>' for page in ("privacy", "security")
                         if page in self.pages]
         if footer_links:
@@ -627,6 +634,7 @@ class Builder:
             stamp = at.strftime("%Y-%m-%dT%H:%M:%SZ")
             shown = f"{at.day} {MONTHS[at.month - 1]} {at.year}, {at.hour:02}:{at.minute:02}:{at.second:02} UTC"
             updated = f'<time class="site-updated" datetime="{stamp}">Updated {shown}</time>\n'
+        script = '<script src="/download/live-counts.js" defer></script>\n' if counter_script else ''
         return (
             "<!DOCTYPE html>\n"
             '<html lang="en">\n'
@@ -638,6 +646,7 @@ class Builder:
             f"{meta}"
             '<link rel="icon" href="/favicon.ico">\n'
             '<link rel="stylesheet" href="/site.css">\n'
+            f"{script}"
             "</head>\n"
             "<body>\n"
             '<header class="site-header">\n<div class="inner">\n'
@@ -688,6 +697,8 @@ class Builder:
         return resolve
 
     def _site_link(self, path: str, fragment: str, href: str) -> str | None:
+        if self.live_counts and path.lstrip("/") in self.live_count_ids and not fragment:
+            return f"/download/counter.php?id={self.live_count_ids[path.lstrip('/')]}"
         first = path.strip("/").split("/")[0]
         if first in self.without:
             return None
@@ -712,6 +723,8 @@ class Builder:
     # the build
 
     def build(self) -> dict:
+        if self.live_counts and self.count_snapshot_path is not None:
+            raise BuildError("live counts and a static count snapshot are mutually exclusive")
         if self.out.exists() and any(self.out.iterdir()):
             raise BuildError(f"{self.out} is not empty")
         for page in self.without:
@@ -725,9 +738,16 @@ class Builder:
             seen.add(version)
             releases.append(load_release(self.repo, version, folder))
         releases.sort(key=lambda r: version_key(r.version), reverse=True)
+        if self.live_counts and not releases:
+            raise BuildError("live counts need at least one published release")
         if self.update_version and self.update_version not in seen:
             raise BuildError(f"--update-files {self.update_version}: that release is not part of this build, so "
                              "the update files would offer a page that is not there")
+        if self.count_snapshot_path is not None:
+            try:
+                self.count_snapshot = dc.load_snapshot(self.count_snapshot_path)
+            except dc.CountsError as error:
+                raise BuildError(str(error)) from error
         contact = contact_address(self.repo)
         self.out.mkdir(parents=True, exist_ok=True)
         site_root = self.out / "site"
@@ -738,15 +758,33 @@ class Builder:
         site.write("site.css", lf_text(CONTENT / "site.css"))
         site.write("favicon.ico", favicon(self.repo))
         site.copy("filecat-icon-72.png", self.repo / "docs" / "images" / "filecat-icon-72.png")
-        site.write(".htaccess", lf_text(CONTENT / "htaccess"))
+        apache = lf_text(CONTENT / "htaccess")
+        for release in releases:
+            appimage = f"FileCat-{release.version}-x86_64.AppImage"
+            if any(item.name == appimage for item in release.files):
+                apache += (
+                    "\n# A version-independent URL for the latest published x86_64 AppImage.\n"
+                    r"RewriteRule ^download/latest/FileCat-x86_64\.AppImage$ "
+                    f"/releases/{release.version}/{appimage} [R=302,L]\n"
+                    'Header always set Cache-Control "no-store" '
+                    '"expr=%{REQUEST_URI} == \'/download/latest/FileCat-x86_64.AppImage\'"\n'
+                )
+                break
+        site.write(".htaccess", apache)
 
         self.home(releases, contact)
-        for doc, page in DOC_PAGES.items():
-            if page in self.pages:
-                self.document(doc, page)
         self.releases_index(releases)
         for release in releases:
             self.release_page(release)
+        if self.live_counts:
+            template = lf_text(CONTENT / "counter.php")
+            allowlist = "\n".join(
+                f"    '{id_}' => '/{path}'," for path, id_ in sorted(self.live_count_ids.items()))
+            site.write("download/counter.php", template.replace("/* FILECAT_ALLOWLIST */", allowlist))
+            site.write("download/live-counts.js", lf_text(CONTENT / "live-counts.js"))
+        for doc, page in DOC_PAGES.items():
+            if page in self.pages:
+                self.document(doc, page)
         if self.update_version:
             self.update_files(releases)
         self.images.setdefault("screenshots/ubuntu/ClassicDark.png",
@@ -766,6 +804,10 @@ class Builder:
             if self.updated_at else None,
             "files": inventory(site_root),
         }
+        if self.count_snapshot_path is not None:
+            manifest["download_counts_sha256"] = sha256_file(self.count_snapshot_path)
+        if self.live_counts:
+            manifest["live_download_counts"] = True
         (self.out / "site-manifest.json").write_bytes(
             (json.dumps(manifest, indent=2, ensure_ascii=False) + "\n").encode("utf-8"))
         return manifest
@@ -835,12 +877,6 @@ class Builder:
     def release_page(self, release: Release):
         version = release.version
         doc = f"docs/release/{version}/RELEASE_NOTES_{version}.md"
-        notes = self.render(release.notes, doc)
-        if notes.title != f"FileCat {version}":
-            raise BuildError(f"{doc}: its first heading must be '# FileCat {version}'")
-        for own in ("release-files", "packed-sources", "checksums"):
-            if own in notes.ids:
-                raise BuildError(f"{doc}: the heading id {own!r} is the release page's own")
         base = f"releases/{version}"
         for item in release.files:
             self.site.copy(f"{base}/{item.name}", release.folder / item.name)
@@ -854,28 +890,76 @@ class Builder:
         self.site.write(f"{base}/SHA256SUMS", sums)
         sums_bytes = sums.encode("utf-8")
         checksum = ReleaseFile("SHA256SUMS", len(sums_bytes), hashlib.sha256(sums_bytes).hexdigest(), "checksums")
+        if self.live_counts:
+            for item in listed + [checksum]:
+                path = f"{base}/{item.name}"
+                id_ = hashlib.sha256(path.encode("ascii")).hexdigest()[:24]
+                if id_ in self.live_count_ids.values():
+                    raise BuildError(f"download counter ID collision for {path}")
+                self.live_count_ids[path] = id_
+        notes = self.render(release.notes, doc)
+        if notes.title != f"FileCat {version}":
+            raise BuildError(f"{doc}: its first heading must be '# FileCat {version}'")
+        for own in ("release-files", "packed-sources", "checksums"):
+            if own in notes.ids:
+                raise BuildError(f"{doc}: the heading id {own!r} is the release page's own")
+        counts = None
+        count_through = None
+        if self.count_snapshot is not None:
+            try:
+                counts, count_through = dc.counts_for_release(
+                    self.count_snapshot, version, [item.name for item in listed] + [checksum.name])
+            except dc.CountsError as error:
+                raise BuildError(str(error)) from error
 
         def rows(items: list[ReleaseFile]) -> str:
             out = []
             for item in items:
-                out.append(f'<tr><td><a href="/{base}/{esc(item.name)}">{esc(item.name)}</a></td>'
-                           f'<td class="num">{item.size:,}</td><td class="num">{mib(item.size)}</td>'
+                count_cell = ""
+                if self.count_snapshot is not None:
+                    count_cell = (f'<td class="num">{counts[item.name]:,}</td>' if counts is not None
+                                  else '<td class="num">—</td>')
+                path = f"{base}/{item.name}"
+                href = f"/download/counter.php?id={self.live_count_ids[path]}" if self.live_counts else f"/{path}"
+                if self.live_counts:
+                    count_cell = f'<td class="num" data-count-id="{self.live_count_ids[path]}">—</td>'
+                out.append(f'<tr><td><a href="{href}">{esc(item.name)}</a></td>'
+                           f'{count_cell}<td class="num">{item.size:,}</td><td class="num">{mib(item.size)}</td>'
                            f'<td><code class="hash">{item.sha256}</code></td></tr>')
             return "\n".join(out)
 
-        head = ('<thead><tr><th>File</th><th class="right">Bytes</th><th class="right">MiB</th>'
-                "<th>SHA-256</th></tr></thead>")
+        count_head = '<th class="right">Download starts</th>' if self.live_counts else (
+            '<th class="right">Downloads</th>' if self.count_snapshot is not None else "")
+        head = (f'<thead><tr><th>File</th>{count_head}<th class="right">Bytes</th><th class="right">MiB</th>'
+                '<th>SHA-256</th></tr></thead>')
+        columns = 5 if self.count_snapshot is not None or self.live_counts else 4
         groups = []
         for platform in PLATFORMS:
             items = [item for item in release.files if item.group == platform]
             if items:
-                groups.append(f'<tr class="group"><th colspan="4">{PLATFORM_NAMES[platform]}</th></tr>\n'
+                groups.append(f'<tr class="group"><th colspan="{columns}">{PLATFORM_NAMES[platform]}</th></tr>\n'
                               + rows(items))
         count = len(listed) + 1
         meta = (f'<p class="release-meta">Released {release.date} from tag <code>{esc(release.tag)}</code>, commit '
                 f"<code>{release.commit}</code>. {count} files: the {len(release.files)} below, the packed sources "
                 "and SHA256SUMS.</p>")
         body = notes.html.replace("</h1>", "</h1>\n" + meta, 1)
+        count_note = ""
+        if self.live_counts:
+            count_note = ('<p class="release-meta">Counts update when this page loads. They measure starts from '
+                          'website download links, including retries and bots; direct file URLs are not counted. '
+                          'Earlier successful file requests from hosting logs may be included. A dash means counts '
+                          'are temporarily unavailable.</p>')
+        elif self.count_snapshot is not None:
+            if count_through:
+                through = date.fromisoformat(count_through)
+                shown = f"{through.day} {MONTHS[through.month - 1]} {through.year}"
+                count_note = ("<p class=\"release-meta\">Counts are approximate successful file requests "
+                              "(GET 200/206), including retries, partial transfers and bots; "
+                              f"hosting logs through {shown}.</p>")
+            else:
+                count_note = ("<p class=\"release-meta\">Counts await the first completed daily "
+                              "hosting log archive. A dash means data is pending.</p>")
         selection = ("<p>FileCat's sources at tag <code>{tag}</code>: <code>src/</code>, <code>licenses/</code> and "
                      "<code>eng/</code> (without <code>eng/validation/</code> and <code>eng/ci/</code>), with the "
                      "build files around them, under <code>FileCat-{version}/</code>. The documentation, tests and "
@@ -885,7 +969,9 @@ class Builder:
             "",
             '<h2 id="release-files">Files</h2>',
             f"<p>Every file of FileCat {esc(version)}, from its three manifests, with its size and SHA-256. "
-            f"Each name downloads from <code>{SITE_ORIGIN}/{base}/</code>.</p>",
+            + (f"Each name uses a website link to its static file under <code>{SITE_ORIGIN}/{base}/</code>.</p>"
+               if self.live_counts else f"Each name downloads from <code>{SITE_ORIGIN}/{base}/</code>.</p>"),
+            count_note,
             f'<div class="table-wrap">\n<table class="files">\n{head}\n<tbody>\n'
             + "\n".join(groups) + "\n</tbody>\n</table>\n</div>",
             '<h2 id="packed-sources">Packed sources</h2>',
@@ -899,7 +985,8 @@ class Builder:
             f'<div class="table-wrap">\n<table class="files">\n{head}\n<tbody>\n{rows([checksum])}\n</tbody>\n'
             "</table>\n</div>",
         ])
-        self.site.write(f"{base}/index.html", self.frame(f"FileCat {version}", body, "releases"))
+        self.site.write(f"{base}/index.html", self.frame(f"FileCat {version}", body, "releases",
+                                                        counter_script=self.live_counts))
 
     def update_files(self, releases: list[Release]):
         """docs/UPDATE_CHANNEL.md: stable.json names the newest stable release, preview.json the newest of all."""
@@ -919,6 +1006,28 @@ class Builder:
             body = {"schema": "filecat-update/1", "version": target.version,
                     "page": f"{SITE_ORIGIN}/releases/{target.version}/", "published": target.published}
             self.site.write(f"update/v1/{name}", json.dumps(body, indent=2) + "\n")
+        if stable_target is not None:
+            self.scoop_manifest(stable_target)
+
+    def scoop_manifest(self, release: Release):
+        archive = f"FileCat-{release.version}-win-x64-portable.zip"
+        asset = next((file for file in release.files if file.name == archive), None)
+        if asset is None:
+            return
+        body = {
+            "version": release.version,
+            "description": "Keyboard-first, dual-pane file manager",
+            "homepage": SITE_ORIGIN + "/",
+            "license": "MIT",
+            "architecture": {
+                "64bit": {"url": f"{SITE_ORIGIN}/releases/{release.version}/{asset.name}",
+                          "hash": asset.sha256},
+            },
+            "bin": "FileCat.exe",
+            "shortcuts": [["FileCat.exe", "FileCat"]],
+            "persist": "Data",
+        }
+        self.site.write("scoop/filecat.json", json.dumps(body, indent=2) + "\n")
 
 
 # ---------------------------------------------------------------------------------------------------- validation
@@ -995,6 +1104,9 @@ def validate_site(root: Path, contact: str, pages: list[str], copied: set[str] =
                 target = normalized.lstrip("/")
                 if target == "" or target.endswith("/"):
                     target += "index.html"
+            if target in {"apt/index.html", "arch/index.html", "snap/index.html"} and tag == "a" and attr == "href" and not parts.fragment:
+                # The signed Linux package channels publish their landing pages independently.
+                continue
             if target not in files:
                 problems.append(f"{rel}: {attr}={ref!r} points at {target}, which the site does not have")
                 continue
@@ -1034,9 +1146,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--release", action="append", default=[], type=parse_release, metavar="VERSION=FOLDER",
                         help="a published release and the folder with its files and manifests")
     parser.add_argument("--update-files", metavar="VERSION",
-                        help="also write /update/v1/stable.json and preview.json for this release")
+                        help="also write the release update indexes and stable Scoop manifest")
     parser.add_argument("--updated-at", type=utc_stamp, metavar="YYYY-MM-DDTHH:MM:SSZ",
                         help="UTC time shown in each page header; required when publishing HTML")
+    parser.add_argument("--download-counts", type=Path, metavar="SNAPSHOT",
+                        help="offline aggregate HTTP-log snapshot for per-file release counts")
+    parser.add_argument("--live-download-counts", action="store_true",
+                        help="route website release links through the private MySQL backed live counter")
     parser.add_argument("--without", action="append", default=[], metavar="PAGE",
                         help="leave out download, privacy or security")
     parser.add_argument("--pack-sources", metavar="REF", help="only write the packed sources of REF")
@@ -1053,7 +1169,7 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"{sha256_file(path)}  {path.stat().st_size:>12,}  {path.name}")
             return 0
         manifest = Builder(repo, args.out.resolve(), args.release, args.update_files, set(args.without),
-                           args.updated_at).build()
+                           args.updated_at, args.download_counts, args.live_download_counts).build()
     except BuildError as error:
         print(f"build_site: {error}", file=sys.stderr)
         return 1

@@ -1,9 +1,9 @@
-FileCat 1.1.0: packed sources
+FileCat 1.1.1: packed sources
 
-Version: 1.1.0
-Source: tag v1.1.0, commit 59f67dd1254a58707fb5eee3c04a1ddb0d5f2e19 (2026-12-10T21:37:23Z)
+Version: 1.1.1
+Source: tag v1.1.1, commit f2076f49bcb3f7a97980c4c36356cef7cabd0e81 (2026-12-11T23:22:21Z)
 
-This archive holds a selection of that commit's files, unchanged, under FileCat-1.1.0/:
+This archive holds a selection of that commit's files, unchanged, under FileCat-1.1.1/:
 Included: src/, FileCat's applications and libraries.
 Included: licenses/, the license texts and notices of FileCat's dependencies.
 Included: eng/, the build, packaging and notice tools, without eng/validation/ and eng/ci/.

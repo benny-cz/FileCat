@@ -225,6 +225,10 @@ ARM64, a `.deb` and a server tarball for Linux, and an archive for macOS. It ref
 administrator or root. F1 or `?` opens a searchable Help; on Linux and macOS, a manual page
 describes the options.
 
+Ubuntu amd64 users can also try the [signed, strictly confined Snap preview](https://www.filecat.eu/snap/).
+The preview takes the shared FileCat launch lock exclusively during the session. Close other FileCat
+windows and terminals before starting it. Its updates are installed manually from FileCat.eu.
+
 [![filecat-tui with two panels: Projects active with two files marked and the cursor on release-notes.md, Backup as the target, and the F-key bar below](docs/screenshots/terminal/filecat-tui-panels.png)](docs/screenshots/terminal/filecat-tui-panels.png)
 
 *Projects is active with two files marked; Backup is the target. Names take the terminal's own
@@ -319,6 +323,109 @@ refused Windows 10. The ARM64 installer needs Windows 11.
 Windows provides MTP, Registry and native Shell actions. The Unix builds use their own trash,
 permission, keyring and device-authorization paths. See [what works where](docs/CAPABILITIES.md)
 for differences by platform and location.
+
+### APT, Scoop and other channels
+
+#### Install with Scoop on Windows x64
+
+Install from the FileCat.eu manifest with `scoop install https://www.filecat.eu/scoop/filecat.json`.
+Run `scoop update filecat` for later releases.
+
+If you installed FileCat from the former GitHub bucket, back up `Data` from the directory shown by
+`scoop prefix filecat`. Run `scoop uninstall filecat`, install from the website manifest, then restore
+`Data` into the new installation before launching FileCat.
+
+#### Run the AppImage on Linux x86_64
+
+Use the permanent download URL for the current desktop preview. Before running it, compare the SHA-256
+with the AppImage entry on the current [FileCat release page](https://www.filecat.eu/releases/).
+
+```sh
+curl -fL -o FileCat-x86_64.AppImage https://www.filecat.eu/download/latest/FileCat-x86_64.AppImage
+sha256sum FileCat-x86_64.AppImage
+```
+
+On first use, set up the machine launch guard. Skip this step if a FileCat package or setup script
+already provisioned it on this machine.
+
+```sh
+printf 'f /run/lock/filecat-launch-v1.admission 0644 root root -\nf /run/lock/filecat-launch-v1.active 0644 root root -\n' |
+  sudo tee /etc/tmpfiles.d/filecat-launch-guard.conf >/dev/null
+sudo systemd-tmpfiles --create /etc/tmpfiles.d/filecat-launch-guard.conf
+```
+
+Run the AppImage as your regular user. Download from the same URL for later releases.
+
+```sh
+chmod +x FileCat-x86_64.AppImage
+./FileCat-x86_64.AppImage
+```
+
+#### Install from the signed APT repository
+
+The amd64 desktop preview is available for Ubuntu 24.04 LTS and Linux Mint 22.x with the `noble` suite,
+and for Ubuntu 26.04 LTS with `resolute`. Debian 13 users can download the `.deb` from the
+[FileCat release page](https://www.filecat.eu/releases/).
+
+Download the archive signing key and display its fingerprint.
+
+```sh
+curl -fSLO https://www.filecat.eu/apt/filecat-archive-keyring.gpg
+gpg --show-keys --with-fingerprint filecat-archive-keyring.gpg
+```
+
+Verify that the fingerprint is `7200 7348 715F BBAC 8247 6A5A 74DC 017E 83E6 0E41` before trusting the key.
+
+```sh
+sudo install -Dm0644 filecat-archive-keyring.gpg /etc/apt/keyrings/filecat-archive-keyring.gpg
+```
+
+Replace `YOUR_SUITE` with `noble` or `resolute` as listed above. If you have an older FileCat APT source
+from GitHub Pages, replace that entry with the FileCat.eu source below.
+
+```sh
+sudo tee /etc/apt/sources.list.d/filecat.sources >/dev/null <<'EOF'
+Types: deb
+URIs: https://www.filecat.eu/apt/
+Suites: YOUR_SUITE
+Components: main
+Architectures: amd64
+Signed-By: /etc/apt/keyrings/filecat-archive-keyring.gpg
+EOF
+sudo apt update
+sudo apt install filecat
+```
+
+For later releases, run `sudo apt update` followed by `sudo apt install --only-upgrade filecat`.
+[FileCat APT repository](https://www.filecat.eu/apt/)
+
+### Install on Arch Linux
+
+FileCat's x86_64 preview is available from the signed pacman repository on FileCat.eu.
+Download the archive signing key and display its fingerprint.
+
+```sh
+curl -fSLO https://www.filecat.eu/apt/filecat-archive-keyring.gpg
+gpg --show-keys --with-fingerprint filecat-archive-keyring.gpg
+```
+
+Verify that the fingerprint is `7200 7348 715F BBAC 8247 6A5A 74DC 017E 83E6 0E41` before trusting the key.
+
+```sh
+sudo pacman-key --add filecat-archive-keyring.gpg
+sudo pacman-key --lsign-key 72007348715FBBAC82476A5A74DC017E83E60E41
+```
+
+Add the repository to `/etc/pacman.conf`.
+
+```ini
+[filecat]
+SigLevel = Required TrustedOnly
+Server = https://www.filecat.eu/arch/$arch
+```
+
+Install with `sudo pacman -Syu filecat-bin`. Later releases arrive through `sudo pacman -Syu`.
+[FileCat for Arch Linux](https://www.filecat.eu/arch/)
 
 ## Development and validation
 

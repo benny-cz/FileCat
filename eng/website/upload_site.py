@@ -126,9 +126,11 @@ def release_of(path: str) -> str | None:
 
 
 def gate_of(path: str) -> str | None:
-    """What allows this path to be uploaded: 'update', 'release:VERSION', or None for an ordinary page."""
-    if path.startswith("update/"):
+    """Return the publication gate for release, update, and APT files."""
+    if path.startswith("update/") or path == "scoop/filecat.json":
         return "update"
+    if path.startswith("apt/"):
+        return "apt"
     version = release_of(path)
     return f"release:{version}" if version else None
 
@@ -140,6 +142,17 @@ def order_key(path: str):
         return (9, 0, path)
     if path.startswith("update/"):
         return (8, 0, path)
+    if path == "scoop/filecat.json":
+        return (4, 0, path)
+    if path.startswith("apt/"):
+        if path.startswith("apt/pool/") or "/by-hash/" in path:
+            return (0, 0, path)
+        if path.endswith(("/Release", "/Release.gpg")):
+            return (6, 0, path)
+        if path.endswith("/InRelease"):
+            return (7, 0, path)
+        if path == "apt/index.html":
+            return (7, 1, path)
     if release_of(path) and not path.endswith("/index.html"):
         return (0, 0, path)
     if path.endswith(".html"):
@@ -325,7 +338,7 @@ class Plan:
 
 
 def make_plan(local: dict[str, LocalFile], remote, allow_update: bool = False, allow_releases: set[str] = frozenset(),
-              delete: list[str] = ()) -> Plan:
+              delete: list[str] = (), *, allow_apt: bool = False) -> Plan:
     plan = Plan()
     files, dirs, other = remote.tree()
     for path in other:
@@ -351,6 +364,10 @@ def make_plan(local: dict[str, LocalFile], remote, allow_update: bool = False, a
         gate = gate_of(path)
         if gate == "update" and not allow_update:
             plan.refused.append(f"{path}: an update file; publishing those needs --allow-update-files")
+        elif gate == "apt" and not allow_apt:
+            plan.refused.append(f"{path}: an APT file; publishing those needs --allow-apt-files")
+        elif gate == "apt" and path in plan.replace and (path.startswith("apt/pool/") or "/by-hash/" in path):
+            plan.refused.append(f"{path}: an immutable APT package or by-hash index")
         elif gate and gate.startswith("release:") and gate[len("release:"):] not in allow_releases:
             version = gate[len("release:"):]
             plan.refused.append(f"{path}: a file of release {version}; publishing it needs --allow-release {version}")
@@ -447,7 +464,8 @@ def upload_file(remote, item: LocalFile, log=print):
     log(f"  published  {item.path}")
 
 
-def publish(remote, plan: Plan, local: dict[str, LocalFile], backup_dir: Path | None, check_home=None, log=print):
+def publish(remote, plan: Plan, local: dict[str, LocalFile], backup_dir: Path | None,
+            check_home=None, check_counter=None, cutover_receipt: Path | None = None, log=print):
     if plan.refused:
         raise UploadError("the plan has refusals; nothing was changed")
     if plan.replace and backup_dir is None:
@@ -465,10 +483,20 @@ def publish(remote, plan: Plan, local: dict[str, LocalFile], backup_dir: Path | 
     for directory in plan.mkdirs:
         remote.mkdir(directory)
         log(f"  mkdir      {directory}/")
+    cutover_recorded = False
     for path in plan.changes:
         if path == ".htaccess":
             continue
+        if path.endswith(".html") and cutover_receipt is not None and not cutover_recorded:
+            at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+            cutover_receipt.write_text(at + "\n", encoding="ascii")
+            log(f"  live counter cutover before first page change: {at} ({cutover_receipt})")
+            cutover_recorded = True
         upload_file(remote, local[path], log)
+        if path == "download/counter.php" and check_counter is not None:
+            problem = check_counter()
+            if problem:
+                raise UploadError(f"counter preflight failed before changing public pages: {problem}")
     for path in plan.delete:
         remote.delete(path)
         log(f"  deleted    {path}")
@@ -500,7 +528,8 @@ def http_get(url: str, timeout: float = 60, max_bytes: int | None = None) -> tup
     else:
         conn = http.client.HTTPConnection(parts.hostname, parts.port or 80, timeout=timeout)
     try:
-        conn.request("GET", parts.path or "/", headers={"User-Agent": USER_AGENT, "Accept-Encoding": "identity"})
+        target = (parts.path or "/") + ("?" + parts.query if parts.query else "")
+        conn.request("GET", target, headers={"User-Agent": USER_AGENT, "Accept-Encoding": "identity"})
         response = conn.getresponse()
         headers = {}
         for name, value in response.getheaders():
@@ -530,12 +559,27 @@ def home_problem(get=http_get) -> str | None:
     return None
 
 
-def verify(local: dict[str, LocalFile], paths: list[str], get=http_get, log=print) -> list[str]:
+def verify(local: dict[str, LocalFile], paths: list[str], get=http_get, log=print, remote=None,
+           check_live_redirect: bool = False) -> list[str]:
     problems = []
     for path in sorted(paths, key=order_key):
         if path == ".htaccess":
             continue
         item = local[path]
+        if path.endswith(".php"):
+            if remote is None:
+                problems.append(f"{path}: FTPS source verification needs a remote connection")
+                continue
+            try:
+                digest = hashlib.sha256(remote.read(path)).hexdigest()
+            except (OSError, ftplib.Error) as error:
+                problems.append(f"{path}: cannot read PHP source over FTPS ({error})")
+                continue
+            if digest != item.sha256:
+                problems.append(f"{path}: FTPS source SHA-256 {digest}, expected {item.sha256}")
+            else:
+                log(f"  FTPS SHA-256 matches  {path}")
+            continue
         url = url_for(path)
         try:
             status, _, body = get(url)
@@ -549,6 +593,32 @@ def verify(local: dict[str, LocalFile], paths: list[str], get=http_get, log=prin
             problems.append(f"{url}: SHA-256 {digest}, the site's file has {item.sha256}")
         else:
             log(f"  200  SHA-256 matches  {url}")
+    if "download/counter.php" in local:
+        url = SITE + "/download/counter.php"
+        source = local["download/counter.php"].source.read_text(encoding="utf-8")
+        destinations = dict(re.findall(r"^\s*'([0-9a-f]{24})' => '(/releases/[^']+)',", source, re.MULTILINE))
+        try:
+            status, headers, body = get(url)
+            counts = json.loads(body) if status == 200 else None
+            if status != 200 or not isinstance(counts, dict) or any(
+                    not re.fullmatch(r"[0-9a-f]{24}", key) or type(value) is not int or value < 0
+                    for key, value in counts.items()) or set(counts) != set(destinations):
+                problems.append(f"{url}: count read is unavailable or malformed (status {status})")
+            else:
+                log(f"  200  valid live count JSON  {url}")
+            bad_status, _, _ = get(url + "?id=not-allowed")
+            if bad_status != 404:
+                problems.append(f"{url}: unknown ID answered {bad_status}, expected 404")
+            if check_live_redirect:
+                check_id, destination = next((id_, path) for id_, path in destinations.items()
+                                             if path.endswith("/SHA256SUMS"))
+                start_status, start_headers, _ = get(url + "?id=" + check_id)
+                if start_status != 302 or start_headers.get("location") != [destination]:
+                    problems.append(f"{url}: test download did not redirect to its fixed static file")
+                else:
+                    log(f"  302  test download -> {destination} (one count added)")
+        except (OSError, http.client.HTTPException, ValueError, TypeError) as error:
+            problems.append(f"{url}: live counter check failed ({error})")
     for start, expected in REDIRECT_CHECKS:
         try:
             status, headers, _ = get(start)
@@ -604,7 +674,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--publish", action="store_true", help="upload; without it the run only prints the plan")
     parser.add_argument("--verify", action="store_true", help="only fetch every file over HTTPS and check it")
     parser.add_argument("--backup-dir", type=Path, help="where replaced files' old bytes are saved first")
-    parser.add_argument("--allow-update-files", action="store_true", help="allow uploading /update/v1/ files")
+    parser.add_argument("--allow-update-files", action="store_true",
+                        help="allow uploading /update/v1/ files and the stable Scoop manifest")
+    parser.add_argument("--allow-apt-files", action="store_true", help="allow uploading the signed /apt/ snapshot")
     parser.add_argument("--allow-release", action="append", default=[], metavar="VERSION",
                         help="allow uploading /releases/VERSION/")
     parser.add_argument("--delete", action="append", default=[], metavar="PATH",
@@ -615,14 +687,20 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Site: {args.site / 'site'}: {len(local)} files; releases {manifest.get('releases') or 'none'}; "
               f"update files {manifest.get('update_files') or 'none'}")
         if args.verify:
-            problems = verify(local, list(local))
+            remote = FtpRemote.connect() if "download/counter.php" in local else None
+            try:
+                problems = verify(local, list(local), remote=remote)
+            finally:
+                if remote is not None:
+                    remote.close()
             for problem in problems:
                 print(f"  PROBLEM    {problem}")
             return 1 if problems else 0
         remote = FtpRemote.connect()
         try:
             print(f"Server: ftps://{HOST}{WEB_ROOT} as {USER} ({remote.tls})")
-            plan = make_plan(local, remote, args.allow_update_files, set(args.allow_release), args.delete)
+            plan = make_plan(local, remote, args.allow_update_files, set(args.allow_release), args.delete,
+                             allow_apt=args.allow_apt_files)
             print("Plan:")
             print(describe(plan, local))
             if not args.publish:
@@ -631,11 +709,16 @@ def main(argv: list[str] | None = None) -> int:
                 return 1 if plan.refused else 0
             changed = plan.changes
             require_fresh_page_headers(manifest, local, plan, remote)
-            publish(remote, plan, local, args.backup_dir, check_home=home_problem)
+            receipt = (args.site / f"live-counts-cutover-{datetime.now(timezone.utc):%Y%m%dT%H%M%SZ}.txt"
+                       if "download/counter.php" in changed and any(p.endswith(".html") for p in changed) else None)
+            publish(remote, plan, local, args.backup_dir, check_home=home_problem,
+                    check_counter=lambda: next(iter(verify(local, [], log=lambda *_: None)), None),
+                    cutover_receipt=receipt)
+            print("Checking over HTTPS and FTPS:")
+            problems = verify(local, changed, remote=remote,
+                              check_live_redirect="download/counter.php" in changed)
         finally:
             remote.close()
-        print("Checking over HTTPS:")
-        problems = verify(local, changed)
         for problem in problems:
             print(f"  PROBLEM    {problem}")
         return 1 if problems else 0

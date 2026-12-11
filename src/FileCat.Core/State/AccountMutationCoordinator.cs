@@ -45,6 +45,17 @@ public sealed partial class AccountMutationCoordinator(string root) : IDisposabl
     public static AccountMutationCoordinator OpenInstalledLinux(MachineLaunchGuard permit) =>
         OpenAfterPermit(permit, InstalledLinuxRoot, requireTmpfs: true);
 
+    internal static AccountMutationCoordinator OpenLinuxSingleHost(MachineLaunchGuard permit)
+    {
+        if (!permit.IsSingleHost)
+            throw new IOException("A machine-wide exclusive lease is required for single-host operation.");
+        return permit.WithOrdinaryStartupPermit(() => new AccountMutationCoordinator(AppContext.BaseDirectory)
+        {
+            _installedPermit = permit,
+            _kernelOwner = permit.HoldOrdinaryWork,
+        });
+    }
+
     internal static AccountMutationCoordinator OpenAfterPermit(MachineLaunchGuard permit, string candidateRoot,
         bool requireTmpfs = false)
     {

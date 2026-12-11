@@ -38,6 +38,9 @@ $artifacts = if ([string]::IsNullOrWhiteSpace($ArtifactDirectory)) {
     [IO.Path]::GetFullPath($ArtifactDirectory)
 }
 $project = Join-Path $root "src/FileCat.App/FileCat.App.csproj"
+[xml]$buildTargets = Get-Content -LiteralPath (Join-Path $root 'Directory.Build.targets') -Raw
+$runtimeMinimum = $buildTargets.SelectSingleNode('/Project/PropertyGroup/FileCatServicedRuntimeVersion').InnerText
+if ($runtimeMinimum -notmatch '^[0-9]+\.[0-9]+\.[0-9]+$') { throw 'The serviced .NET runtime version is missing or invalid.' }
 $publish = Join-Path $artifacts "publish/$Runtime"
 $fdd = Join-Path $artifacts "publish/$Runtime-fdd"
 $sourceCommit = @(& git -C $root rev-parse HEAD)[0].Trim()
@@ -111,7 +114,7 @@ if (-not $FromPayload) {
     # Its administrator window, too, must not run a startup hook that the account's environment names (I644).
     Write-Host "Publishing framework-dependent $Runtime"
     dotnet publish $project -c $Configuration -r $Runtime --self-contained false -p:PublishReadyToRun=true `
-        @versionArgs -p:DebugType=embedded -p:StartupHookSupport=false -o $fdd
+        @versionArgs -p:FileCatFrameworkDependentRelease=true -p:DebugType=embedded -p:StartupHookSupport=false -o $fdd
     if ($LASTEXITCODE -ne 0) { throw "framework-dependent publish failed" }
 
     # The per-plan administrator helper (ADR-14) sits beside FileCat.exe; it runs only from Program Files.
@@ -128,7 +131,7 @@ if (-not $FromPayload) {
         @versionArgs -p:DebugType=embedded -o $publish
     if ($LASTEXITCODE -ne 0) { throw "Shell helper publish failed" }
     dotnet publish $shellHost -c $Configuration -r $Runtime --self-contained false -p:PublishReadyToRun=true `
-        @versionArgs -p:DebugType=embedded -o $fdd
+        @versionArgs -p:FileCatFrameworkDependentRelease=true -p:DebugType=embedded -o $fdd
     if ($LASTEXITCODE -ne 0) { throw "framework-dependent Shell helper publish failed" }
 
     # A notice folder whose SHA256SUMS has the reviewed hash and lists exactly its other files, each with its bytes.
@@ -183,6 +186,14 @@ if (-not $FromPayload) {
 }
 
 $expectedMachine = if ($Runtime -eq 'win-arm64') { 0xAA64 } else { 0x8664 }
+foreach ($config in @('FileCat.runtimeconfig.json', 'FileCat.ShellHost.runtimeconfig.json')) {
+    $runtimeOptions = (Get-Content -LiteralPath (Join-Path $fdd $config) -Raw | ConvertFrom-Json).runtimeOptions
+    $frameworks = @($runtimeOptions.framework) + @($runtimeOptions.frameworks)
+    $netCore = @($frameworks | Where-Object { $_.name -eq 'Microsoft.NETCore.App' })
+    if ($netCore.Count -ne 1 -or $netCore[0].version -ne $runtimeMinimum) {
+        throw "The framework-dependent $config must require at least .NET $runtimeMinimum."
+    }
+}
 foreach ($payload in @($publish, $fdd)) {
     $kind = if ($payload -eq $publish) { 'self-contained' } else { 'framework-dependent' }
     $runtimeConfig = Get-Content -LiteralPath (Join-Path $payload 'FileCat.runtimeconfig.json') -Raw | ConvertFrom-Json

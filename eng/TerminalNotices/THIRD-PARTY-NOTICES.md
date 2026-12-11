@@ -7,8 +7,8 @@ SHA-256. A package of the resolved graph that a given payload does not carry is 
 
 | Component | Version | License (as declared) | Retained texts |
 |---|---|---|---|
-| .NET runtime and libraries | 10.0.14 | MIT | `licenses/dependencies/runtime/` (the pack for the payload's RID) |
-| .NET application host (`Microsoft.NETCore.App.Host.<rid>`) | 10.0.14 | MIT | the runtime pack's texts |
+| .NET runtime and libraries | 10.0.16 | MIT | `licenses/dependencies/runtime/` (the pack for the payload's RID) |
+| .NET application host (`Microsoft.NETCore.App.Host.<rid>`) | 10.0.16 | MIT | the runtime pack's texts |
 | BouncyCastle.Cryptography | 2.7.0 | MIT | `licenses/dependencies/nuget/bouncycastle.cryptography/2.7.0/LICENSE.md` |
 | ColorHelper | 1.8.1 | MIT | `licenses/dependencies/spdx/MIT/f715b3660bb164c3d0b81cba9ce94e3c558c4048/MIT.txt` |
 | FluentFTP | 55.0.0 | MIT | `licenses/dependencies/nuget/fluentftp/55.0.0/LICENSE.TXT` |
@@ -36,10 +36,10 @@ SHA-256. A package of the resolved graph that a given payload does not carry is 
 | System.CodeDom | 10.0.0 | MIT | `licenses/dependencies/nuget/system.codedom/10.0.0/THIRD-PARTY-NOTICES.TXT`, `licenses/dependencies/upstream/dotnet/dotnet/b0f34d51fccc69fd334253924abd8d6853fad7aa/LICENSE.TXT` |
 | System.Diagnostics.DiagnosticSource | 11.0.0 | MIT | `licenses/dependencies/nuget/system.diagnostics.diagnosticsource/11.0.0/THIRD-PARTY-NOTICES.TXT`, `licenses/dependencies/upstream/dotnet/dotnet/297acf930fb0f5c07fd4e51d78e521b4ad2e5d1f/LICENSE.TXT` |
 | System.IO.Abstractions | 23.0.1 | MIT | `licenses/dependencies/upstream/TestableIO/System.IO.Abstractions/c12f3b1dd05fb5728f838a9bfcf5203d9c4eeb67/LICENSE` |
-| System.IO.Pipelines | 11.0.0 | MIT | `licenses/dependencies/nuget/system.io.pipelines/11.0.0/THIRD-PARTY-NOTICES.TXT`, `licenses/dependencies/upstream/dotnet/dotnet/297acf930fb0f5c07fd4e51d78e521b4ad2e5d1f/LICENSE.TXT` |
+| System.IO.Pipelines | 11.0.1 | MIT | `licenses/dependencies/nuget/system.io.pipelines/11.0.1/THIRD-PARTY-NOTICES.TXT`, `licenses/dependencies/upstream/dotnet/dotnet/d203efbcc95e6e682202de9bfe890a1bfd20a3f9/LICENSE.TXT` |
 | System.Management | 10.0.0 | MIT | `licenses/dependencies/nuget/system.management/10.0.0/THIRD-PARTY-NOTICES.TXT`, `licenses/dependencies/upstream/dotnet/dotnet/b0f34d51fccc69fd334253924abd8d6853fad7aa/LICENSE.TXT` |
-| System.Text.Encodings.Web | 11.0.0 | MIT | `licenses/dependencies/nuget/system.text.encodings.web/11.0.0/THIRD-PARTY-NOTICES.TXT`, `licenses/dependencies/upstream/dotnet/dotnet/297acf930fb0f5c07fd4e51d78e521b4ad2e5d1f/LICENSE.TXT` |
-| System.Text.Json | 11.0.0 | MIT | `licenses/dependencies/nuget/system.text.json/11.0.0/THIRD-PARTY-NOTICES.TXT`, `licenses/dependencies/upstream/dotnet/dotnet/297acf930fb0f5c07fd4e51d78e521b4ad2e5d1f/LICENSE.TXT` |
+| System.Text.Encodings.Web | 11.0.1 | MIT | `licenses/dependencies/nuget/system.text.encodings.web/11.0.1/THIRD-PARTY-NOTICES.TXT`, `licenses/dependencies/upstream/dotnet/dotnet/d203efbcc95e6e682202de9bfe890a1bfd20a3f9/LICENSE.TXT` |
+| System.Text.Json | 11.0.1 | MIT | `licenses/dependencies/nuget/system.text.json/11.0.1/THIRD-PARTY-NOTICES.TXT`, `licenses/dependencies/upstream/dotnet/dotnet/d203efbcc95e6e682202de9bfe890a1bfd20a3f9/LICENSE.TXT` |
 | Terminal.Gui | 2.6.0 | MIT | `licenses/dependencies/upstream/tui-cs/Terminal.Gui/5cc059119ba9d2c8d8d8db3bb2f7980d7cea6118/LICENSE` |
 | TestableIO.System.IO.Abstractions | 23.0.1 | MIT | `licenses/dependencies/upstream/TestableIO/System.IO.Abstractions/c12f3b1dd05fb5728f838a9bfcf5203d9c4eeb67/LICENSE` |
 | TestableIO.System.IO.Abstractions.Wrappers | 23.0.1 | MIT | `licenses/dependencies/upstream/TestableIO/System.IO.Abstractions/c12f3b1dd05fb5728f838a9bfcf5203d9c4eeb67/LICENSE` |

@@ -16,6 +16,8 @@
     <ProjectReference Include="../FileCat.Platform.Windows/FileCat.Platform.Windows.csproj" />
     <ProjectReference Include="../FileCat.Recovery/FileCat.Recovery.csproj" />
     <PackageReference Include="Terminal.Gui" />
+    <!-- Pin the patched version independently of Terminal.Gui's transitive configuration libraries. -->
+    <PackageReference Include="System.Text.Json" />
     <InternalsVisibleTo Include="FileCat.Terminal.Tests" />
   </ItemGroup>
 </Project>

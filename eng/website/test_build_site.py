@@ -238,6 +238,66 @@ class SiteWithoutRelease(Fixture):
 
 
 class SiteWithRelease(Fixture):
+    def test_latest_appimage_redirect_uses_the_published_asset(self):
+        appimage = f"FileCat-{VERSION}-x86_64.AppImage"
+        files = {**RELEASE_FILES, "linux": {**RELEASE_FILES["linux"], appimage: b"test AppImage"}}
+        release = make_release(self.temp / "appimage-release", self.commit, files)
+        out, _ = self.build(releases=((VERSION, release),))
+        config = (out / "site/.htaccess").read_text(encoding="utf-8")
+        self.assertIn(
+            rf"RewriteRule ^download/latest/FileCat-x86_64\.AppImage$ /releases/{VERSION}/{appimage} [R=302,L]",
+            config,
+        )
+        self.assertIn('Header always set Cache-Control "no-store"', config)
+        without_appimage, _ = self.build()
+        self.assertNotIn("/download/latest/", (without_appimage / "site/.htaccess").read_text(encoding="utf-8"))
+
+    def test_static_download_counts_show_pending_then_verified_totals(self):
+        snapshot = self.temp / "download-counts-test.json"
+        record = {"schema": "filecat-download-counts/1", "metric": "successful_file_requests",
+                  "coverage": {VERSION: "2026-12-20"}, "archives": {}}
+        snapshot.write_text(json.dumps(record), encoding="utf-8")
+        pending = self.out("pending-counts")
+        build_site.Builder(self.repo, pending, [(VERSION, self.release)], None, set(),
+                           count_snapshot=snapshot).build()
+        page = (pending / "site" / "releases" / VERSION / "index.html").read_text(encoding="utf-8")
+        self.assertIn("Downloads</th>", page)
+        self.assertIn("data is pending", page)
+        self.assertIn('<td class="num">—</td>', page)
+        self.assertIn('colspan="5"', page)
+
+        name = f"FileCat-{VERSION}-win-x64-setup.exe"
+        record["archives"]["2026-12-20"] = {
+            "path": "/log/_data/vh116180/2026/12/20.bz2", "sha256": "0" * 64,
+            "compressed_bytes": 1, "lines": 3, "counts": {f"releases/{VERSION}/{name}": 3}}
+        snapshot.write_text(json.dumps(record), encoding="utf-8")
+        counted = self.out("counted")
+        build_site.Builder(self.repo, counted, [(VERSION, self.release)], None, set(),
+                           count_snapshot=snapshot).build()
+        page = (counted / "site" / "releases" / VERSION / "index.html").read_text(encoding="utf-8")
+        self.assertIn(f'href="/releases/{VERSION}/{name}">{name}</a></td><td class="num">3</td>', page)
+        self.assertIn('hosting logs through 20 Dec 2026', page)
+        self.assertIn('<td class="num">0</td>', page)
+
+    def test_live_counts_route_only_published_site_links(self):
+        out = self.out("live-counts")
+        manifest = build_site.Builder(self.repo, out, [(VERSION, self.release)], None, set(),
+                                      live_counts=True).build()
+        site = out / "site"
+        path = f"releases/{VERSION}/FileCat-{VERSION}-win-x64-setup.exe"
+        id_ = hashlib.sha256(path.encode("ascii")).hexdigest()[:24]
+        page = (site / f"releases/{VERSION}/index.html").read_text(encoding="utf-8")
+        download = (site / "download/index.html").read_text(encoding="utf-8")
+        endpoint = (site / "download/counter.php").read_text(encoding="utf-8")
+        self.assertIn(f'href="/download/counter.php?id={id_}"', page)
+        self.assertIn(f'href="/download/counter.php?id={id_}"', download)
+        self.assertIn(f'data-count-id="{id_}"', page)
+        self.assertIn(f"'{id_}' => '/{path}'", endpoint)
+        self.assertIn('<script src="/download/live-counts.js" defer></script>', page)
+        self.assertNotIn('<script', download)
+        self.assertEqual((site / path).read_bytes(), (self.release / path.rsplit('/', 1)[-1]).read_bytes())
+        self.assertTrue(manifest["live_download_counts"])
+
     def test_release_page_files_and_checksums(self):
         out, manifest = self.build()
         site = out / "site"
@@ -426,12 +486,20 @@ class UpdateFiles(Fixture):
                 written[rel] = json.loads(data)
 
         def release(version):
-            return build_site.Release(version, Path("."), f"v{version}", "0" * 40, 0, [], "")
+            asset = build_site.ReleaseFile(f"FileCat-{version}-win-x64-portable.zip", 10, "a" * 64, "windows")
+            return build_site.Release(version, Path("."), f"v{version}", "0" * 40, 0, [asset], "")
 
         builder.site = Site()
         builder.update_files([release("1.2.0-preview.1"), release("1.1.0"), release("1.0.0")])
         self.assertEqual(written["update/v1/preview.json"]["version"], "1.2.0-preview.1")
         self.assertEqual(written["update/v1/stable.json"]["version"], "1.1.0")
+        scoop = written["scoop/filecat.json"]
+        self.assertEqual(scoop["version"], "1.1.0")
+        self.assertEqual(scoop["persist"], "Data")
+        self.assertEqual(scoop["architecture"]["64bit"], {
+            "url": "https://www.filecat.eu/releases/1.1.0/FileCat-1.1.0-win-x64-portable.zip",
+            "hash": "a" * 64,
+        })
         written.clear()
         builder.update_version = "1.1.0"
         builder.update_files([release("1.2.0-preview.1"), release("1.1.0")])
@@ -591,6 +659,7 @@ class Validation(unittest.TestCase):
     def test_accepts_a_good_site(self):
         self.check({"a/index.html": self.page('<a href="/privacy/#top">p</a> <a href="../privacy/">q</a> '
                                               '<a href="https://www.filecat.eu/security/">s</a> '
+                                              '<a href="https://www.filecat.eu/apt/">APT</a> '
                                               '<a href="https://www.rfc-editor.org/rfc/rfc8259">rfc</a>')}, None)
 
     def test_refusals(self):
@@ -619,6 +688,18 @@ class Versions(unittest.TestCase):
 
 
 class RealRepository(unittest.TestCase):
+    def test_distribution_instructions_match_readme(self):
+        readme = (REPO / "README.md").read_text(encoding="utf-8")
+        downloads = (REPO / "docs/DOWNLOAD.md").read_text(encoding="utf-8")
+        for channel in ("### Install on Arch Linux", "#### Install with Scoop on Windows x64",
+                        "#### Run the AppImage on Linux x86_64", "#### Install from the signed APT repository"):
+            with self.subTest(channel=channel):
+                heading = f"\n{channel}\n"
+                self.assertEqual(readme.count(heading), 1)
+                self.assertEqual(downloads.count(heading), 1)
+                self.assertEqual(readme.split(heading, 1)[1].split("\n##", 1)[0].strip(),
+                                 downloads.split(heading, 1)[1].split("\n##", 1)[0].strip())
+
     def test_the_site_builds_without_releases(self):
         temp = Path(tempfile.mkdtemp(prefix="filecat-website-real-"))
         try:

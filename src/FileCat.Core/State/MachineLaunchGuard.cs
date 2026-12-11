@@ -20,6 +20,7 @@ public sealed partial class MachineLaunchGuard : IDisposable, ILaunchPermit
     private readonly string _root;
     private readonly uint _owner;
     private readonly bool _requireTmpfs;
+    private readonly bool _singleHost;
     private readonly SafeFileHandle _directory;
     private readonly SafeFileHandle _admission;
     private readonly SafeFileHandle _active;
@@ -27,12 +28,13 @@ public sealed partial class MachineLaunchGuard : IDisposable, ILaunchPermit
     private bool _exclusive, _disposed, _invalid, _handlesClosed;
     private int _ordinaryHolds;
 
-    private MachineLaunchGuard(string root, uint owner, bool requireTmpfs, SafeFileHandle directory,
+    private MachineLaunchGuard(string root, uint owner, bool requireTmpfs, bool singleHost, SafeFileHandle directory,
         SafeFileHandle admission, SafeFileHandle active)
     {
         _root = root;
         _owner = owner;
         _requireTmpfs = requireTmpfs;
+        _singleHost = singleHost;
         _directory = directory;
         _admission = admission;
         _active = active;
@@ -41,9 +43,15 @@ public sealed partial class MachineLaunchGuard : IDisposable, ILaunchPermit
     /// <summary>Acquire the pre-provisioned Linux machine endpoint before FileCat-controlled startup writes.</summary>
     public static MachineLaunchGuard OpenInstalled() => Open("/run/lock", expectedOwner: 0, requireTmpfs: true);
 
+    // The confined terminal cannot create the native account lock. Hold the same machine endpoint exclusively for its lifetime.
+    internal static MachineLaunchGuard OpenInstalledSingleHost() =>
+        Open("/run/lock", expectedOwner: 0, requireTmpfs: true, singleHost: true);
+
     /// <summary>Only test fixtures may use a private, pre-created endpoint with a different owner or filesystem.</summary>
-    internal static MachineLaunchGuard OpenFixture(string root, uint expectedOwner) =>
-        Open(root, expectedOwner, requireTmpfs: false);
+    internal static MachineLaunchGuard OpenFixture(string root, uint expectedOwner, bool singleHost = false) =>
+        Open(root, expectedOwner, requireTmpfs: false, singleHost: singleHost);
+
+    internal bool IsSingleHost => _singleHost;
 
     public bool IsExclusive { get { lock (_stateGate) return _exclusive && !_disposed && !_invalid; } }
 
@@ -130,6 +138,12 @@ public sealed partial class MachineLaunchGuard : IDisposable, ILaunchPermit
         if (_invalid) throw new IOException("The machine launch guard lost its shared lease.");
         if (_exclusive) return true;
         if (_ordinaryHolds > 0) return false;
+        if (_singleHost)
+        {
+            VerifyEndpoint();
+            _exclusive = true;
+            return true;
+        }
         if (!TryLock(_admission, LockExclusive | LockNonBlocking)) return false;
         try
         {
@@ -172,6 +186,12 @@ public sealed partial class MachineLaunchGuard : IDisposable, ILaunchPermit
         lock (_stateGate)
         {
             if (!_exclusive || _disposed || _invalid) return;
+            if (_singleHost)
+            {
+                VerifyEndpoint();
+                _exclusive = false;
+                return;
+            }
             _invalid = true;
             if (!TryLock(_active, LockShared | LockNonBlocking))
                 throw new IOException("The machine launch guard could not return to its shared lease.");
@@ -181,7 +201,7 @@ public sealed partial class MachineLaunchGuard : IDisposable, ILaunchPermit
         }
     }
 
-    private static MachineLaunchGuard Open(string root, uint expectedOwner, bool requireTmpfs)
+    private static MachineLaunchGuard Open(string root, uint expectedOwner, bool requireTmpfs, bool singleHost = false)
     {
         if (!OperatingSystem.IsLinux()) throw new PlatformNotSupportedException("The Linux machine launch guard is not a guard for this OS.");
         SafeFileHandle? directory = null, admission = null, active = null;
@@ -196,14 +216,15 @@ public sealed partial class MachineLaunchGuard : IDisposable, ILaunchPermit
                 throw new IOException("A FileCat scan owns machine launch admission; startup was refused.");
             try
             {
-                if (!TryLock(active, LockShared | LockNonBlocking))
-                    throw new IOException("A FileCat scan owns the machine guard; startup was refused.");
+                int mode = singleHost ? LockExclusive : LockShared;
+                if (!TryLock(active, mode | LockNonBlocking))
+                    throw new IOException("Another FileCat session owns the machine guard; startup was refused.");
                 VerifyDirectory(root, directory, expectedOwner, requireTmpfs);
                 VerifyFile(directory, admission, AdmissionName, expectedOwner);
                 VerifyFile(directory, active, ActiveName, expectedOwner);
             }
             finally { LockOrThrow(admission, LockRelease); }
-            var guard = new MachineLaunchGuard(root, expectedOwner, requireTmpfs, directory, admission, active);
+            var guard = new MachineLaunchGuard(root, expectedOwner, requireTmpfs, singleHost, directory, admission, active);
             directory = admission = active = null;
             return guard;
         }
@@ -313,7 +334,7 @@ public sealed partial class MachineLaunchGuard : IDisposable, ILaunchPermit
         _directory.Dispose();
     }
 
-    internal sealed class OrdinaryWorkLease(MachineLaunchGuard owner) : ILaunchWorkLease
+    internal sealed class OrdinaryWorkLease(MachineLaunchGuard owner) : ILaunchWorkLease, IAccountOwnerHold
     {
         private int _released;
         internal bool IsReleased => Volatile.Read(ref _released) != 0;

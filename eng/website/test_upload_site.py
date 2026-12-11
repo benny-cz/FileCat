@@ -146,12 +146,13 @@ class Planning(Base):
         self.assertEqual(plan.unchanged_by_size, ["index.html"])
 
     def test_update_and_release_files_need_their_flags(self):
-        files = {**SITE, "update/v1/stable.json": b"{}", "update/v1/preview.json": b"{}",
+        files = {**SITE, "update/v1/stable.json": b"{}", "update/v1/preview.json": b"{}", "scoop/filecat.json": b"{}",
                  "releases/1.1.0/index.html": b"page", "releases/1.1.0/FileCat-1.1.0-win-x64-setup.exe": b"MZ"}
         local = self.site(files)
         plan = upload_site.make_plan(local, FakeRemote())
         refused = "\n".join(plan.refused)
         self.assertIn("update/v1/stable.json: an update file; publishing those needs --allow-update-files", refused)
+        self.assertIn("scoop/filecat.json: an update file; publishing those needs --allow-update-files", refused)
         self.assertIn("releases/1.1.0/index.html: a file of release 1.1.0; publishing it needs --allow-release 1.1.0",
                       refused)
         self.assertIn("releases/1.1.0/FileCat-1.1.0-win-x64-setup.exe: a file of release 1.1.0", refused)
@@ -166,6 +167,22 @@ class Planning(Base):
         local = self.site(files)
         remote = FakeRemote(dict(files), dirs={"releases", "releases/1.1.0"})
         self.assertEqual(upload_site.make_plan(local, remote).refused, [])
+
+    def test_apt_snapshot_keeps_immutable_inputs_and_publishes_entrypoints_last(self):
+        package = "apt/pool/main/f/filecat/filecat_1.1.0_amd64.deb"
+        by_hash = "apt/dists/noble/main/binary-amd64/by-hash/SHA256/hash"
+        index = "apt/dists/noble/main/binary-amd64/Packages"
+        release = "apt/dists/noble/Release"
+        in_release = "apt/dists/noble/InRelease"
+        landing = "apt/index.html"
+        local = self.site({path: b"current" for path in (package, by_hash, index, release, in_release, landing)})
+        self.assertEqual(len(upload_site.make_plan(local, FakeRemote()).refused), 6)
+        planned = upload_site.make_plan(local, FakeRemote(), allow_apt=True)
+        self.assertEqual(planned.refused, [])
+        self.assertEqual(set(planned.changes[:2]), {package, by_hash})
+        self.assertEqual(planned.changes[2:], [index, release, in_release, landing])
+        conflicting = upload_site.make_plan(local, FakeRemote({by_hash: b"old", package: b"old"}), allow_apt=True)
+        self.assertEqual(len(conflicting.refused), 2)
 
     def test_delete_only_what_is_named(self):
         local = self.site(SITE)
@@ -228,6 +245,20 @@ class Publishing(Base):
         self.assertLess(order.index("site.css"), order.index("index.html"))
         mkdirs = [op[1] for op in remote.log if op[0] == "mkdir"]
         self.assertLess(mkdirs.index("releases"), mkdirs.index("releases/1.1.0"))
+
+    def test_bad_counter_preflight_stops_before_page_links_change(self):
+        files = {"download/counter.php": b"<?php /* test */", "download/index.html": b"new links",
+                 "releases/1.1.0/index.html": b"new links"}
+        local = self.site(files)
+        remote = FakeRemote({"download/index.html": b"old links",
+                             "releases/1.1.0/index.html": b"old links"},
+                            dirs={"download", "releases", "releases/1.1.0"})
+        plan = upload_site.make_plan(local, remote, allow_releases={"1.1.0"})
+        with self.assertRaisesRegex(upload_site.UploadError, "counter preflight failed"):
+            upload_site.publish(remote, plan, local, self.temp / "backup", check_counter=lambda: "status 503",
+                                log=lambda *_: None)
+        self.assertEqual(remote.files["download/index.html"], b"old links")
+        self.assertEqual(remote.files["releases/1.1.0/index.html"], b"old links")
 
     def test_refusals_change_nothing(self):
         local = self.site({**SITE, "update/v1/stable.json": b"{}"})

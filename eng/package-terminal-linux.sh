@@ -188,7 +188,7 @@ Architecture: $DEB_ARCH
 Installed-Size: $SIZE_KB
 Maintainer: FileCat contributors <filecat@users.noreply.github.com>
 Homepage: https://www.filecat.eu/
-Depends: libc6, libgcc-s1, libstdc++6, libicu74 | libicu76 | libicu72 | libicu71 | libicu70 | libicu67, systemd | systemd-standalone-tmpfiles
+Depends: libc6, libgcc-s1, libstdc++6, libicu78 | libicu76 | libicu74 | libicu72 | libicu71 | libicu70 | libicu67, systemd | systemd-standalone-tmpfiles
 Breaks: $LEGACY_DESKTOP_RELATION
 Conflicts: $LEGACY_DESKTOP_RELATION
 Description: FileCat two-panel file manager for the terminal

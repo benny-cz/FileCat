@@ -67,7 +67,9 @@ internal static class InstalledTerminalEntry
                 run(macPaths);
                 return TerminalEntry.SessionExitCode;
             }
-            var admission = LaunchAdmission.OpenInstalledLinux(OwnerWait, waiting);
+            var admission = Environment.GetEnvironmentVariable("FILECAT_TUI_SINGLE_HOST") == "1"
+                ? LaunchAdmission.OpenInstalledLinuxSingleHost(OwnerWait, waiting)
+                : LaunchAdmission.OpenInstalledLinux(OwnerWait, waiting);
             // Admitted (machine permit, legacy census, account owner on /run/user), before the first profile write.
             Core.Diagnostics.TraceCheckpoints.Pass("startup-before-write");
             using var paths = InstalledTerminalPaths.Open(admission, options.Data, left, right, options.Profile);

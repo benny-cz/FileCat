@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Install the signed, strictly confined FileCat terminal preview for Ubuntu amd64.">
+  <title>FileCat terminal Snap preview</title>
+  <link rel="stylesheet" href="/site.css">
+</head>
+<body>
+  <main class="inner">
+    <h1>FileCat terminal Snap preview</h1>
+    <time class="site-updated" datetime="@UPDATED_AT@">Updated @UPDATED_DISPLAY@</time>
+    <p>Package @VERSION@ was tested on Ubuntu 26.04 LTS amd64. It runs with strict Snap confinement and supports local file operations. Archive creation and live-device scans are outside this preview.</p>
+    <p>This preview includes the .NET fixes for <a href="https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-128145">CVE-2026-128145</a> and <a href="https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-136570">CVE-2026-136570</a>. Install preview .6 or later to get both fixes.</p>
+    <p><a href="@PACKAGE_URL@">Download the Snap</a> · <a href="@PACKAGE_URL@.sig">PGP signature</a> · <a href="/apt/filecat-archive-keyring.gpg">FileCat signing key</a></p>
+    <h2>Verify and install</h2>
+    <p>On a system with snapd, curl and gpgv, download the package, its detached signature and the FileCat public key. Snapd uses its local-install flag because the package is signed by FileCat. The command checks the publisher fingerprint before installation.</p>
+    <pre><code>package=@PACKAGE_NAME@
+url=https://www.filecat.eu@PACKAGE_URL@
+curl -fSLO "$url" &amp;&amp;
+curl -fSLO "$url.sig" &amp;&amp;
+curl -fsSLo filecat-archive-keyring.gpg https://www.filecat.eu/apt/filecat-archive-keyring.gpg &amp;&amp;
+status=$(gpgv --status-fd 1 --keyring "$PWD/filecat-archive-keyring.gpg" "$package.sig" "$package") &amp;&amp;
+printf '%s\n' "$status" | grep -q '^\[GNUPG:\] VALIDSIG 72007348715FBBAC82476A5A74DC017E83E60E41 ' &amp;&amp;
+sudo snap install --dangerous "./$package"</code></pre>
+    <h2>Connect the shared FileCat launch guard</h2>
+    <p>The connection covers the two root-owned FileCat lock files and read access to <code>/proc/locks</code>. If a FileCat Debian package already set up the machine guard, run just the connection command. Otherwise run all three commands once.</p>
+    <pre><code>sudo snap connect filecat-tui:filecat-launch-guard
+sudo install -o root -g root -m 0644 /snap/filecat-tui/current/app/filecat-launch-guard.conf /etc/tmpfiles.d/filecat-launch-guard.conf
+sudo systemd-tmpfiles --create /etc/tmpfiles.d/filecat-launch-guard.conf</code></pre>
+    <p>Close other FileCat windows and terminals, then run <code>snap run filecat-tui</code> as your ordinary user. The preview takes the shared launch lock exclusively until it exits and stores its settings separately from native FileCat packages.</p>
+    <h2>Update or roll back</h2>
+    <p>Close the terminal session before upgrading. Repeat the verified installation with the newer package to replace the current revision. If the previous revision is still installed, use <code>sudo snap revert filecat-tui</code> to return to it.</p>
+    <p><a href="/download/#the-terminal-ui-filecat-tui">Other FileCat terminal downloads</a></p>
+  </main>
+</body>
+</html>

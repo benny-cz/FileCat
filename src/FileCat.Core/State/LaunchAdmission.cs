@@ -128,13 +128,17 @@ public sealed class LaunchAdmission : IDisposable
     public static LaunchAdmission OpenInstalledLinux(TimeSpan ownerWait, Action? waiting = null) =>
         OpenInstalledLinux(LinuxLegacyProcessCensus.LegacyFileCatRunning, ownerWait, waiting);
 
+    /// <summary>Use the shared machine guard exclusively when a confined host cannot access the per-user endpoint.</summary>
+    public static LaunchAdmission OpenInstalledLinuxSingleHost(TimeSpan ownerWait, Action? waiting = null) =>
+        OpenInstalledLinux(LinuxLegacyProcessCensus.LegacyFileCatRunning, ownerWait, waiting, singleHost: true);
+
     internal static LaunchAdmission OpenInstalledLinux(Func<MachineLaunchGuard, Action<int, string, string>?, bool?> legacyPeers,
-        TimeSpan ownerWait, Action? waiting = null)
+        TimeSpan ownerWait, Action? waiting = null, bool singleHost = false)
     {
-        string accountRoot = AccountMutationCoordinator.InstalledLinuxRoot;
-        var machine = MachineLaunchGuard.OpenInstalled();
+        var machine = singleHost ? MachineLaunchGuard.OpenInstalledSingleHost() : MachineLaunchGuard.OpenInstalled();
         return Open(machine, () => legacyPeers(machine, null),
-            () => AccountMutationCoordinator.OpenAfterPermit(machine, accountRoot, requireTmpfs: true),
+            () => singleHost ? AccountMutationCoordinator.OpenLinuxSingleHost(machine)
+                : AccountMutationCoordinator.OpenInstalledLinux(machine),
             InstalledCensusGrace, ownerWait, waiting);
     }
 

@@ -3,7 +3,7 @@
 FileCat is MIT-licensed (see `LICENSE`). The table records its dependency license declarations.
 Full license and notice texts retained from pinned packages and their declared source revisions
 are in `licenses/dependencies`, with exact source identities and hashes in `index.json`.
-The snapshot includes the pinned .NET 10.0.14 runtime pack texts (the apphost packs' texts too), build-only
+The snapshot includes the pinned .NET 10.0.16 runtime pack texts (the apphost packs' texts too), build-only
 packages and RID alternatives; it does not establish which components ship in each artifact or complete native
 license eligibility. AppImage/native obligations remain under review before stable release.
 FileCat builds SharpCompress from source without its UnRAR-derived RAR and PPMd code and ships it as
@@ -24,8 +24,8 @@ the runtime and relinks the AppImage with a modified libfuse.
 
 | Component | Version | License | Notes |
 |---|---|---|---|
-| .NET runtime and libraries | 10.0.14 | MIT | Self-contained builds include the pinned runtime; framework-dependent builds use the separately serviced runtime |
-| .NET application host (`Microsoft.NETCore.App.Host.<rid>`) | 10.0.14 | MIT | The launcher in every package, framework-dependent ones included: `FileCat.exe` and `FileCat.ShellHost.exe` on Windows, `FileCat` on Linux and macOS. Each is the pack's `apphost` template with the app's DLL name written in; on Windows it also carries that DLL's own Win32 resources and, once signed, FileCat's Authenticode signature, and on macOS an ad-hoc signature replaces Microsoft's. Its license and notice texts are the runtime pack's, byte for byte. Each package's SBOM lists it as a component |
+| .NET runtime and libraries | 10.0.16 | MIT | Self-contained builds include the pinned runtime; framework-dependent builds use the separately serviced runtime |
+| .NET application host (`Microsoft.NETCore.App.Host.<rid>`) | 10.0.16 | MIT | The launcher in every package, framework-dependent ones included: `FileCat.exe` and `FileCat.ShellHost.exe` on Windows, `FileCat` on Linux and macOS. Each is the pack's `apphost` template with the app's DLL name written in; on Windows it also carries that DLL's own Win32 resources and, once signed, FileCat's Authenticode signature, and on macOS an ad-hoc signature replaces Microsoft's. Its license and notice texts are the runtime pack's, byte for byte. Each package's SBOM lists it as a component |
 | Avalonia (Avalonia, Desktop, Skia, HarfBuzz, Win32, X11, Native, FreeDesktop, AtSpi, Remote.Protocol, Themes.Fluent) | 12.1.4 | MIT | UI framework |
 | Avalonia.Angle.Windows.Natives | 2.1.27548.20260419 | BSD-3-Clause (ANGLE) | Native OpenGL ES over Direct3D on Windows |
 | SkiaSharp (+ native assets) | 3.119.4 | MIT; native Skia BSD-3-Clause | 2D graphics |
