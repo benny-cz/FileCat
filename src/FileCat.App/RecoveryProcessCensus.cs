@@ -97,11 +97,11 @@ internal static class RecoveryProcessCensus
 
     private static bool? AskAdministrator()
     {
-        string elevator = "/usr/bin/pkexec";
+        string elevator = FileCat.Core.Platform.SystemPrograms.FindSetuid("pkexec") ?? "/usr/bin/pkexec";
 #if FILECAT_TEST_HOOKS
         // Release-test-only (terminal gate 1's traces on a VM with no polkit agent): the same root census through sudo -n.
         bool sudo = Environment.GetEnvironmentVariable("FILECAT_TRACE_ROOT_CENSUS") == "sudo";
-        if (sudo) elevator = "/usr/bin/sudo";
+        if (sudo) elevator = FileCat.Core.Platform.SystemPrograms.FindSetuid("sudo") ?? "/usr/bin/sudo";
 #endif
         if (!File.Exists(elevator) || Environment.ProcessPath is not { } executable) return null;
         string nonce = Convert.ToHexString(RandomNumberGenerator.GetBytes(16));

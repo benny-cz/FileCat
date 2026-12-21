@@ -62,6 +62,7 @@ public sealed class TextViewer : Control
     private TextViewerAutomationPeer? _automationPeer;
     private string _semanticValue = "No content", _semanticStatus = "No content";
     private bool _reportStyle, _fontsResolved;
+    private string? _contentFontName;
 
     private sealed record SegmentLayout(TextSourceSegment Segment, TextLayout Layout, string? ReadError)
     {
@@ -239,6 +240,19 @@ public sealed class TextViewer : Control
 
     public void ResolveBrushes()
     {
+        var family = ThemeManager.ContentFontFamily;
+        if (_contentFontName != family.Name)
+        {
+            _wheelRows.Reset();
+            CancelPendingBarSeek();
+            long anchor = VisibleAnchor();
+            _typeface = new Typeface(family);
+            _bold = new Typeface(family, FontStyle.Normal, FontWeight.Bold);
+            _contentFontName = family.Name;
+            _fontsResolved = false;
+            MeasureFont();
+            _targetOffset = anchor;
+        }
         IBrush B(string k, IBrush f) => this.TryFindResource(k, ActualThemeVariant, out var v) && v is IBrush b ? b : f;
         _text = B("FcText", Brushes.Black); _muted = B("FcTextMuted", Brushes.Gray);
         _bg = B("FcPanel", Brushes.White); _hit = B("FcSearchHit", Brushes.Yellow);

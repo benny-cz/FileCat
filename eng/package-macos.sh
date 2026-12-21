@@ -54,10 +54,17 @@ if [ -n "$(git -C "$ROOT" status --porcelain=v1 --untracked-files=all -- "${BUIL
   echo "warning: packaging uncommitted changes; the SBOMs record source $SOURCE_IDENTITY" >&2
 fi
 
+# J's account-only Flatpak bridge is not a macOS package route; prevent inherited development properties.
+if [[ "${FileCatFlatpakBridgeQualification:-false}" != false ||
+      "${FILECAT_FLATPAK_BRIDGE_QUALIFICATION:-0}" != 0 ]]; then
+  echo "macOS packages cannot select development Flatpak bridge qualification." >&2
+  exit 2
+fi
+
 rm -rf "$PUB"
 mkdir -p "$OUT"
 dotnet publish "$ROOT/src/FileCat.App/FileCat.App.csproj" -c Release -r "$RID" --self-contained true \
-  -p:PublishReadyToRun=true "${VERSION_ARGS[@]}" -p:DebugType=embedded -o "$PUB"
+  -p:PublishReadyToRun=true -p:FileCatFlatpakBridgeQualification=false "${VERSION_ARGS[@]}" -p:DebugType=embedded -o "$PUB"
 rm -f "$PUB"/FileCat.ShellHost* "$PUB"/FileCat.PrivilegedHost*
 
 APP="$OUT/FileCat.app"

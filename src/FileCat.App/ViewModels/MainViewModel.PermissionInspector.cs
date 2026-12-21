@@ -279,9 +279,9 @@ public sealed partial class MainViewModel
             return "The retained object and mount could not be corroborated. Select the current file or folder in a panel to start a fresh review.";
         var clipboard = _view.Clipboard;
         main.Activate();
-        await _dialogs.ShowCustomAsync("Current permissions and ownership", new PermissionInspectorView([(path, inspection.Snapshot)],
-            clipboard is null ? null : clipboard.SetTextAsync, principalNames: Services.PermissionPrincipalNames),
-            [new("Close", "close", IsDefault: true, IsCancel: true)], resizable: true,
+        var inspector = new PermissionInspectorView([(path, inspection.Snapshot)],
+            clipboard is null ? null : clipboard.SetTextAsync, principalNames: Services.PermissionPrincipalNames);
+        await _dialogs.ShowCustomAsync("Current permissions and ownership", inspector, [inspector.CloseButton()], resizable: true,
             behavior: new DialogBehavior { DismissOnBackdrop = false, PreferredSize = new Avalonia.Size(860, 640), SizeKey = "permissions.current" });
         return null;
     }

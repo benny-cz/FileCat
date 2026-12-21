@@ -71,6 +71,7 @@ public static partial class LinuxLegacyProcessCensus
     {
         var byPid = new Dictionary<int, CensusProcess>();
         foreach (var process in processes) byPid.TryAdd(process.Pid, process);
+        bool found = false;
         foreach (var process in processes)
         {
             if (!IsFileCat(process)) continue;
@@ -80,9 +81,12 @@ public static partial class LinuxLegacyProcessCensus
                 continue;
             }
             diagnostic?.Invoke(process.Pid, process.Name, "match");
-            return true;
+            // A diagnostic caller needs every match, including its own fixture process when another FileCat
+            // happens to be running. Admission has no diagnostic callback and keeps the first-match fast path.
+            if (diagnostic is null) return true;
+            found = true;
         }
-        return false;
+        return found;
     }
 
     private static bool IsFileCat(CensusProcess process)

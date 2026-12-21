@@ -41,6 +41,8 @@ internal sealed class PrototypePaths : ITerminalSessionPaths
 
     /// <summary>For tests: a session with no working-sets file, so no result-set panel provider either.</summary>
     internal bool NoWorkingSets { get; set; }
+    internal bool SimulateElevatedReadOnly { get; set; }
+    bool ITerminalSessionPaths.ElevatedReadOnly => SimulateElevatedReadOnly;
     string? ITerminalSessionPaths.PromptHistoryPath => Path.Join(CoordinationRoot, TerminalPromptHistory.FileName);
     /// <summary>The fixture's settings folder is its root, beside the history and the working sets: tests put a key file there.</summary>
     string? ITerminalSessionPaths.KeyOverridesPath => Path.Join(CoordinationRoot, TerminalKeyOverrides.FileName);
@@ -50,10 +52,12 @@ internal sealed class PrototypePaths : ITerminalSessionPaths
 
     internal static PrototypePaths Open(string argument)
     {
-        if (!OperatingSystem.IsLinux())
-            throw new NotSupportedException("The private copy prototype requires Linux.");
+        if (OperatingSystem.IsWindows())
+            throw new NotSupportedException("The private copy prototype requires Linux or macOS.");
+        if (!OperatingSystem.IsLinux() && !OperatingSystem.IsMacOS())
+            throw new NotSupportedException("The private copy prototype requires Linux or macOS.");
         if (ProcessAuthority.IsElevatedOrRoot)
-            throw new UnauthorizedAccessException("Run the private copy prototype as an ordinary Linux user.");
+            throw new UnauthorizedAccessException("Run the private copy prototype as an ordinary user.");
         string root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(argument));
         if (Path.GetDirectoryName(root) != "/tmp" || !Path.GetFileName(root).StartsWith("filecat-terminal-", StringComparison.Ordinal) ||
             !Directory.Exists(root) || File.GetAttributes(root).HasFlag(FileAttributes.ReparsePoint) ||

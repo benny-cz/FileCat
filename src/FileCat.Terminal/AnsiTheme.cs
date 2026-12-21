@@ -147,6 +147,13 @@ internal static class AnsiTheme
         styles[TerminalRole.ChangedByte] = Plain(bold: true);
         styles[TerminalRole.Escape] = Plain(underline: true);
         styles[TerminalRole.Secondary] = secondaryGray ? Fg(8) : Plain();
+        styles[TerminalRole.SyntaxComment] = styles[TerminalRole.Secondary];
+        styles[TerminalRole.SyntaxKeyword] = styles[TerminalRole.Accent];
+        styles[TerminalRole.SyntaxString] = styles[TerminalRole.Success];
+        styles[TerminalRole.SyntaxNumber] = styles[TerminalRole.Warning];
+        styles[TerminalRole.SyntaxType] = styles[TerminalRole.Folder];
+        styles[TerminalRole.SyntaxPunctuation] = Plain();
+        styles[TerminalRole.SyntaxError] = styles[TerminalRole.Error];
         styles[TerminalRole.Separator] = separatorGray ? Fg(8) : Plain();
         notes.Add($"ANSI {(light ? "light" : "dark")} table" + (windowsTerminal && !light && measured is null
             ? "; folders in bright blue (Windows Terminal without a measured palette)." : "."));

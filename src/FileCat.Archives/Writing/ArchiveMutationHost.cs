@@ -30,7 +30,10 @@ internal static class ArchiveMutationHost
         ArgumentNullException.ThrowIfNull(jobs);
         ArgumentNullException.ThrowIfNull(plan);
         var state = fresh ? jobs.ArchiveAvailabilityNow(plan) : jobs.ArchiveAvailability(plan);
-        return (state.Available, state.Reason);
+        // No writer at all for the format here (Linux ARM64, Windows ARM64): Pack's review is shown before anything is written,
+        // so it gives the system's reason, not the job refusal's "The archive was not changed." (O21, as the desktop's note).
+        return (state.Available, ReferenceEquals(state, ArchiveJobAvailability.Unqualified)
+            ? ArchiveWriteRoutes.Reason(ArchiveWriteRouteRefusal.RuntimeNotQualified) : state.Reason);
     }
 
     internal static Job Submit(JobManager jobs, ArchivePlan plan, string description, Action<Job>? register = null)

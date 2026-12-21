@@ -8,6 +8,7 @@
 # Usage: eng/package-terminal-linux.sh [version] [rid] [product-version candidate-ref]   (rid: linux-x64 or linux-arm64)
 #   A release candidate passes its X.Y.Z-rc.N version, product version X.Y.Z and refs/tags/vX.Y.Z-rc.N, and is built and
 #   named as X.Y.Z (I634).
+# An explicit --private-fedora-payload fifth argument builds only the TUI tarball and SBOM in a local private output.
 set -euo pipefail
 # Files the script creates get 644 and folders 755 whatever the caller's umask.
 umask 022
@@ -17,9 +18,29 @@ VERSION="${1:-1.1.0-dev}"
 RID="${2:-linux-x64}"
 PRODUCT_VERSION="${3:-$VERSION}"
 CANDIDATE_REF="${4:-}"
+PACKAGE_MODE="${5:-}"
 # Use one physical path for every project so aliases cannot turn project references into loose assemblies.
 ROOT="$(cd "$(dirname "$0")/.." && pwd -P)"
 OUT="$ROOT/artifacts/terminal"
+if [[ -n "${FILECAT_PRIVATE_PACKAGE_OUTPUT:-}" ]]; then
+  if [[ -n "$CANDIDATE_REF" || "${GITHUB_ACTIONS:-}" == true ]]; then
+    echo "Private package output is for local development, not a release candidate or CI." >&2; exit 2
+  fi
+  PRIVATE_OUT="$(realpath -e -- "$FILECAT_PRIVATE_PACKAGE_OUTPUT")"
+  case "$PRIVATE_OUT" in
+    "$ROOT"/.tmp/*) OUT="$PRIVATE_OUT/terminal" ;;
+    *) echo "Private package output must be an existing directory under this worktree's .tmp/." >&2; exit 2 ;;
+  esac
+fi
+case "$PACKAGE_MODE" in
+  "") ;;
+  --private-fedora-payload)
+    if [[ -z "${FILECAT_PRIVATE_PACKAGE_OUTPUT:-}" || -n "$CANDIDATE_REF" ]]; then
+      echo "A Fedora development payload needs local private output and no candidate ref." >&2; exit 2
+    fi
+    ;;
+  *) echo "Unknown Linux terminal package mode: $PACKAGE_MODE." >&2; exit 2 ;;
+esac
 PUB="$OUT/publish/$RID"
 SOURCE_COMMIT="$(git -C "$ROOT" rev-parse HEAD)"
 CREATED_UTC="$(git -C "$ROOT" show -s --format=%cI "$SOURCE_COMMIT")"
@@ -60,10 +81,31 @@ fi
 # Pin the assembly revision to the same commit the artifact SBOM records.
 VERSION_ARGS+=(-p:SourceRevisionId="$SOURCE_COMMIT")
 case "$RID" in
-  linux-x64) DEB_ARCH=amd64 ;;
-  linux-arm64) DEB_ARCH=arm64 ;;
+  linux-x64) DEB_ARCH=amd64; ELF_MACHINE="Advanced Micro Devices X86-64"; HOST_ARCH=x86_64; CROSS_CC=x86_64-linux-gnu-gcc
+    CROSS_RUN=(qemu-x86_64-static -L /usr/x86_64-linux-gnu) ;;
+  linux-arm64) DEB_ARCH=arm64; ELF_MACHINE=AArch64; HOST_ARCH=aarch64; CROSS_CC=aarch64-linux-gnu-gcc
+    CROSS_RUN=(qemu-aarch64-static -L /usr/aarch64-linux-gnu) ;;
   *) echo "Unsupported runtime: $RID" >&2; exit 2 ;;
 esac
+# Built on another processor (linux-arm64 on an x64 CI runner), the native helper needs the target's cross compiler
+# (Ubuntu: gcc-aarch64-linux-gnu) and the published apphost runs under qemu-user (qemu-user-static) for its version check.
+RUN_TARGET=()
+if [ "$(uname -m)" = "$HOST_ARCH" ]; then
+  TARGET_CC="${CC:-cc}"
+else
+  TARGET_CC="${CC:-$CROSS_CC}"
+  # The emulated apphost has no ICU of its processor to load; its version text does not depend on culture.
+  RUN_TARGET=(env DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1 "${CROSS_RUN[@]}")
+  for tool in "$TARGET_CC" "${CROSS_RUN[0]}"; do
+    command -v "$tool" >/dev/null || { echo "Building $RID on $(uname -m) needs $tool." >&2; exit 2; }
+  done
+fi
+# The terminal's state writers share Core. Keep O's development-only ecryptfs binder out of terminal packages too.
+if [[ "${FileCatEcryptfsStateQualification:-false}" != false ||
+      "${FILECAT_ECRYPTFS_STATE_QUALIFICATION:-0}" != 0 ]]; then
+  echo "Linux terminal packages cannot select development ecryptfs state qualification while O's installed-route gates are open." >&2
+  exit 2
+fi
 # Desktop packages older than this release line run without the machine launch guard. Conflicts prevents dpkg from
 # unpacking one beside the terminal payload; Breaks also makes the upgrade relationship explicit. The relation does
 # not exclude manually copied old images or other package formats, so live-device work remains separately gated.
@@ -74,10 +116,17 @@ rm -rf "$PUB"
 mkdir -p "$OUT"
 # A self-contained, ReadyToRun build without startup hooks; the compatibility host renames its apphost to filecat-tui.
 dotnet publish "$ROOT/src/FileCat.Terminal.CompatHost/FileCat.Terminal.CompatHost.csproj" -c Release -r "$RID" \
-  --self-contained true -p:PublishReadyToRun=true -p:StartupHookSupport=false -p:DebugType=embedded \
+  --self-contained true -p:PublishReadyToRun=true -p:FileCatEcryptfsStateQualification=false \
+  -p:StartupHookSupport=false -p:DebugType=embedded \
   "${VERSION_ARGS[@]}" -nodeReuse:false -o "$PUB"
 if [ ! -f "$PUB/filecat-tui" ] || [ -e "$PUB/FileCat" ]; then echo "The filecat-tui apphost was not published." >&2; exit 2; fi
-PUBLISHED_VERSION="$("$PUB/filecat-tui" --version)"
+"$TARGET_CC" -std=c11 -O2 -Wall -Wextra -Werror -fPIE -pie -Wl,-z,relro,-z,now \
+  "$ROOT/src/FileCat.Terminal.UnixHost/TerminalAdministratorLauncher.c" -o "$PUB/filecat-tui-admin"
+# The helper is the package's processor's: a host compiler would put an x86-64 helper into an arm64 package.
+if ! LC_ALL=C readelf -h "$PUB/filecat-tui-admin" | grep -Eq "^ +Machine: +$ELF_MACHINE\$"; then
+  echo "filecat-tui-admin was not built for $RID." >&2; exit 2
+fi
+PUBLISHED_VERSION="$("${RUN_TARGET[@]}" "$PUB/filecat-tui" --version)"
 if [[ "$PUBLISHED_VERSION" != *"$VERSION+$SOURCE_COMMIT"* ]]; then
   echo "Published version does not name source commit $SOURCE_COMMIT: $PUBLISHED_VERSION" >&2; exit 2
 fi
@@ -108,7 +157,7 @@ fi
 # payload explicitly so notices and managed assemblies do not inherit that bit.
 find "$PUB" -type d -exec chmod 0755 {} +
 find "$PUB" -type f -exec chmod 0644 {} +
-find "$PUB" -maxdepth 1 -type f \( -name 'filecat-tui' -o -name 'createdump' -o -name '*.so' \) -exec chmod 0755 {} +
+find "$PUB" -maxdepth 1 -type f \( -name 'filecat-tui' -o -name 'filecat-tui-admin' -o -name 'createdump' -o -name '*.so' \) -exec chmod 0755 {} +
 
 # 1) Server tarball: runs from wherever it is unpacked once an administrator has provisioned the guard.
 STAGE="$OUT/tar-$RID"
@@ -128,6 +177,11 @@ FileCat terminal frontend $VERSION ($RID), self-contained.
      ./filecat-tui --left DIR --right DIR
    F1 lists every key; F10 quits. The manual page: man ./filecat-tui.1
 
+For root-only read-only inspection, first install this tarball in a root-owned folder whose ancestors cannot be
+replaced by another user, then run sudo ./filecat-tui-admin. The launcher checks the installed payload and clears
+the runtime environment before starting the managed terminal. The Debian package installs the trusted command.
+It cannot change files, launch a program, use a worker or load an ordinary profile.
+
 filecat-tui refuses to start if the guard is missing, if a FileCat scan holds it, or if it finds another
 FileCat process that does not take the guard (an older FileCat, for example).
 Licenses: LICENSE, THIRD-PARTY-NOTICES.md and licenses/.
@@ -137,6 +191,21 @@ SBOM_TAR="$OUT/sbom-$VERSION-$RID-terminal-tar.spdx.json"
 rm -f "$TARBALL" "$SBOM_TAR"
 dotnet run --project "$ROOT/eng/ArtifactSbom" -c Release -- \
   "$STAGE/$TOP" "$ROOT/licenses/terminal-dependencies/index.json" "$VERSION" "$RID" terminal-tar "$SOURCE_IDENTITY" "$CREATED_UTC" "$SBOM_TAR"
+if [[ "$PACKAGE_MODE" == --private-fedora-payload ]]; then
+  # Normalize development archive headers on Windows-backed DrvFS, which can report 0777 after chmod.
+  tar -C "$STAGE" --sort=name --owner=0 --group=0 --numeric-owner \
+    --mode='u=rwX,go=rX' -czf "$TARBALL" "$TOP"
+  python3 - "$TARBALL" <<'PY'
+import sys
+import tarfile
+
+with tarfile.open(sys.argv[1]) as archive:
+    if any(item.mode & 0o022 for item in archive.getmembers()):
+        raise SystemExit("The private terminal tarball has group- or other-writable entries.")
+PY
+  sha256sum "$TARBALL" "$SBOM_TAR"
+  exit 0
+fi
 if writable_by_others "$STAGE"; then echo "The tarball payload is group- or other-writable." >&2; exit 2; fi
 tar -C "$STAGE" --sort=name --owner=0 --group=0 --numeric-owner -czf "$TARBALL" "$TOP"
 
@@ -147,6 +216,7 @@ rm -rf "$DEB"
 mkdir -p "$DEB/DEBIAN" "$DEB/opt/filecat-tui" "$DEB/usr/bin"
 cp -a "$PUB/." "$DEB/opt/filecat-tui/"
 ln -s /opt/filecat-tui/filecat-tui "$DEB/usr/bin/filecat-tui"
+ln -s /opt/filecat-tui/filecat-tui-admin "$DEB/usr/bin/filecat-tui-admin"
 # The desktop package ships the same rule as filecat-launch-guard.conf; identical lines for one path are compatible
 # tmpfiles entries, and each package provisions the guard whether or not the other is installed.
 install -Dm 0644 "$GUARD_RULE" "$DEB/usr/lib/tmpfiles.d/filecat-tui-launch-guard.conf"

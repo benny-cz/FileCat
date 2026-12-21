@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
 using FileCat.Core.FileSystem;
@@ -38,6 +39,32 @@ public static class JsonFileStore
     public static T Load<T>(string path, JsonTypeInfo<T> typeInfo, int currentSchema, Func<T> defaults, out StateLoadStatus status)
         where T : class, IVersionedState =>
         Load(path, typeInfo, currentSchema, defaults, out status, out _);
+
+    /// <summary>Load state and retain the exact primary revision observed for a later conditional save.</summary>
+    public static T LoadWithRevision<T>(string path, JsonTypeInfo<T> typeInfo, int currentSchema, Func<T> defaults,
+        out StateLoadStatus status, out string? revision) where T : class, IVersionedState
+    {
+        T value = Load(path, typeInfo, currentSchema, defaults, out status, out byte[]? primary);
+        revision = primary is null ? null : Convert.ToHexString(SHA256.HashData(primary));
+        return value;
+    }
+
+    /// <summary>Read a bounded, ordinary primary file for a conditional save; absent state has a null revision.</summary>
+    public static string? ReadPrimaryRevision(string path)
+    {
+        if (!File.Exists(path)) return null;
+        if (OperatingSystem.IsWindows() &&
+            (File.GetAttributes(path) & (FileAttributes.Directory | FileAttributes.ReparsePoint)) != 0)
+            throw new IOException("The saved state is not an ordinary file.");
+        using var stream = OperatingSystem.IsWindows()
+            ? new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read)
+            : new FileStream(UnixFiles.OpenRegularFileForRead(path), FileAccess.Read);
+        if (stream.Length > MaxStateBytes) throw new IOException("The saved state exceeds the safe size limit.");
+        byte[] bytes = new byte[checked((int)stream.Length)];
+        stream.ReadExactly(bytes);
+        if (stream.ReadByte() != -1) throw new IOException("The saved state changed during its read.");
+        return Convert.ToHexString(SHA256.HashData(bytes));
+    }
 
     internal static T Load<T>(string path, JsonTypeInfo<T> typeInfo, int currentSchema, Func<T> defaults,
         out StateLoadStatus status, out byte[]? primary)

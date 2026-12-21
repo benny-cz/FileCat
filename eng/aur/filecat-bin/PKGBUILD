@@ -3,7 +3,7 @@
 pkgname=filecat-bin
 pkgver=1.1.0
 pkgrel=1
-pkgdesc='Keyboard-first two-panel file manager (upstream Linux preview)'
+pkgdesc='Keyboard-first two-panel file manager'
 arch=('x86_64')
 url='https://www.filecat.eu/'
 license=('MIT')

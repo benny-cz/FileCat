@@ -700,8 +700,8 @@ public sealed partial class DiskSpaceWindow : Window
             AutomationProperties.SetName(_scanProgress, "Scan progress"); AutomationProperties.SetName(_scanProgressBar, "Scan progress");
             AutomationProperties.SetLiveSetting(_scanProgressText, AutomationLiveSetting.Off);
             ToolTip.SetTip(_scanProgress, new RichTip("Scan progress", detail: ScanProgressHelp));
-            _scanTicker.Tick += (_, _) => RefreshScanProgress();
-            var qualifications = new WrapPanel { ItemSpacing = 10, LineSpacing = 2,
+            _scanTicker.Tick += (_, _) => { RefreshScanProgress(); ReserveScanReadings(); };
+            var qualifications = new ReservedWrapPanel { ItemSpacing = 10, LineSpacing = 2,
                 Children = { _scope, _summary, _scanProgress, _coverageStatus, _summaryDetails, _folderBoundaryCounts, _panelFilterStatus, _noticeChip, _unknown, _coverageDetails, _volumeCapacityRibbon } };
             foreach (var child in qualifications.Children) child.VerticalAlignment = VerticalAlignment.Center;
             _viewSummary = ReadingSurface(qualifications, new Thickness(7, 2), new Thickness(2, 0, 0, 0), "Accent");
@@ -714,14 +714,23 @@ public sealed partial class DiskSpaceWindow : Window
             _chartHost.RowDefinitions = new RowDefinitions("Auto,*");
             Grid.SetRow(_treemap, 1); Grid.SetRow(_sunburst, 1);
             _chartHost.Children.Add(legendStrip); _chartHost.Children.Add(_treemap); _chartHost.Children.Add(_sunburst); _explorer.Children.Add(_chartHost);
-            var splitter = new GridSplitter { Height = 5, ResizeDirection = GridResizeDirection.Rows, HorizontalAlignment = HorizontalAlignment.Stretch };
+            // A named Tab stop that shows its focus; Up/Down resize as a drag does, and the share is kept either way.
+            var splitter = new GridSplitter
+            {
+                Height = 5, ResizeDirection = GridResizeDirection.Rows, HorizontalAlignment = HorizontalAlignment.Stretch,
+                Classes = { "resizeBoundary" },
+            };
+            AutomationProperties.SetName(splitter, "Boundary between chart and table");
+            AutomationProperties.SetHelpText(splitter, "Up and Down arrows make the chart smaller or larger.");
             Grid.SetRow(splitter, 1); _explorer.Children.Add(splitter);
-            splitter.DragCompleted += (_, _) =>
+            void KeepChartShare()
             {
                 double chart = _explorer.RowDefinitions[0].ActualHeight, table = _explorer.RowDefinitions[2].ActualHeight;
                 if (chart + table > 0) _window.ChartShare = Math.Clamp(chart / (chart + table), .1, .9);
                 ApplySplit(tableOnly: false);
-            };
+            }
+            splitter.DragCompleted += (_, _) => KeepChartShare();
+            splitter.KeyUp += (_, e) => { if (e.Key is Key.Up or Key.Down) KeepChartShare(); };
             _list.ItemTemplate = new FuncDataTemplate<AnalysisTreeItem>((item, _) => item is null ? new Border() : Row(item));
             _list.SelectionChanged += (_, _) => { if (!_updating && _list.SelectedItem is AnalysisTreeItem item) Model.Focus(item.Key); };
             _list.RowState = item => item is AnalysisTreeItem row ? Model.TableRow(row) : null;
@@ -1086,11 +1095,15 @@ public sealed partial class DiskSpaceWindow : Window
             // when the row is not plainly observed.
             // I-03: a row sits indented by its depth below the scope, after its folder's open or closed arrow.
             var place = Model.TableRow(item);
-            var name = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, VerticalAlignment = VerticalAlignment.Center,
+            // The name gets the column's remaining width, so a long one ends in an ellipsis: a horizontal StackPanel measured
+            // it unbounded and it ran over the size column (GUI audit 2026-12-17).
+            var name = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,Auto,*"), ColumnSpacing = 6, VerticalAlignment = VerticalAlignment.Center,
                 Margin = new Thickness(TreeIndent * (place?.Depth ?? 0), 0, 0, 0) };
             name.Children.Add(TreeExpander(item, caption, place));
-            name.Children.Add(EntryIcon(item));
-            name.Children.Add(new TextBlock { Text = caption, TextWrapping = TextWrapping.NoWrap, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center });
+            var icon = EntryIcon(item); Grid.SetColumn(icon, 1); name.Children.Add(icon);
+            var label = new TextBlock { Name = "RowName", Text = caption, TextWrapping = TextWrapping.NoWrap, TextTrimming = TextTrimming.CharacterEllipsis,
+                VerticalAlignment = VerticalAlignment.Center };
+            Grid.SetColumn(label, 2); name.Children.Add(label);
             Grid.SetColumn(name, 1); row.Children.Add(name);
             string? amount = DiskSpaceViewModel.AmountCell(item, metric), size = DiskSpaceViewModel.SizeCell(item), files = DiskSpaceViewModel.FilesCell(item);
             int? share = place?.Share;
@@ -1296,6 +1309,7 @@ public sealed partial class DiskSpaceWindow : Window
                 ulong skipped = tree?.Snapshot.BoundaryTotals.GetValueOrDefault(AnalysisBoundaryKind.FolderExclusion) ?? 0;
                 _folderExclusionDetail = folderRules == 0 ? "" : $"Folder exclusion rules: {folderRules:N0}. Folders skipped: {skipped:N0}.";
                 _folderBoundaryCounts.Text = compact ? $"Folders skipped: {skipped:N0}" : _folderExclusionDetail;
+                _folderBoundaryBound = compact ? $"Folders skipped: {CountBound:N0}" : $"Folder exclusion rules: {folderRules:N0}. Folders skipped: {CountBound:N0}.";
                 _coverage.Text = tree is null ? "Unknown, unavailable and zero remain separate." :
                     (tree.Snapshot.Coverage == NamespaceCoverage.CompleteUnderPolicy ? "Traversal complete under the captured policy" : "Traversal has gaps") +
                     (tree.Snapshot.Freshness == AnalysisFreshness.Observed ? ". Observed metadata over time." : ". The source may have changed or become unavailable.") +
@@ -1342,6 +1356,7 @@ public sealed partial class DiskSpaceWindow : Window
                     if (tree.Projection.Metric == AnalysisMetric.UniqueFileSize && totals.IdentityUnverified > 0)
                         _coverage.Text += $" {totals.IdentityUnverified} path bytes have unverified identities and are excluded from unique chart area.";
                 }
+                ReserveScanReadings();
                 if (!_shownRows.Equals(Model.Rows))
                 {
                     bool restoreKeyboard = _list.IsKeyboardFocusWithin;

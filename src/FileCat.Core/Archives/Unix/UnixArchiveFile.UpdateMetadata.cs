@@ -92,6 +92,7 @@ internal sealed partial class UnixArchiveFile
                 ct.ThrowIfCancellationRequested();
                 if (before.Native.Group != target.Group && Fchown(fd, uint.MaxValue, target.Group) != 0)
                     throw Unsupported("This archive's group cannot be kept by the current user, so it is read-only here.", Marshal.GetLastPInvokeError());
+                ApplySelinuxLabel(fd, source, before);
                 ApplyAcl(fd, source, before);
                 if (Fchmod(fd, target.Mode & 0x1ff) != 0) throw Failed("permissions");
                 uint keep = ArchiveUnixUpdateMetadata.Preservable(target.Format);
@@ -120,6 +121,23 @@ internal sealed partial class UnixArchiveFile
             if (observed.Version != verifiedStage.Version || observed.LeafName != verifiedStage.LeafName ||
                 observed.ParentIdentity != verifiedStage.ParentIdentity || observed.Origin.Digest != requiredOrigin.Digest) throw Changed();
             return observed;
+        }
+
+        void ApplySelinuxLabel(int fd, ArchiveUnixOuterMetadata source, ArchiveUnixOuterMetadata stage)
+        {
+            if (UnixArchiveNative.Mac) return;
+            var originalLabel = source.ExtendedAttributes?.Attributes.FirstOrDefault(attribute => attribute.Name == "security.selinux");
+            var stageLabel = stage.ExtendedAttributes?.Attributes.FirstOrDefault(attribute => attribute.Name == "security.selinux");
+            if (originalLabel is null)
+            {
+                if (stageLabel is not null)
+                    throw Unsupported("The stage has an SELinux context absent from the reviewed original; retain it without publication.", 0);
+                return;
+            }
+            if (stageLabel is not null && stageLabel.Value.SequenceEqual(originalLabel.Value)) return;
+            byte[] value = originalLabel.Value.ToArray();
+            if (LinuxSetXattr(fd, "security.selinux", value, value.Length, 0) != 0)
+                throw Failed("SELinux context");
         }
 
         void ApplyAcl(int fd, ArchiveUnixOuterMetadata source, ArchiveUnixOuterMetadata stage)

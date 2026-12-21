@@ -1,0 +1,12 @@
+[Unit]
+Description=FileCat account-only Flatpak guard socket (development)
+
+[Socket]
+ListenStream=/run/filecat/bridge-v1.sock
+SocketMode=0666
+DirectoryMode=0755
+RemoveOnStop=yes
+Service=filecat-account-bridge.service
+
+[Install]
+WantedBy=sockets.target

@@ -16,6 +16,8 @@ internal interface ITerminalSessionPaths : IDisposable
     string ListingScratch { get; }
     string HexRecoveryDirectory { get; }
     AccountMutationCoordinator MutationOwner { get; }
+    /// <summary>Session-only elevated inspection admits only the closed read-only key set.</summary>
+    bool ElevatedReadOnly => false;
     /// <summary>Why a path cannot be opened, in plain words with no path (callers show, escape and throw it), or null.</summary>
     string? Refusal(string path);
 

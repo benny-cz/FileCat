@@ -11,12 +11,12 @@ OUT/site-manifest.json, which lists every file of OUT/site/ with its size and SH
 bytes. --updated-at supplies one explicit UTC time for the small visible header of every page; the uploader
 requires a fresh time before an HTML upload.
 
-Pages: / (eng/website/content/home.md), /releases/, one /releases/VERSION/ per --release, /download/, /privacy/ and
+Pages: / (eng/website/content/home.md), /filecat-tui/, /releases/, one /releases/VERSION/ per --release, /download/, /privacy/ and
 /security/ (docs/DOWNLOAD.md, docs/PRIVACY.md, SECURITY.md). --without PAGE leaves one of the last three out; links
 to it then become plain text. A release's FOLDER holds exactly the files its three manifests
 (FileCat-VERSION-{windows,linux,macos}-assets.json) list, and the manifests; its page also gets the packed sources,
-made from tag vVERSION, and SHA256SUMS. --update-files VERSION also writes /update/v1/stable.json and preview.json
-(docs/UPDATE_CHANNEL.md): publishing those is the owner's decision.
+made from tag vVERSION, and SHA256SUMS. --update-files VERSION also writes the app update channels,
+the Scoop bucket, the filecat-tui mise feed, the Freshcode feed, and the shared Windows x64 PAD.
 
 --pack-sources writes only the two source archives, from any commit, to check that they build.
 """
@@ -44,6 +44,7 @@ import tarfile
 import tempfile
 import time
 from urllib.parse import urlsplit
+import xml.etree.ElementTree as ET
 import zipfile
 
 HERE = Path(__file__).resolve().parent
@@ -54,9 +55,56 @@ import download_counts as dc  # noqa: E402
 
 SITE_HOST = "www.filecat.eu"
 SITE_ORIGIN = "https://www.filecat.eu"
+FRESHCODE_FEED = "update/v1/freshcode/release.json"
+SCOOP_BUCKET = "scoop/bucket.git"
+PACKAGE_CHANNEL_FIRST_VERSION = "1.1.0"
+MISE_TUI = "mise/filecat-tui"
+WINDOWS_X64_PAD = "pad/filecat-win-x64.xml"
+SOFT112_FEED = "update/v1/soft112/filecat.xml"
+WINDOWS_X64_PAD_PATHS = (WINDOWS_X64_PAD, SOFT112_FEED)
 CONTENT = HERE / "content"
-DOC_PAGES = {"docs/DOWNLOAD.md": "download", "docs/PRIVACY.md": "privacy", "SECURITY.md": "security"}
-PAGE_TITLES = {"download": "Download", "privacy": "Privacy", "security": "Security"}
+DOC_PAGES = {
+    "docs/DOWNLOAD.md": "download",
+    "docs/SUPPORT.md": "support",
+    "docs/PRIVACY.md": "privacy",
+    "SECURITY.md": "security",
+}
+PAGE_TITLES = {"download": "Download", "support": "Support", "privacy": "Privacy", "security": "Security"}
+DOC_DESCRIPTIONS = {
+    "download": "Download the latest FileCat for Windows, Linux or macOS. Find the signed Windows installer, "
+                "portable ZIP, Linux packages and filecat-tui.",
+    "privacy": "How FileCat handles local files, network connections and update checks, and what FileCat.eu records.",
+    "support": "Get help installing or running FileCat, and find out what to include when reporting a problem.",
+    "security": "How to verify FileCat downloads, check their signatures and report a security issue privately.",
+}
+WINDOWS_PREVIEW_IMAGE = ("/screenshots/windows/WorkspaceSelected-20261030.png",
+                         "FileCat on Windows with four folder panels and tabs")
+SOCIAL_PREVIEW_IMAGES = {
+    "home": WINDOWS_PREVIEW_IMAGE,
+    "download": WINDOWS_PREVIEW_IMAGE,
+    "terminal": ("/screenshots/terminal/filecat-tui-panels.png",
+                 "filecat-tui with two file panels in a terminal"),
+    "video1": ("/videos/video1-poster.jpg", "FileCat Source and Backup panels on Windows"),
+    "video2": ("/videos/video2-poster.jpg", "FileCat with four panels on Windows"),
+    "video3": ("/videos/video3-poster.jpg", "filecat-tui in a Mac terminal"),
+}
+VIDEO_INFO = {
+    "video1": {"slug": "everyday-file-work", "label": "Everyday file work on Windows", "runtime": "1:29",
+               "duration": "PT1M29S", "title": "FileCat basics: panels, tabs, copy and undo",
+               "description": "Watch FileCat organize files on Windows with two panels and tabs. See a reviewed copy, "
+                              "a move, Trash and Undo in a 1 minute 29 second screen recording."},
+    "video2": {"slug": "advanced-file-workflows", "label": "Advanced FileCat workflows", "runtime": "5:09",
+               "duration": "PT5M9S", "title": "FileCat advanced workflows: archives, SFTP and sync",
+               "description": "See FileCat use four panels and tabs, inspect an executable, unpack an archive, "
+                              "copy over SFTP, analyze disk usage, and review Update and Mirror on Windows, Ubuntu and macOS."},
+    "video3": {"slug": "filecat-tui-macos", "label": "filecat-tui on a Mac terminal", "runtime": "2:16",
+               "duration": "PT2M16S", "title": "filecat-tui on macOS: keyboard file management",
+               "description": "Watch filecat-tui manage files in a Mac terminal with two panels, tabs, copy and move "
+                              "reviews, archive browsing, Trash and Undo, and all eight themes."},
+}
+VIDEO_FIRST_PUBLISHED = "2026-12-13T22:16:29Z"
+CHANNEL_PAGES = {"/apt/", "/arch/", "/nix/", "/snap/"}
+DOWNLOAD_RELEASE_RE = re.compile(r"^<!-- filecat-download-release: ([0-9]+(?:\.[0-9]+){2}) -->$", re.MULTILINE)
 PLATFORMS = ("windows", "linux", "macos")
 PLATFORM_NAMES = {"windows": "Windows", "linux": "Linux", "macos": "macOS"}
 VERSION_RE = re.compile(r"^[0-9]{1,9}(\.[0-9]{1,9}){1,3}(-[0-9A-Za-z][0-9A-Za-z.-]{0,63})?$")
@@ -67,7 +115,7 @@ EMAIL_RE = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+")
 FORBIDDEN_HOSTS = ("github.com", "githubusercontent.com", "github.io", "gitlab.com")
 MARKER_RE = re.compile(r"<!--\s*WORKER", re.IGNORECASE)
 PLACEHOLDER_RE = re.compile(r"\[\[[^\]\n]*\]\]")
-CONTACT_PAGES = ("index.html", "privacy/index.html", "security/index.html")
+CONTACT_PAGES = ("index.html", "privacy/index.html", "security/index.html", "support/index.html")
 TEXT_SUFFIXES = (".html", ".css", ".json", ".txt", ".js", ".php", ".htaccess")
 MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 
@@ -101,12 +149,13 @@ class BuildError(Exception):
 # ------------------------------------------------------------------------------------------------------------ git
 
 
-def git(repo: Path, *args: str, binary: bool = False, env: dict | None = None) -> str | bytes:
+def git(repo: Path, *args: str, binary: bool = False, env: dict | None = None,
+        input_bytes: bytes | None = None) -> str | bytes:
     full_env = dict(os.environ)
     full_env["GIT_TERMINAL_PROMPT"] = "0"
     if env:
         full_env.update(env)
-    result = subprocess.run(["git", "-C", str(repo), *args], capture_output=True, env=full_env)
+    result = subprocess.run(["git", "-C", str(repo), *args], capture_output=True, env=full_env, input=input_bytes)
     if result.returncode != 0:
         message = result.stderr.decode("utf-8", "replace").strip()
         raise BuildError(f"git {' '.join(args[:3])} failed: {message}")
@@ -362,6 +411,142 @@ class Release:
         return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(self.tag_time))
 
 
+def freshcode_release(release: Release) -> dict[str, str]:
+    """Use the introduction from the same public notes as the release page."""
+    notes = md.render(release.notes, resolve_link=lambda _: None,
+                      resolve_image=lambda _src, _alt: {"src": "", "alt": ""}).html
+    paragraph = re.search(r"<p>(.*?)</p>", notes, re.DOTALL)
+    changes = " ".join(html.unescape(re.sub(r"<[^>]*>", "", paragraph[1])).split()) if paragraph else ""
+    return {
+        "version": release.version,
+        "state": "stable",
+        "changes": changes or f"See the FileCat {release.version} release notes for changes and downloads.",
+        "download": f"{SITE_ORIGIN}/releases/{release.version}/",
+    }
+
+
+def windows_x64_pad(release: Release, contact: str) -> bytes | None:
+    """Describe the Windows x64 installer published with the stable release."""
+    name = f"FileCat-{release.version}-win-x64-setup.exe"
+    asset = next((file for file in release.files if file.name == name and file.group == "windows"), None)
+    if asset is None:
+        return None
+
+    year, month, day = release.date.split("-")
+    fields = {
+        "MASTER_PAD_VERSION_INFO/MASTER_PAD_VERSION": "3.11",
+        "Company_Info/Company_Name": "FileCat",
+        "Company_Info/Company_Country": "Czech Republic",
+        "Company_Info/Company_WebSite_URL": SITE_ORIGIN + "/",
+        "Company_Info/Contact_Info/Author_First_Name": "Marek",
+        "Company_Info/Contact_Info/Author_Last_Name": "Střihavka",
+        "Company_Info/Contact_Info/Author_Email": contact,
+        "Company_Info/Contact_Info/Contact_First_Name": "Marek",
+        "Company_Info/Contact_Info/Contact_Last_Name": "Střihavka",
+        "Company_Info/Contact_Info/Contact_Email": contact,
+        "Company_Info/Support_Info/Support_Email": contact,
+        "Program_Info/Program_Name": "FileCat",
+        "Program_Info/Program_Version": release.version,
+        "Program_Info/Program_Release_Month": month,
+        "Program_Info/Program_Release_Day": day,
+        "Program_Info/Program_Release_Year": year,
+        "Program_Info/Program_Cost_Dollars": "0.00",
+        "Program_Info/Program_Type": "Freeware",
+        "Program_Info/Program_Release_Status": "New Release",
+        "Program_Info/Program_Install_Support": "Install and Uninstall",
+        "Program_Info/Program_OS_Support": "Win10x64,Win11",
+        "Program_Info/Program_Language": "English",
+        "Program_Info/Program_Category_Class": "System & Desktop Utilities::File & Disk Management",
+        "Program_Info/Program_System_Requirements": "Windows 11 x64 or Windows 10 x64 version 1607 or later.",
+        "Program_Info/File_Info/File_Size_Bytes": str(asset.size),
+        "Program_Info/File_Info/File_Size_K": str(round(asset.size / 1024)),
+        "Program_Info/File_Info/File_Size_MB": f"{asset.size / 1048576:.2f}",
+        "Program_Info/Expire_Info/Has_Expire_Info": "N",
+        "Program_Descriptions/English/Keywords": "file manager, multi-panel, tabs, file preview, archives, SFTP",
+        "Program_Descriptions/English/Char_Desc_45": "Free multi-panel file manager for Windows",
+        "Program_Descriptions/English/Char_Desc_80": "A free Windows file manager with panels, tabs, archives and file previews.",
+        "Program_Descriptions/English/Char_Desc_250":
+            "FileCat is a free, MIT-licensed file manager for Windows x64. Open folders side by side with panels "
+            "and tabs, save workspaces, browse archives, preview files and review the destination before copying.",
+        "Program_Descriptions/English/Char_Desc_450":
+            "FileCat is a free, MIT-licensed file manager for Windows x64. Open folders side by side with panels "
+            "and tabs, save workspaces, browse archives and preview files. Review each copy or move before "
+            "starting it, then follow progress in the operations list. FileCat also supports SFTP, directory "
+            "comparison, checksums and bulk renaming. The interface is in English.",
+        "Program_Descriptions/English/Char_Desc_2000":
+            "FileCat is a free, MIT-licensed file manager for Windows x64. Use side-by-side panels, tabs and "
+            "saved workspaces to keep several folders in view. Browse archives and preview text, images and PDF "
+            "pages from the file manager. Before copying or moving files, review the source and destination, "
+            "then follow individual results in the operations list. FileCat also supports SFTP, directory "
+            "comparison, checksum verification and bulk renaming. This listing is for the signed Windows x64 "
+            "installer. The interface is in English.",
+        "Program_Descriptions/German/Keywords": "Dateimanager, Ordneransichten, Tabs, Dateivorschau, Archive, SFTP",
+        "Program_Descriptions/German/Char_Desc_45": "Kostenloser Dateimanager mit mehreren Panels",
+        "Program_Descriptions/German/Char_Desc_80":
+            "Dateimanager für Windows mit Tabs, Archivansicht und Dateivorschau.",
+        "Program_Descriptions/German/Char_Desc_250":
+            "FileCat ist ein kostenloser Dateimanager für Windows x64 unter der MIT-Lizenz. Zeigen Sie mehrere "
+            "Ordner nebeneinander an, speichern Sie Arbeitsbereiche und durchsuchen Sie Archive. Die Oberfläche "
+            "ist auf Englisch.",
+        "Program_Descriptions/German/Char_Desc_450":
+            "FileCat ist ein kostenloser Dateimanager für Windows x64 unter der MIT-Lizenz. Öffnen Sie mehrere "
+            "Ordner nebeneinander oder in Tabs und speichern Sie die Anordnung als Arbeitsbereich. Durchsuchen "
+            "Sie Archive, nutzen Sie die Dateivorschau und prüfen Sie vor dem Kopieren oder Verschieben, welche "
+            "Dateien am Ziel ankommen. Die Oberfläche ist auf Englisch.",
+        "Program_Descriptions/German/Char_Desc_2000":
+            "FileCat ist ein kostenloser Dateimanager für Windows x64 unter der MIT-Lizenz. Öffnen Sie mehrere "
+            "Ordner nebeneinander oder in Tabs und speichern Sie die Anordnung als Arbeitsbereich. Durchsuchen "
+            "Sie Archive und sehen Sie sich Texte, Bilder und PDF-Seiten direkt im Dateimanager an. Prüfen Sie "
+            "vor dem Kopieren oder Verschieben Quelle und Ziel und verfolgen Sie den Fortschritt in der "
+            "Vorgangsliste. FileCat unterstützt außerdem SFTP, Ordnervergleiche, die Prüfung von Prüfsummen "
+            "und das Umbenennen mehrerer Dateien auf einmal. Dieser Eintrag verweist auf den signierten "
+            "Installer für Windows x64. Die Oberfläche ist auf Englisch.",
+        "Web_Info/Application_URLs/Application_Info_URL": SITE_ORIGIN + "/",
+        "Web_Info/Application_URLs/Application_Screenshot_URL": SITE_ORIGIN + WINDOWS_PREVIEW_IMAGE[0],
+        "Web_Info/Application_URLs/Application_Icon_URL": SITE_ORIGIN + "/filecat-icon-72.png",
+        "Web_Info/Application_URLs/Application_XML_File_URL": f"{SITE_ORIGIN}/{WINDOWS_X64_PAD}",
+        "Web_Info/Download_URLs/Primary_Download_URL": f"{SITE_ORIGIN}/releases/{release.version}/{asset.name}",
+        "Permissions/Distribution_Permissions":
+            "For this catalog entry, link directly to the primary download URL on FileCat.eu. "
+            "Please keep the installer on the publisher's server and leave all mirror links empty.",
+        "Permissions/EULA": "FileCat is licensed under the MIT license.",
+    }
+    pad = ET.Element("XML_DIZ_INFO")
+    for path, value in fields.items():
+        parent = pad
+        *sections, field = path.split("/")
+        for section in sections:
+            child = parent.find(section)
+            parent = ET.SubElement(parent, section) if child is None else child
+        ET.SubElement(parent, field).text = value
+    ET.indent(pad, space="  ")
+    return ET.tostring(pad, encoding="utf-8", xml_declaration=True) + b"\n"
+
+
+def latest_download_redirects(releases: list[Release]) -> str:
+    """Use published assets from the newest-first release list."""
+    redirects = []
+    for suffix, stable_only, description in (
+        ("x86_64.AppImage", False, "latest published x86_64 AppImage"),
+        ("win-x64-setup.exe", True, "latest stable Windows x64 installer"),
+    ):
+        alias = f"FileCat-{suffix}"
+        pattern = alias.replace(".", r"\.")
+        for release in releases:
+            if stable_only and is_prerelease(release.version):
+                continue
+            name = f"FileCat-{release.version}-{suffix}"
+            if any(item.name == name for item in release.files):
+                redirects.append(
+                    f"\n# A version-independent URL for the {description}.\n"
+                    f"RewriteRule ^download/latest/{pattern}$ /releases/{release.version}/{name} [R=302,L]\n"
+                    'Header always set Cache-Control "no-store" '
+                    f'"expr=%{{REQUEST_URI}} == \'/download/latest/{alias}\'"\n'
+                )
+                break
+    return "".join(redirects)
+
+
 def _strict_json(data: bytes, what: str):
     def pairs(items):
         keys = [k for k, _ in items]
@@ -605,9 +790,10 @@ class Builder:
         self.count_snapshot: dict | None = None
         self.live_counts = live_counts
         self.live_count_ids: dict[str, str] = {}
-        self.pages = [page for page in ("download", "privacy", "security") if page not in without]
+        self.pages = [page for page in PAGE_TITLES if page not in without]
         self.site: Site | None = None
         self.images: dict[str, Path] = {}
+        self.video_files: dict[str, Path] = {}
 
     # navigation and page frame
 
@@ -616,8 +802,36 @@ class Builder:
         items += [(page, PAGE_TITLES[page], f"/{page}/") for page in self.pages]
         return items
 
-    def frame(self, title: str, main: str, current: str, description: str | None = None,
-              counter_script: bool = False) -> str:
+    def social_preview(self, current: str, url: str, title: str, description: str) -> str:
+        image = SOCIAL_PREVIEW_IMAGES.get(current)
+        if image is None:
+            return ""
+        src, alt = image
+        if src.startswith("/videos/"):
+            if src.lstrip("/") not in self.video_files:
+                raise BuildError(f"{src}: video poster is missing")
+            picture = {"src": src, "width": 1280, "height": 720}
+            image_type = "image/jpeg"
+        else:
+            picture = self.resolve_image(src, alt)
+            image_type = "image/png"
+        properties = {
+            "type": "website",
+            "site_name": "FileCat",
+            "url": url,
+            "title": title,
+            "description": description,
+            "image": SITE_ORIGIN + picture["src"],
+            "image:type": image_type,
+            "image:width": picture["width"],
+            "image:height": picture["height"],
+            "image:alt": alt,
+        }
+        return "".join(f'<meta property="og:{key}" content="{esc(str(value))}">\n'
+                       for key, value in properties.items())
+
+    def frame(self, title: str, main: str, current: str, path: str, description: str,
+              counter_script: bool = False, head_extra: str = "") -> str:
         links = []
         for key, label, href in self.nav():
             current_attr = ' aria-current="page"' if key == current else ""
@@ -627,7 +841,6 @@ class Builder:
                         if page in self.pages]
         if footer_links:
             footer.append(" · ".join(footer_links))
-        meta = f'<meta name="description" content="{esc(description)}">\n' if description else ""
         updated = ""
         if self.updated_at is not None:
             at = self.updated_at.astimezone(timezone.utc)
@@ -635,6 +848,7 @@ class Builder:
             shown = f"{at.day} {MONTHS[at.month - 1]} {at.year}, {at.hour:02}:{at.minute:02}:{at.second:02} UTC"
             updated = f'<time class="site-updated" datetime="{stamp}">Updated {shown}</time>\n'
         script = '<script src="/download/live-counts.js" defer></script>\n' if counter_script else ''
+        url = SITE_ORIGIN + path
         return (
             "<!DOCTYPE html>\n"
             '<html lang="en">\n'
@@ -643,10 +857,13 @@ class Builder:
             '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
             '<meta name="color-scheme" content="light dark">\n'
             f"<title>{esc(title)}</title>\n"
-            f"{meta}"
+            f'<meta name="description" content="{esc(description)}">\n'
+            f'<link rel="canonical" href="{esc(url)}">\n'
+            f"{self.social_preview(current, url, title, description)}"
             '<link rel="icon" href="/favicon.ico">\n'
             '<link rel="stylesheet" href="/site.css">\n'
             f"{script}"
+            f"{head_extra}"
             "</head>\n"
             "<body>\n"
             '<header class="site-header">\n<div class="inner">\n'
@@ -729,7 +946,7 @@ class Builder:
             raise BuildError(f"{self.out} is not empty")
         for page in self.without:
             if page not in PAGE_TITLES:
-                raise BuildError(f"--without takes download, privacy or security, not {page!r}")
+                raise BuildError(f"--without takes one of {', '.join(PAGE_TITLES)} instead of {page!r}")
         releases = []
         seen = set()
         for version, folder in self.release_args:
@@ -758,21 +975,9 @@ class Builder:
         site.write("site.css", lf_text(CONTENT / "site.css"))
         site.write("favicon.ico", favicon(self.repo))
         site.copy("filecat-icon-72.png", self.repo / "docs" / "images" / "filecat-icon-72.png")
-        apache = lf_text(CONTENT / "htaccess")
-        for release in releases:
-            appimage = f"FileCat-{release.version}-x86_64.AppImage"
-            if any(item.name == appimage for item in release.files):
-                apache += (
-                    "\n# A version-independent URL for the latest published x86_64 AppImage.\n"
-                    r"RewriteRule ^download/latest/FileCat-x86_64\.AppImage$ "
-                    f"/releases/{release.version}/{appimage} [R=302,L]\n"
-                    'Header always set Cache-Control "no-store" '
-                    '"expr=%{REQUEST_URI} == \'/download/latest/FileCat-x86_64.AppImage\'"\n'
-                )
-                break
-        site.write(".htaccess", apache)
+        site.write(".htaccess", lf_text(CONTENT / "htaccess") + latest_download_redirects(releases))
 
-        self.home(releases, contact)
+        self.terminal_page()
         self.releases_index(releases)
         for release in releases:
             self.release_page(release)
@@ -782,17 +987,23 @@ class Builder:
                 f"    '{id_}' => '/{path}'," for path, id_ in sorted(self.live_count_ids.items()))
             site.write("download/counter.php", template.replace("/* FILECAT_ALLOWLIST */", allowlist))
             site.write("download/live-counts.js", lf_text(CONTENT / "live-counts.js"))
+        stable_release = next((release for release in releases if not is_prerelease(release.version)), None)
+        self.home(releases, contact, stable_release)
+        self.video_pages()
         for doc, page in DOC_PAGES.items():
             if page in self.pages:
-                self.document(doc, page)
+                self.document(doc, page, stable_release if page == "download" else None)
         if self.update_version:
             self.update_files(releases)
         self.images.setdefault("screenshots/ubuntu/ClassicDark.png",
                                self.repo / "docs" / "screenshots" / "ubuntu" / "ClassicDark.png")
         for rel, source in sorted(self.images.items()):
             site.copy(rel, source)
+        for rel, source in sorted(self.video_files.items()):
+            site.copy(rel, source)
 
         copied = {f"releases/{r.version}/{item.name}" for r in releases for item in r.files}
+        self.search_files(site.paths - copied)
         validate_site(site_root, contact, self.pages, copied)
         manifest = {
             "schema": "filecat-website/1",
@@ -812,7 +1023,21 @@ class Builder:
             (json.dumps(manifest, indent=2, ensure_ascii=False) + "\n").encode("utf-8"))
         return manifest
 
-    def home(self, releases: list[Release], contact: str):
+    def home(self, releases: list[Release], contact: str, stable_release: Release | None):
+        downloads = []
+        if stable_release is not None:
+            version = stable_release.version
+            names = {item.name for item in stable_release.files}
+            for suffix, label, attributes in (
+                ("setup.exe", "Download for Windows x64", ' class="home-download-primary"'),
+                ("portable.zip", "Portable ZIP", ' aria-label="Portable ZIP for Windows x64"'),
+            ):
+                name = f"FileCat-{version}-win-x64-{suffix}"
+                if name in names:
+                    path = f"/releases/{version}/{name}"
+                    href = self._site_link(path, "", path)
+                    if href is not None:
+                        downloads.append(f'<a href="{esc(href)}"{attributes}>{label}</a>')
         if releases:
             newest = releases[0]
             parts = [f'<strong>Newest release:</strong> <a href="/releases/{esc(newest.version)}/">FileCat '
@@ -820,7 +1045,8 @@ class Builder:
                      "SHA-256 on its page before you install."]
             links = []
             if "download" in self.pages:
-                links.append('<a href="/download/">Download FileCat</a>')
+                label = "All download options" if downloads else "Download FileCat"
+                links.append(f'<a href="/download/">{label}</a>')
             links.append('<a href="/releases/">All releases</a>')
             release_html = f'<p class="release-line">{parts[0]} {" · ".join(links)}</p>'
         else:
@@ -828,20 +1054,79 @@ class Builder:
                             "prepared.</strong> Every release will have its own page, listed under "
                             '<a href="/releases/">Releases</a>, with its notes, every file with its size and '
                             "SHA-256, and FileCat's packed sources.</p>")
+        if downloads:
+            release_html = f'<p class="home-downloads">{" ".join(downloads)}</p>\n{release_html}'
         security = ('as the <a href="/security/">security policy</a> describes' if "security" in self.pages
                     else "by email")
         contact_html = (f'<p class="contact"><strong>Contact:</strong> {esc(contact)}, for questions, problems and '
                         f"privacy concerns. FileCat has no public issue tracker. Report a security problem privately, "
                         f"{security}.</p>")
         text = (CONTENT / "home.md").read_text(encoding="utf-8")
-        document = self.render(text, None, {"release": release_html, "contact": contact_html}, images=True)
-        if document.directives_used != {"release", "contact"}:
-            raise BuildError("eng/website/content/home.md must hold the {{release}} and {{contact}} paragraphs")
-        main = document.html.replace('<p><strong>A file manager', '<p class="tagline"><strong>A file manager', 1)
+        videos = {
+            "video1": self.video_embed("video1"),
+            "video2": self.video_embed("video2"),
+        }
+        document = self.render(text, None, {"release": release_html, "contact": contact_html, **videos}, images=True)
+        if document.directives_used != {"release", "contact", "video1", "video2"}:
+            raise BuildError("eng/website/content/home.md must hold the release, contact and video paragraphs")
+        main = document.html.replace("</h1>\n<p>", '</h1>\n<p class="tagline">', 1)
         self.site.write("index.html", self.frame(
-            "FileCat: a file manager for everyday work", main, "home",
-            "A file manager for everyday work, with serious tools when you need to go deeper. "
-            "For Windows, Linux and macOS, with a terminal UI."))
+            "FileCat – Free multi-panel file manager for Windows, Linux and macOS",
+            main, "home", "/",
+            "A free, open-source file manager with dockable panels, archive browsing and built-in viewers. "
+            "Windows x64 is stable, with Linux and macOS previews and a terminal edition."))
+
+    def terminal_page(self):
+        text = lf_text(CONTENT / "filecat-tui.md")
+        document = self.render(text, None,
+                               {"video3": self.video_embed("video3")}, images=True)
+        self.site.write("filecat-tui/index.html", self.frame(
+            "filecat-tui – Two-panel terminal file manager for SSH", document.html, "terminal", "/filecat-tui/",
+            "Use FileCat’s keyboard-driven terminal file manager to review copies, inspect files and browse archives "
+            "on Windows, Linux, macOS or over SSH."))
+
+    def video_embed(self, name: str, *, watch_page: bool = False) -> str:
+        """Use local, captioned video assets when a completed edit is present."""
+        files = {f"videos/{name}{suffix}": self.repo / "docs" / "video" / "exports" / f"{name}{suffix}"
+                 for suffix in (".mp4", "-poster.jpg", ".vtt")}
+        present = [source.is_file() for source in files.values()]
+        if not any(present):
+            return ""
+        if not all(present):
+            raise BuildError(f"{name} needs an MP4, poster and WebVTT captions before the site can use it")
+        self.video_files.update(files)
+        info = VIDEO_INFO[name]
+        title = esc(info["label"])
+        watch_link = ("" if watch_page else f'<a href="/videos/{info["slug"]}/">Watch with scene guide</a> · ')
+        return (f'<figure class="demo-video"><video controls preload="none" playsinline width="1280" height="720" '
+                f'poster="/videos/{name}-poster.jpg" aria-label="{title}">'
+                f'<source src="/videos/{name}.mp4" type="video/mp4">'
+                f'<track src="/videos/{name}.vtt" kind="captions" srclang="en" label="English" default>'
+                f'<a href="/videos/{name}.mp4">Watch {title}</a></video>'
+                f'<figcaption><strong>{title}</strong> · {info["runtime"]} · Silent recording with English action '
+                f'captions. {watch_link}<a href="/videos/{name}.mp4">MP4</a> · '
+                f'<a href="/videos/{name}.vtt">Caption file</a></figcaption></figure>')
+
+    def video_pages(self):
+        """Give each video a prominent, descriptive watch page and stable search metadata."""
+        for name, info in VIDEO_INFO.items():
+            if f"videos/{name}.mp4" not in self.video_files:
+                continue
+            document = self.render(lf_text(CONTENT / f"{name}.md"), None,
+                                   {"video": self.video_embed(name, watch_page=True)})
+            if document.directives_used != {"video"}:
+                raise BuildError(f"eng/website/content/{name}.md must hold the video")
+            path = f'/videos/{info["slug"]}/'
+            video = {"@context": "https://schema.org", "@type": "VideoObject", "name": info["title"],
+                     "description": info["description"], "thumbnailUrl": f"{SITE_ORIGIN}/videos/{name}-poster.jpg",
+                     "uploadDate": VIDEO_FIRST_PUBLISHED, "duration": info["duration"],
+                     "contentUrl": f"{SITE_ORIGIN}/videos/{name}.mp4", "url": SITE_ORIGIN + path,
+                     "inLanguage": "en"}
+            payload = json.dumps(video, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+            structured = f'<script type="application/ld+json">{payload}</script>\n'
+            self.site.write(f'videos/{info["slug"]}/index.html', self.frame(
+                info["title"] + " | FileCat", document.html, name, path, info["description"],
+                head_extra=structured))
 
     def render(self, text: str, doc: str | None, directives=None, images: bool = False) -> md.Document:
         try:
@@ -850,12 +1135,24 @@ class Builder:
         except md.MarkdownError as error:
             raise BuildError(f"{doc or 'eng/website/content/home.md'}: {error}") from None
 
-    def document(self, doc: str, page: str):
-        document = self.render((self.repo / doc).read_text(encoding="utf-8"), doc)
+    def document(self, doc: str, page: str, stable_release: Release | None = None):
+        text = (self.repo / doc).read_text(encoding="utf-8")
+        if page == "download" and (marker := DOWNLOAD_RELEASE_RE.search(text)):
+            if stable_release is None:
+                raise BuildError("the download guide needs a stable release in this build")
+            baseline = marker[1]
+            prefix = f"{SITE_ORIGIN}/releases/{baseline}/"
+            current = f"{SITE_ORIGIN}/releases/{stable_release.version}/"
+            links = re.compile(re.escape(prefix) + r"([A-Za-z0-9._+~-]*)")
+            text = links.sub(lambda match: current + match[1].replace(baseline, stable_release.version), text)
+        document = self.render(text, doc)
         title = document.title or PAGE_TITLES[page]
         if "FileCat" not in title:
             title += " · FileCat"
-        self.site.write(f"{page}/index.html", self.frame(title, document.html, page))
+        if page == "download":
+            title = "Download FileCat – Windows installer, Linux and macOS"
+        self.site.write(f"{page}/index.html", self.frame(title, document.html, page, f"/{page}/",
+                                                        DOC_DESCRIPTIONS[page]))
 
     def releases_index(self, releases: list[Release]):
         lines = ['<h1 id="releases">Releases</h1>']
@@ -872,7 +1169,9 @@ class Builder:
             lines.append("<p>The first release on this website is being prepared. Each release will have its own "
                          "page here, with its notes, every file with its size and SHA-256, and FileCat's packed "
                          "sources.</p>")
-        self.site.write("releases/index.html", self.frame("Releases · FileCat", "\n".join(lines), "releases"))
+        self.site.write("releases/index.html", self.frame(
+            "FileCat releases and release notes", "\n".join(lines), "releases", "/releases/",
+            "Browse FileCat releases, download desktop and terminal packages, and find source archives and SHA-256 checksums."))
 
     def release_page(self, release: Release):
         version = release.version
@@ -985,8 +1284,24 @@ class Builder:
             f'<div class="table-wrap">\n<table class="files">\n{head}\n<tbody>\n{rows([checksum])}\n</tbody>\n'
             "</table>\n</div>",
         ])
-        self.site.write(f"{base}/index.html", self.frame(f"FileCat {version}", body, "releases",
-                                                        counter_script=self.live_counts))
+        self.site.write(f"{base}/index.html", self.frame(
+            f"FileCat {version} – Release notes and downloads", body, "releases", f"/{base}/",
+            f"Read the FileCat {version} release notes and download its Windows, Linux and macOS packages, "
+            "source archives and SHA-256 checksums.", counter_script=self.live_counts))
+
+    def search_files(self, paths: set[str]):
+        pages = {page_url(path) for path in paths if path.endswith(".html")}
+        for path in ("index.html", "download/index.html", "filecat-tui/index.html"):
+            if path in paths:
+                scan = _PageScan()
+                scan.feed(lf_text(self.site.root / path))
+                pages.update(urlsplit(ref).path for tag, attr, ref in scan.refs
+                             if tag == "a" and attr == "href" and urlsplit(ref).path in CHANNEL_PAGES)
+        entries = "\n".join(f"  <url><loc>{SITE_ORIGIN}{esc(path)}</loc></url>" for path in sorted(pages))
+        self.site.write("sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n'
+                        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+                        f"{entries}\n</urlset>\n")
+        self.site.write("robots.txt", f"User-agent: *\nDisallow:\n\nSitemap: {SITE_ORIGIN}/sitemap.xml\n")
 
     def update_files(self, releases: list[Release]):
         """docs/UPDATE_CHANNEL.md: stable.json names the newest stable release, preview.json the newest of all."""
@@ -1007,9 +1322,17 @@ class Builder:
                     "page": f"{SITE_ORIGIN}/releases/{target.version}/", "published": target.published}
             self.site.write(f"update/v1/{name}", json.dumps(body, indent=2) + "\n")
         if stable_target is not None:
-            self.scoop_manifest(stable_target)
+            eligible = sorted((r for r in stable if version_key(r.version) <= version_key(stable_target.version)),
+                              key=lambda r: version_key(r.version))
+            self.package_manager_files(stable_target, eligible)
+            feed = freshcode_release(stable_target)
+            self.site.write(FRESHCODE_FEED, json.dumps(feed, indent=2, ensure_ascii=False) + "\n")
+            if (pad := windows_x64_pad(stable_target, contact_address(self.repo))) is not None:
+                for path in WINDOWS_X64_PAD_PATHS:
+                    self.site.write(path, pad)
 
-    def scoop_manifest(self, release: Release):
+    @staticmethod
+    def scoop_manifest(release: Release) -> str | None:
         archive = f"FileCat-{release.version}-win-x64-portable.zip"
         asset = next((file for file in release.files if file.name == archive), None)
         if asset is None:
@@ -1027,7 +1350,63 @@ class Builder:
             "shortcuts": [["FileCat.exe", "FileCat"]],
             "persist": "Data",
         }
-        self.site.write("scoop/filecat.json", json.dumps(body, indent=2) + "\n")
+        return json.dumps(body, indent=2) + "\n"
+
+    def package_manager_files(self, target: Release, releases: list[Release]):
+        history = [r for r in releases if version_key(r.version) >= version_key(PACKAGE_CHANNEL_FIRST_VERSION)]
+        if manifest := self.scoop_manifest(target):
+            self.site.write("scoop/filecat.json", manifest)
+            self.scoop_bucket([(r, data) for r in history if (data := self.scoop_manifest(r)) is not None])
+        versions = [{"version": r.version, "published_at": r.published} for r in history if {
+            f"filecat-tui-{r.version}-win-x64.zip", f"filecat-tui-{r.version}-linux-x64.tar.gz",
+        }.issubset(asset.name for asset in r.files)]
+        if not versions:
+            return
+        self.site.write(f"{MISE_TUI}/mise.toml", f'''[tools."http:filecat-tui"]
+version = "latest"
+version_list_url = "{SITE_ORIGIN}/{MISE_TUI}/versions.json"
+version_date_expr = 'map(fromJSON(body).releases, {{ [#.version, #.published_at] }})'
+checksum_url = "{SITE_ORIGIN}/releases/{{{{ version }}}}/SHA256SUMS"
+
+[tools."http:filecat-tui".platforms.windows-x64]
+url = "{SITE_ORIGIN}/releases/{{{{ version }}}}/filecat-tui-{{{{ version }}}}-win-x64.zip"
+bin = "filecat-tui.exe"
+
+[tools."http:filecat-tui".platforms.linux-x64]
+url = "{SITE_ORIGIN}/releases/{{{{ version }}}}/filecat-tui-{{{{ version }}}}-linux-x64.tar.gz"
+bin = "filecat-tui"
+''')
+        self.site.write(f"{MISE_TUI}/versions.json", json.dumps({"releases": versions}, indent=2) + "\n")
+
+    def scoop_bucket(self, history: list[tuple[Release, str]]):
+        if not history:
+            return
+        # Build a separate, deterministic Git history from the public manifests. The web server only needs
+        # static files. Uploading the Git database itself could expose configuration or private objects.
+        with tempfile.TemporaryDirectory(prefix="filecat-scoop-") as temp:
+            bare = Path(temp)
+            isolated = {"GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull}
+            git(bare, "init", "--bare", "--initial-branch=main", "--object-format=sha1", "--template=", ".",
+                env=isolated)
+            git(bare, "config", "core.looseCompression", "0", env=isolated)
+            tip = None
+            for release, manifest in history:
+                blob = git(bare, "hash-object", "-w", "--stdin", input_bytes=manifest.encode("utf-8"), env=isolated)
+                bucket = git(bare, "mktree", input_bytes=f"100644 blob {blob}\tfilecat.json\n".encode("ascii"),
+                             env=isolated)
+                tree = git(bare, "mktree", input_bytes=f"040000 tree {bucket}\tbucket\n".encode("ascii"), env=isolated)
+                identity = {f"GIT_{role}_{key}": value for role in ("AUTHOR", "COMMITTER")
+                            for key, value in (("NAME", "FileCat Releases"), ("EMAIL", "releases@filecat.eu"),
+                                               ("DATE", f"@{release.tag_time} +0000"))}
+                parent = ("-p", tip) if tip is not None else ()
+                tip = git(bare, "-c", "commit.gpgsign=false", "commit-tree", tree, *parent,
+                          "-m", f"FileCat {release.version}", env=isolated | identity)
+            git(bare, "update-ref", "refs/heads/main", tip, env=isolated)
+            git(bare, "update-server-info", env=isolated)
+            for path in ("HEAD", "info/refs", "objects/info/packs", "refs/heads/main"):
+                self.site.copy(f"{SCOOP_BUCKET}/{path}", bare / path)
+            for obj in sorted((bare / "objects").glob("[0-9a-f][0-9a-f]/*")):
+                self.site.copy(f"{SCOOP_BUCKET}/{obj.relative_to(bare).as_posix()}", obj)
 
 
 # ---------------------------------------------------------------------------------------------------- validation
@@ -1104,21 +1483,22 @@ def validate_site(root: Path, contact: str, pages: list[str], copied: set[str] =
                 target = normalized.lstrip("/")
                 if target == "" or target.endswith("/"):
                     target += "index.html"
-            if target in {"apt/index.html", "arch/index.html", "snap/index.html"} and tag == "a" and attr == "href" and not parts.fragment:
-                # The signed Linux package channels publish their landing pages independently.
+            if path in CHANNEL_PAGES and tag == "a" and attr == "href" and not parts.fragment:
+                # The Linux package channels publish their landing pages independently.
                 continue
             if target not in files:
                 problems.append(f"{rel}: {attr}={ref!r} points at {target}, which the site does not have")
                 continue
             if parts.fragment and target.endswith(".html") and parts.fragment not in scans[target].ids:
                 problems.append(f"{rel}: {ref!r}: {target} has no id {parts.fragment!r}")
-    allowed = {"index.html"} | {f"{page}/index.html" for page in ("privacy", "security") if page in pages}
+    allowed = {"index.html"} | {path for path in CONTACT_PAGES if path.partition("/")[0] in pages}
+    allowed.update(files.intersection(WINDOWS_X64_PAD_PATHS))
     for rel in sorted(files - set(copied)):
-        if rel.endswith(TEXT_SUFFIXES) or rel.rsplit("/", 1)[-1] in ("SHA256SUMS", ".htaccess"):
+        if rel in WINDOWS_X64_PAD_PATHS or rel.endswith(TEXT_SUFFIXES) or rel.rsplit("/", 1)[-1] in ("SHA256SUMS", ".htaccess"):
             text = (root / rel).read_bytes().decode("utf-8", "replace")
             if contact in text and rel not in allowed:
-                problems.append(f"{rel}: shows the contact address, which belongs only on the home, privacy and "
-                                "security pages")
+                problems.append(f"{rel}: shows the contact address outside the home, privacy, security and support pages "
+                                "or the Windows x64 PAD feeds")
             elif rel in allowed and contact not in text:
                 problems.append(f"{rel}: lacks the contact address")
     if problems:
@@ -1146,7 +1526,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--release", action="append", default=[], type=parse_release, metavar="VERSION=FOLDER",
                         help="a published release and the folder with its files and manifests")
     parser.add_argument("--update-files", metavar="VERSION",
-                        help="also write the release update indexes and stable Scoop manifest")
+                        help="also write the release update indexes and package manager feeds")
     parser.add_argument("--updated-at", type=utc_stamp, metavar="YYYY-MM-DDTHH:MM:SSZ",
                         help="UTC time shown in each page header; required when publishing HTML")
     parser.add_argument("--download-counts", type=Path, metavar="SNAPSHOT",
@@ -1154,7 +1534,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--live-download-counts", action="store_true",
                         help="route website release links through the private MySQL backed live counter")
     parser.add_argument("--without", action="append", default=[], metavar="PAGE",
-                        help="leave out download, privacy or security")
+                        help="leave out a documentation page")
     parser.add_argument("--pack-sources", metavar="REF", help="only write the packed sources of REF")
     parser.add_argument("--version", help="the version that names the packed sources (with --pack-sources)")
     args = parser.parse_args(argv)

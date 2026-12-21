@@ -61,18 +61,22 @@ internal sealed record LocalCopyDestination(Location Location, string? NewName, 
             DestinationPathReview.Capture(path, files, cancellation.ThrowIfCancellationRequested));
     }
 
-    internal static void CheckMapping(string source, string destination, SourcePathReview evidence,
-        DestinationPathReview target, IFileSystemOperations files)
+    internal static bool IsSameItem(string source, string destination, SourcePathReview evidence,
+        DestinationPathReview target, IFileSystemOperations files, bool distinguishCase = false)
     {
         string? resolvedDestination = target.FinalPath is { } finalParent
             ? Path.GetFullPath(Path.Join(finalParent, Path.GetRelativePath(target.ExistingAncestor, destination))) : null;
         var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
         string sourcePath = evidence.FinalPath ?? source;
         string destPath = resolvedDestination ?? destination;
-        if (string.Equals(sourcePath, destPath, comparison) ||
-            evidence.Info.IsDirectory && destPath.StartsWith(Path.EndsInDirectorySeparator(sourcePath)
-                ? sourcePath : sourcePath + Path.DirectorySeparatorChar, comparison) ||
-            evidence.Identity is not null && evidence.Identity == files.GetFileIdentity(destination))
+        if (evidence.Info.IsDirectory && destPath.StartsWith(Path.EndsInDirectorySeparator(sourcePath)
+                ? sourcePath : sourcePath + Path.DirectorySeparatorChar, comparison))
             throw new IOException("The destination is the source itself or inside it. Choose a different destination.");
+        bool sameSpelling = string.Equals(sourcePath, destPath, comparison);
+        if (sameSpelling && !distinguishCase) return true;
+        if (evidence.Identity is { } sourceId && files.GetFileIdentity(destination) is { } destinationId)
+            return sourceId == destinationId;
+        return sameSpelling && (string.Equals(sourcePath, destPath, StringComparison.Ordinal) ||
+            files.TryGetInfo(destination) is not null);
     }
 }

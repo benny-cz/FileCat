@@ -96,7 +96,7 @@ public static partial class JournalRecovery
                 held = heldDirectory.OpenExisting(Path.GetFileName(job.JournalPath), out _);
             }
             else held = new FileStream(job.JournalPath, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
-            if (!VerifyOrdinaryClaim(job.JournalPath, held)) return null;
+            if (!VerifyOrdinaryClaim(job.JournalPath, held, guardedBtrfs: heldDirectory is not null)) return null;
             records = JobJournal.ReadHeldRecords(held, out bool damaged);
             if (damaged || records.Count(record => record.Type == "begin") != 1 ||
                 records.Any(record => record.Type == "end" || record.Type.StartsWith("storage-", StringComparison.Ordinal)))
@@ -118,7 +118,7 @@ public static partial class JournalRecovery
         finally { if (!accepted) held?.Dispose(); }
     }
 
-    private static bool VerifyOrdinaryClaim(string path, FileStream held)
+    private static bool VerifyOrdinaryClaim(string path, FileStream held, bool guardedBtrfs = false)
     {
         if (held.Length is <= 0 or > 64L * 1024 * 1024) return false;
         if (OperatingSystem.IsWindows())
@@ -131,9 +131,9 @@ public static partial class JournalRecovery
         if (FlockCleanup(checked((int)held.SafeFileHandle.DangerousGetHandle()), 2 | 4) != 0 ||
             UnixFiles.Stat(path) is not { IsRegular: true, LinkCount: 1 } named ||
             UnixFiles.Stat(held.SafeFileHandle)?.Identity != named.Identity ||
-            OperatingSystem.IsLinux() && (!IsExt4(held.SafeFileHandle) ||
-                UnixFiles.LinuxMountId(path) is not { } mount ||
-                UnixFiles.LinuxMountId(held.SafeFileHandle) != mount))
+            OperatingSystem.IsLinux() && !(guardedBtrfs
+                ? LinuxGuardedStateVolume.Matches(path, held.SafeFileHandle)
+                : IsLocalExt4(path, held.SafeFileHandle)))
             return false;
         return true;
     }
@@ -175,14 +175,15 @@ public static partial class JournalRecovery
                     ? new FileStream(manifestPath, FileMode.Open, FileAccess.Read, FileShare.None)
                     : heldDirectory.OpenExisting(Path.GetFileName(manifestPath), out _);
                 if (manifestHeld.Length is <= 0 or > 16L * 1024 * 1024 ||
-                    !VerifyOrdinaryClaim(manifestPath, manifestHeld)) return null;
+                    !VerifyOrdinaryClaim(manifestPath, manifestHeld, guardedBtrfs: heldDirectory is not null)) return null;
                 durableSources = JobJournal.ReadHeldManifest(manifestHeld);
             }
             if (durableSources.Count != job.SourceCount || durableSources.Any(path => !RecoverableTransferIntent.ValidPath(path)) ||
                 !durableSources.Take(job.Sources.Count).SequenceEqual(job.Sources, StringComparer.Ordinal) ||
                 expectedSources is not null && !durableSources.SequenceEqual(expectedSources, StringComparer.Ordinal)) return null;
-            if (!VerifyOrdinaryClaim(job.JournalPath, held) ||
-                manifestHeld is not null && !VerifyOrdinaryClaim(manifestPath!, manifestHeld)) return null;
+            if (!VerifyOrdinaryClaim(job.JournalPath, held, guardedBtrfs: heldDirectory is not null) ||
+                manifestHeld is not null && !VerifyOrdinaryClaim(manifestPath!, manifestHeld,
+                    guardedBtrfs: heldDirectory is not null)) return null;
             string? heldIdentity = heldDirectory is null ? null : UnixFiles.Stat(held.SafeFileHandle)?.Identity.ToString();
             string? manifestIdentity = heldDirectory is null || manifestHeld is null ? null :
                 UnixFiles.Stat(manifestHeld.SafeFileHandle)?.Identity.ToString();
@@ -233,8 +234,9 @@ public static partial class JournalRecovery
         public void Verify()
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
-            if (!VerifyOrdinaryClaim(JournalPath, _held) ||
-                _manifestHeld is not null && !VerifyOrdinaryClaim(_manifestPath!, _manifestHeld))
+            if (!VerifyOrdinaryClaim(JournalPath, _held, guardedBtrfs: _heldDirectory is not null) ||
+                _manifestHeld is not null && !VerifyOrdinaryClaim(_manifestPath!, _manifestHeld,
+                    guardedBtrfs: _heldDirectory is not null))
                 throw new IOException("The continuation lost its exclusive local journal claim.");
             _heldDirectory?.VerifyFile(Path.GetFileName(JournalPath), _held.SafeFileHandle, _heldIdentity!);
             if (_manifestHeld is not null)

@@ -91,26 +91,33 @@ public sealed class FreedesktopIcons
 
     private static string? Gsettings(string schema, string key)
     {
-        string? tool = new[] { "/usr/bin/gsettings", "/bin/gsettings" }.FirstOrDefault(File.Exists);
+        string? tool = SystemPrograms.Find("gsettings");
         return tool is null ? null : QueryGsettings(tool, schema, key, 2000);
     }
 
     /// <summary>
     /// Stopwatch timestamps of one helper run, for tests: the helper started (its start returned), the wait for its exit
-    /// ended (it exited or the deadline passed), and it was stopped (killed and reaped, or already gone). Zero: not reached.
+    /// ended (it exited or the deadline passed), and the call let it go (a helper still running was handed to its stop,
+    /// or it was already gone). Zero: not reached.
     /// </summary>
     internal readonly record struct HelperTimes(long Started, long WaitEnded, long Stopped);
 
     internal static string? QueryGsettings(string tool, string schema, string key, int timeoutMilliseconds)
-        => QueryGsettings(tool, schema, key, timeoutMilliseconds, out _);
+        => QueryGsettings(tool, schema, key, timeoutMilliseconds, out _, out _);
 
+    /// <param name="stopped">
+    /// Completes once a helper still running at the deadline has been killed with its descendants and reaped; already
+    /// complete when there was none.
+    /// </param>
     internal static string? QueryGsettings(string tool, string schema, string key, int timeoutMilliseconds,
-        out HelperTimes times)
+        out HelperTimes times, out Task stopped)
     {
         times = default;
+        stopped = Task.CompletedTask;
+        Process? p = null;
         try
         {
-            using var p = Process.Start(new ProcessStartInfo(tool, ["get", schema, key])
+            p = Process.Start(new ProcessStartInfo(tool, ["get", schema, key])
             {
                 UseShellExecute = false,
                 CreateNoWindow = true,
@@ -142,8 +149,10 @@ public sealed class FreedesktopIcons
                 outputDeadline.Cancel();
                 if (!p.HasExited)
                 {
-                    try { p.Kill(entireProcessTree: true); p.WaitForExit(500); }
-                    catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception) { }
+                    // Finding the helper's descendants reads every process's entries in /proc, which a loaded system
+                    // once held for 9 s (R3-9). App startup waits for this call, so the tree is stopped apart from it.
+                    stopped = StopHelperTree(p);
+                    p = null;
                 }
                 times = new HelperTimes(started, waitEnded, Stopwatch.GetTimestamp());
             }
@@ -152,7 +161,16 @@ public sealed class FreedesktopIcons
         {
             return null;
         }
+        finally { p?.Dispose(); }
     }
+
+    /// <summary>Kills a stalled helper with its descendants and reaps it, on its own thread, then releases it.</summary>
+    private static Task StopHelperTree(Process helper) => Task.Factory.StartNew(() =>
+    {
+        try { helper.Kill(entireProcessTree: true); helper.WaitForExit(500); }
+        catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception) { }
+        finally { helper.Dispose(); }
+    }, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
 
     private static async Task<string> ReadThemeSettingAsync(StreamReader reader, CancellationToken ct)
     {

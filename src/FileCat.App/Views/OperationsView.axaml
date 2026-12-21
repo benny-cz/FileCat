@@ -9,7 +9,7 @@
              KeyboardNavigation.TabNavigation="Cycle">
   <StackPanel>
     <!-- Compact strip: the most relevant operation -->
-    <Border Classes="status" IsVisible="{Binding HasVisibleWork}" BorderBrush="{DynamicResource FcBorder}" BorderThickness="0,1,0,0">
+    <Border x:Name="CompactStrip" Classes="status" IsVisible="{Binding HasVisibleWork}" BorderBrush="{DynamicResource FcBorder}" BorderThickness="0,1,0,0">
       <Grid ColumnDefinitions="*,Auto" DataContext="{Binding Primary}" x:DataType="vm:JobViewModel">
         <!-- What it does and how far, in words and as a bar with its percentage; then the file in hand, a large one with a
              bar of its own (release issue I30). -->
@@ -40,7 +40,7 @@
           </Grid>
         </StackPanel>
         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center" Margin="8,0,0,0">
-          <Button Classes="primary" Content="Review decision…" FontWeight="SemiBold" Padding="10,4"
+          <Button x:Name="StripReviewDecision" Classes="primary" Content="Review decision…" FontWeight="SemiBold" Padding="10,4"
                   IsVisible="{Binding NeedsDecision}" Click="OnReviewDecision"
                   ToolTip.Tip="Review this operation's waiting decision; background work does not interrupt your typing" />
           <Button Classes="flat" Content="Pause" IsVisible="{Binding CanPause}" Click="OnPause" ToolTip.Tip="Pause at the next safe point" />
@@ -71,7 +71,8 @@
     <Border x:Name="DetailsDrawer" IsVisible="{Binding IsOpen}" Height="300" Background="{DynamicResource FcPanel}" BorderBrush="{DynamicResource FcBorder}" BorderThickness="0,1,0,0">
       <Grid ColumnDefinitions="2*,Auto,3*" RowDefinitions="Auto,*">
         <!-- Interrupted jobs -->
-        <ScrollViewer x:Name="RecoveryScroll" Grid.ColumnSpan="3" MaxHeight="105" VerticalScrollBarVisibility="Auto">
+        <ScrollViewer x:Name="RecoveryScroll" Grid.ColumnSpan="3" MaxHeight="105" VerticalScrollBarVisibility="Auto"
+                      AutomationProperties.Name="Operation recovery">
         <StackPanel>
           <TextBlock Text="{Binding RecoveryAnnouncement}" IsVisible="{Binding HasRecoveryAnnouncement}" Margin="8,4" Classes="small recoveryAnnouncement"
                      TextWrapping="Wrap" AutomationProperties.Name="{Binding RecoveryAnnouncement}"
@@ -157,7 +158,8 @@
           </StackPanel>
         </Expander>
         <TextBlock Text="Reviewed recovery reports" Classes="small muted" Margin="10,0,0,2" IsVisible="{Binding HasReviewedRecovery}" />
-        <ListBox x:Name="ReviewedReports" ItemsSource="{Binding ReviewedRecovery}" MaxHeight="70" IsVisible="{Binding HasReviewedRecovery}" Margin="8,0,8,4" Classes="choices"
+        <ListBox x:Name="ReviewedReports" ItemsSource="{Binding ReviewedRecovery}" SelectedItem="{Binding SelectedReviewedRecovery, Mode=TwoWay}"
+                 MaxHeight="70" IsVisible="{Binding HasReviewedRecovery}" Margin="8,0,8,4" Classes="choices"
                  AutomationProperties.Name="Reviewed recovery reports"
                  AutomationProperties.HelpText="Choose a report with the arrow keys and press Enter to open it.">
           <ListBox.Styles>
@@ -187,10 +189,11 @@
           </WrapPanel>
           <Panel>
           <!-- Nothing yet: say what will appear here. -->
-          <TextBlock Text="No operations yet. Copies, moves, deletions, and other jobs show their progress and reports here."
+          <TextBlock Text="{x:Static vm:OperationCenterViewModel.EmptyHistoryText}"
                      Classes="small muted" TextWrapping="Wrap" Margin="10,6" IsVisible="{Binding !Jobs.Count}" />
-          <ListBox x:Name="HistoryList" ItemsSource="{Binding Jobs}" SelectedItem="{Binding Selected}" Classes="choices"
-                   AutomationProperties.Name="Operations history">
+          <ListBox x:Name="HistoryList" ItemsSource="{Binding Jobs}" SelectedItem="{Binding Selected, Mode=TwoWay}" Classes="choices"
+                   AutomationProperties.Name="Operations history" AutomationProperties.HelpText="{Binding HistoryHelp}"
+                   Focusable="{Binding !Jobs.Count}">
             <ListBox.ItemTemplate>
               <DataTemplate x:DataType="vm:JobViewModel">
                 <StackPanel Spacing="1">
@@ -209,11 +212,16 @@
           </ListBox>
           </Panel>
         </DockPanel>
-        <GridSplitter Grid.Row="1" Grid.Column="1" Width="4" ResizeDirection="Columns" Background="Transparent" />
+        <!-- Dragging or Left/Right resizes. A named Tab stop that shows its focus (unnamed and transparent, it was an
+             invisible stop between history and details). -->
+        <GridSplitter Grid.Row="1" Grid.Column="1" Width="4" ResizeDirection="Columns" Classes="resizeBoundary"
+                      AutomationProperties.Name="Boundary between history and details"
+                      AutomationProperties.HelpText="Left and Right arrows make the history narrower or wider." />
         <!-- The chosen operation's actions and report; nothing while none is chosen. -->
         <ScrollViewer x:Name="DetailsScroll" Grid.Row="1" Grid.Column="2" DataContext="{Binding Selected}" x:DataType="vm:JobViewModel"
                       IsVisible="{Binding $self.DataContext, Converter={x:Static ObjectConverters.IsNotNull}}"
-                      HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto"
+                      HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" Focusable="True"
+                      AutomationProperties.HelpText="Use Up, Down, Page Up or Page Down to scroll the selected operation."
                       AutomationProperties.Name="Selected operation details">
         <DockPanel x:Name="SelectedDetails">
           <WrapPanel DockPanel.Dock="Top" Orientation="Horizontal" ItemSpacing="6" LineSpacing="6" Margin="8,4">
@@ -293,7 +301,7 @@
                      Text="{Binding $parent[UserControl].((vm:OperationCenterViewModel)DataContext).IssueAnnouncement}"
                      AutomationProperties.AutomationId="operations-new-issue"
                      AutomationProperties.LiveSetting="Polite" />
-          <ListBox ItemsSource="{Binding $parent[UserControl].((vm:OperationCenterViewModel)DataContext).SelectedIssues}"
+          <ListBox x:Name="IssueList" ItemsSource="{Binding $parent[UserControl].((vm:OperationCenterViewModel)DataContext).SelectedIssues}"
                    SelectedItem="{Binding $parent[UserControl].((vm:OperationCenterViewModel)DataContext).SelectedIssue, Mode=TwoWay}"
                    MaxHeight="220" Classes="choices">
             <AutomationProperties.Name>Selected operation issues</AutomationProperties.Name>

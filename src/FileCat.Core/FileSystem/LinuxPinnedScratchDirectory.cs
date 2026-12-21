@@ -6,7 +6,7 @@ using Microsoft.Win32.SafeHandles;
 namespace FileCat.Core.FileSystem;
 
 /// <summary>
-/// A private ext4 directory held open for a terminal session's named, delete-on-close listing files.
+/// A private local directory held open for a terminal session's named, delete-on-close listing files.
 /// File paths under <see cref="HeldPath"/> resolve through this descriptor even if another process
 /// renames or replaces the directory's displayed name. The holder keeps the directory alive.
 /// </summary>
@@ -16,14 +16,17 @@ public sealed class LinuxPinnedScratchDirectory : IDisposable
     private readonly SafeFileHandle _directory;
     private readonly FileIdentity _identity;
     private readonly ulong _mount;
+    private readonly LinuxBtrfsBinding? _btrfsBinding;
     private bool _disposed;
 
-    private LinuxPinnedScratchDirectory(string name, SafeFileHandle directory, FileIdentity identity, ulong mount)
+    private LinuxPinnedScratchDirectory(string name, SafeFileHandle directory, FileIdentity identity, ulong mount,
+        LinuxBtrfsBinding? btrfsBinding)
     {
         _name = name;
         _directory = directory;
         _identity = identity;
         _mount = mount;
+        _btrfsBinding = btrfsBinding;
     }
 
     public string HeldPath
@@ -52,14 +55,17 @@ public sealed class LinuxPinnedScratchDirectory : IDisposable
                 current.Owner != UnixPermissions.CurrentUserId || current.Mode != 0x1c0 ||
                 named?.Identity != current.Identity || mount is null ||
                 UnixFiles.LinuxMountId(directory) != mount ||
-                !JournalRecovery.IsLocalExt4(directory, held))
-                throw new IOException("The listing scratch is not a stable private Linux ext4 directory.");
-            return new LinuxPinnedScratchDirectory(directory, held, current.Identity, mount.Value);
+                !LinuxGuardedStateVolume.Matches(directory, held))
+                throw new IOException("The listing scratch is not a stable private Linux ext4 or Btrfs directory.");
+            var btrfs = UnixFiles.BtrfsBinding(held);
+            if (btrfs is null && !JournalRecovery.IsLocalExt4(directory, held))
+                throw new IOException("The listing scratch lost its verified Btrfs binding.");
+            return new LinuxPinnedScratchDirectory(directory, held, current.Identity, mount.Value, btrfs);
         }
         catch { held.Dispose(); throw; }
     }
 
-    /// <summary>Create one new private session directory relative to a held ext4 parent.</summary>
+    /// <summary>Create one new private session directory relative to a held local parent.</summary>
     public static LinuxPinnedScratchDirectory Create(string parentDirectory, string leaf)
         => CreateCore(parentDirectory, leaf, null);
 
@@ -79,8 +85,8 @@ public sealed class LinuxPinnedScratchDirectory : IDisposable
             current.Owner != UnixPermissions.CurrentUserId || current.Mode != 0x1c0 ||
             UnixFiles.Stat(parentDirectory)?.Identity != current.Identity ||
             mount is null || UnixFiles.LinuxMountId(parentDirectory) != mount ||
-            !JournalRecovery.IsLocalExt4(parentDirectory, parent))
-            throw new IOException("The listing scratch parent is not a stable private Linux ext4 directory.");
+            !LinuxGuardedStateVolume.Matches(parentDirectory, parent))
+            throw new IOException("The listing scratch parent is not a stable private Linux ext4 or Btrfs directory.");
         afterPin?.Invoke();
         var child = UnixArchiveNative.CreateEditDirectory(parent, leaf, UnixPermissions.CurrentUserId,
             CancellationToken.None);
@@ -95,7 +101,15 @@ public sealed class LinuxPinnedScratchDirectory : IDisposable
                 UnixFiles.Stat(name)?.Identity != created.Identity ||
                 UnixFiles.LinuxMountId(child) != mount || UnixFiles.LinuxMountId(name) != mount)
                 throw new IOException("The created listing scratch is no longer named under its held parent.");
-            return new LinuxPinnedScratchDirectory(name, child, created.Identity, mount.Value);
+            var parentBtrfs = UnixFiles.BtrfsBinding(parent);
+            var childBtrfs = UnixFiles.BtrfsBinding(child);
+            if (parentBtrfs is { } parentBinding &&
+                (childBtrfs is not { } childBinding || childBinding.MountId != parentBinding.MountId ||
+                 childBinding.SubvolumeId != parentBinding.SubvolumeId || childBinding.Device != parentBinding.Device ||
+                 UnixFiles.BtrfsBinding(name) != childBinding) ||
+                parentBtrfs is null && !JournalRecovery.IsLocalExt4(parentDirectory, parent))
+                throw new IOException("The listing scratch crossed a Btrfs subvolume boundary.");
+            return new LinuxPinnedScratchDirectory(name, child, created.Identity, mount.Value, childBtrfs);
         }
         catch { child.Dispose(); throw; }
     }
@@ -109,7 +123,9 @@ public sealed class LinuxPinnedScratchDirectory : IDisposable
         if (held is not { IsDirectory: true, IsLink: false } current || current.Identity != _identity ||
             current.Owner != UnixPermissions.CurrentUserId || current.Mode != 0x1c0 ||
             named?.Identity != _identity || UnixFiles.LinuxMountId(_directory) != _mount ||
-            UnixFiles.LinuxMountId(_name) != _mount)
+            UnixFiles.LinuxMountId(_name) != _mount ||
+            _btrfsBinding is { } binding &&
+            (UnixFiles.BtrfsBinding(_directory) != binding || UnixFiles.BtrfsBinding(_name) != binding))
             throw new IOException("The listing scratch path no longer names its held private directory.");
     }
 
@@ -135,6 +151,7 @@ public sealed class LinuxPinnedScratchDirectory : IDisposable
         if (UnixArchiveNative.RenameExclusive(parent, leaf, aside) != 0)
             throw new IOException("The listing scratch could not be set aside without replacement.");
         if (UnixFiles.StatChild(parent, aside)?.Identity != _identity ||
+            _btrfsBinding is { } binding && UnixFiles.BtrfsBinding(Path.Join(parentName, aside)) != binding ||
             UnixFiles.StatChild(parent, leaf) is not null ||
             UnixFiles.Stat(_directory)?.Identity != _identity ||
             Directory.EnumerateFileSystemEntries(HeldPath).Any())

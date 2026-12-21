@@ -4,7 +4,7 @@ using FileCat.Core.State;
 
 namespace FileCat.App.Services;
 
-internal sealed record CombinedTransfer(AppearanceTransferV1 Appearance, WorkspaceTransfer Workspace)
+internal sealed record CombinedTransfer(AppearanceTransfer Appearance, WorkspaceTransfer Workspace)
 {
     private const string Header = "FileCat-AppearanceWorkspace-";
     private const string Prefix = Header + "1 ";
@@ -22,7 +22,7 @@ internal sealed record CombinedTransfer(AppearanceTransferV1 Appearance, Workspa
         text = text.Trim();
         if (!text.StartsWith(Prefix, StringComparison.Ordinal) ||
             TransferPackets.Decode(text[Prefix.Length..]) is not { } packets ||
-            !AppearanceTransferV1.TryParse(packets.Appearance, themeNames, out var appearance) ||
+            !AppearanceTransfer.TryParse(packets.Appearance, themeNames, out var appearance) ||
             appearance is null || WorkspaceTransfer.Decode(packets.Workspace) is not { } workspace)
             return null;
         return new CombinedTransfer(appearance, workspace);
@@ -33,7 +33,7 @@ internal sealed record CombinedTransfer(AppearanceTransferV1 Appearance, Workspa
 internal sealed record TransferPackets(string? Appearance, string? Workspace)
 {
     // A JSON escape may use six characters for one UTF-16 code unit from a packet.
-    internal const int MaxCharacters = 6 * (AppearanceTransferV1.MaxCharacters + WorkspaceTransfer.MaxCharacters) + 64;
+    internal const int MaxCharacters = 6 * (AppearanceTransfer.MaxCharacters + WorkspaceTransfer.MaxCharacters) + 64;
     private static readonly TransferPacketsJsonContext Json = new(new JsonSerializerOptions
     {
         AllowDuplicateProperties = false,
@@ -49,7 +49,7 @@ internal sealed record TransferPackets(string? Appearance, string? Workspace)
         try
         {
             var packets = JsonSerializer.Deserialize(text, Json.TransferPackets);
-            if (packets is null || packets.Appearance?.Length > AppearanceTransferV1.MaxCharacters ||
+            if (packets is null || packets.Appearance?.Length > AppearanceTransfer.MaxCharacters ||
                 packets.Workspace?.Length > WorkspaceTransfer.MaxCharacters)
                 return null;
             return packets;

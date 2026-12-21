@@ -117,7 +117,9 @@ public sealed class SyncGroup
         get
         {
             long done = Steps.Sum(j => j.ItemsDone), skipped = Steps.Sum(j => j.ItemsSkipped), failed = Steps.Sum(j => j.ItemsFailed);
-            string counts = $"{Steps.Count(j => j.State.IsFinished()):N0}/{Steps.Count:N0} steps finished; {done:N0} done, {skipped:N0} skipped, {failed:N0} failed.";
+            // The items are counted apart from the steps: "1/1 steps finished; 1 done, 1 skipped" read as two steps of one
+            // (RC rehearsal, 18 December 2026).
+            string counts = $"{Steps.Count(j => j.State.IsFinished()):N0}/{Steps.Count:N0} steps finished; items: {done:N0} done, {skipped:N0} skipped, {failed:N0} failed.";
             if (PendingRemovalReview) return "Transfers stopped or failed. Pending removals are held for review. " + counts;
             if (StopRequested) return (IsFinished ? "Synchronization stopped. " : "Stopping synchronization. ") +
                 "Completed changes remain. " + counts;

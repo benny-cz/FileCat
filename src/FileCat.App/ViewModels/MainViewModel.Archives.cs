@@ -281,15 +281,17 @@ public sealed partial class MainViewModel
             : Path.GetFileName(Path.GetDirectoryName(items[0].FileSystemPath!)!.TrimEnd('\\', '/'));
         if (string.IsNullOrEmpty(stem)) stem = "archive";
         string suggestion = Path.Combine(targetFolder, stem + ".zip");
-        // Each format is judged for the folder alone, at a name nothing has: an existing file at some default name says
-        // nothing about the format, and the dialog's own check judges the name finally chosen.
+        bool panels = DesktopReleaseFeatures.DestinationPanelReview;
         var formats = ArchiveCreationFormat.All.Where(format => format.DefaultProfile is not { } profile ||
             Services.Jobs.ArchiveAvailability(new(Path.Combine(targetFolder, ".filecat-format-check" + format.Extension), null, [], Profile: profile)).Available).ToArray();
         using var dialog = new ArchiveCreationDialog(suggestion, selected.Value.Summary, formats, Services.Jobs.ArchiveAvailability,
-            items.Count == 1 && !items[0].IsContainer ? items[0].Name : null, Services.Jobs.CoversArchive);
+            items.Count == 1 && !items[0].IsContainer ? items[0].Name : null, Services.Jobs.CoversArchive,
+            panels ? PanelDestinations(origin) : null,
+            panels ? (path, format, ct) => InspectPackDestinationAsync(path, format, items, ct) : null,
+            panels ? (folder, ct) => MeasurePackAsync(items, folder, ct) : null);
         using var estimateStop = CancellationTokenSource.CreateLinkedTokenSource(Services.Io.StoppingToken);
-        _ = ShowPackEstimateAsync(dialog, items, targetFolder, estimateStop.Token);
-        using var stopEstimate = new CancelOnDispose(estimateStop); // Disposed first: stops the count when the dialog ends.
+        if (!panels) _ = ShowPackEstimateAsync(dialog, items, targetFolder, estimateStop.Token);
+        using var stopEstimate = new CancelOnDispose(estimateStop);
         while (!Services.Io.IsStopped)
         {
             // A refused destination keeps the form and password draft. Each overlay owns a fresh wrapper;
@@ -298,8 +300,11 @@ public sealed partial class MainViewModel
             object? answer;
             try
             {
-                answer = await Dialogs.ShowCustomAsync(dialog.ExistingTarget ? "Add to archive" : "Create archive", body,
-                    [new DialogButton("Cancel", "cancel", IsCancel: true), new DialogButton(dialog.ExistingTarget ? "Continue" : "Pack", "pack", IsDefault: true)],
+                string title = panels ? "Pack" : dialog.ExistingTarget ? "Add to archive" : "Create archive";
+                var confirm = new DialogButton(dialog.ExistingTarget ? "Continue" : "Pack", "pack", IsDefault: true)
+                    { Presentation = dialog.ConfirmPresentation };
+                answer = await Dialogs.ShowCustomAsync(title, body,
+                    [new DialogButton("Cancel", "cancel", IsCancel: true), confirm],
                     dialog.InitialFocus, canConfirm: () => dialog.CanConfirm, behavior: new DialogBehavior { DismissOnBackdrop = false });
             }
             finally { body.Child = null; }
@@ -307,7 +312,19 @@ public sealed partial class MainViewModel
             FileSystemItemInfo? info;
             try
             {
-                info = await MutationIoAsync(choice.Path, () => Services.Platform.FileOperations.TryGetInfo(choice.Path),
+                if (panels)
+                {
+                    var latest = await InspectPackDestinationAsync(choice.Path, choice.Format, items, Services.Io.StoppingToken, choice.Profile,
+                        includeFormats: false);
+                    if (choice.Destination is not { } reviewedTarget || !latest.SameTarget(reviewedTarget))
+                    {
+                        dialog.Recheck(latest.Problem ?? "The archive path or writer changed. Review the current destination again.");
+                        continue;
+                    }
+                    if (latest.Problem is not null) { dialog.ShowProblem(latest.Problem); continue; }
+                    info = latest.Item;
+                }
+                else info = await MutationIoAsync(choice.Path, () => Services.Platform.FileOperations.TryGetInfo(choice.Path),
                     () => { if (Services.Io.IsStopped) throw new OperationCanceledException(); });
             }
             catch (OperationCanceledException) { return; }
@@ -345,6 +362,7 @@ public sealed partial class MainViewModel
                                 $"{Path.GetFileName(choice.Path)} already exists. Replace its compressed contents with {items[0].Name}? The new file is " +
                                 "compressed and verified before it replaces the old one; the old contents are not kept.", "Replace contents", danger: true)) return;
                             if (Services.Io.IsStopped) return;
+                            if (panels && !await RevalidatePackReviewAsync(dialog, choice, items)) continue;
                             Services.Jobs.SubmitArchive(reviewed.CreatePlan([new ArchiveChange(ArchiveChangeKind.Replace, ArchiveStandalone.MemberName, items[0].FileSystemPath)]),
                                 null, description: $"Replace the contents of “{Path.GetFileName(choice.Path)}”", register: job =>
                                 { if (originLocation is not null) _jobOrigins[job] = (origin, originLocation); });
@@ -358,6 +376,7 @@ public sealed partial class MainViewModel
                             question += " This cabinet is digitally signed. The change removes its signature; the job asks you to confirm that before it rebuilds the cabinet.";
                         if (!await Dialogs.ConfirmAsync("Add to this archive", question, "Add")) return;
                         if (Services.Io.IsStopped) return;
+                        if (panels && !await RevalidatePackReviewAsync(dialog, choice, items)) continue;
                         if (reviewed.Profile.Encryption.Mode == ArchiveEncryptionMode.None) { existingPassword?.Dispose(); existingPassword = null; }
                         var additions = items.Select(item => new ArchiveChange(item.IsContainer ? ArchiveChangeKind.AddFolder : ArchiveChangeKind.AddFile,
                             item.Name, item.FileSystemPath)).ToArray();
@@ -386,6 +405,7 @@ public sealed partial class MainViewModel
                     "New files use Deflate at the normal compression level. Choose Cancel to pick another filename.",
                     "Add")) continue;
                 if (Services.Io.IsStopped) return;
+                if (panels && !await RevalidatePackReviewAsync(dialog, choice, items)) continue;
                 await AddToArchiveTransferAsync(JobKind.Copy, items, ZipProvider.ForFile(choice.Path), new TransferOptions(),
                     null, QueueMode.Start, origin, originLocation);
                 return;
@@ -405,11 +425,16 @@ public sealed partial class MainViewModel
                 return;
             }
             var plan = new ArchivePlan(choice.Path, null, changes, Profile: choice.Profile);
-            if (Services.Jobs.ArchiveAvailability(plan) is { Available: false } refused)
+            ArchiveJobAvailability availability;
+            try
             {
-                dialog.ShowProblem(refused.Reason ?? "Writing this format is unavailable here. Choose another format or location.");
-                continue;
+                availability = panels ? await Services.Io.Run(PathUtil.GetDeviceKey(choice.Path),
+                    Core.Threading.IoPriority.Interactive, _ => Services.Jobs.ArchiveAvailabilityNow(plan), Services.Io.StoppingToken) :
+                    Services.Jobs.ArchiveAvailability(plan);
             }
+            catch (OperationCanceledException) { return; }
+            if (availability is { Available: false } refused)
+            { dialog.ShowProblem(refused.Reason ?? "Writing this format is unavailable here. Choose another format or location."); continue; }
             ArchiveJobPassword? password = null;
             try
             {
@@ -540,16 +565,120 @@ public sealed partial class MainViewModel
     /// Plan §11.2 step 6: count what will be packed and compare an upper bound of the space needed with what the drive has,
     /// off the UI thread and without following links. Bounded; an incomplete count or unknown capacity is said so.
     /// </summary>
+    private Task<PackDestinationObservation> InspectPackDestinationAsync(string path, ArchiveCreationFormat selected,
+        IReadOnlyList<ItemRef> items, CancellationToken ct, ArchiveWriteProfile? profile = null, bool includeFormats = true) =>
+        Services.Io.Run(PathUtil.GetDeviceKey(path), Core.Threading.IoPriority.Interactive, token =>
+        {
+            token.ThrowIfCancellationRequested();
+            var files = Services.Platform.FileOperations;
+            string folder = Path.GetDirectoryName(path)!;
+            string? refusal = files.TryGetInfo(folder) is not { IsDirectory: true }
+                ? "The archive destination folder is unavailable." : null;
+            string? parentIdentity = refusal is null ? files.GetFileIdentity(folder) : null;
+            string? parentFinal = refusal is null ? files.GetFinalPath(folder) : null;
+            ulong? parentMount = OperatingSystem.IsLinux() && refusal is null ? UnixFiles.LinuxMountId(folder) : null;
+            if (refusal is null && (parentIdentity is null || OperatingSystem.IsLinux() && parentMount is null))
+                refusal = "The archive destination folder cannot be identified for review.";
+            var info = files.TryGetInfo(path);
+            string? identity = info is null ? null : files.GetFileIdentity(path);
+            refusal ??= info switch
+            {
+                { IsDirectory: true } => "A folder with that name exists; choose an archive filename.",
+                { IsReadOnly: true } => "The archive file is read-only. Choose a writable filename.",
+                not null when identity is null => "The existing archive cannot be identified for review.",
+                _ => null,
+            };
+            if (items.Any(item => PathUtil.IsSameOrUnder(path, item.FileSystemPath!)))
+                refusal ??= "The archive cannot be created inside a folder that is being packed.";
+            var zip = new ArchiveWriteProfile(ArchiveWriteFormat.Zip);
+            bool zipWorker = selected.Format == ArchiveWriteFormat.Zip && Services.Jobs.CoversArchiveNow(new(path, null, [], Profile: zip));
+            bool linked = false;
+            if (DesktopReleaseFeatures.LinkedArchiveReview && OperatingSystem.IsWindows())
+            {
+                var (source, target) = FindPackPathRestrictions(path, items, token);
+                linked = source is not null || target is not null;
+                if (linked && (selected.Format != ArchiveWriteFormat.Zip || zipWorker))
+                    refusal ??= PackPathRestriction.Explain(selected.Name, source, target);
+            }
+            if (refusal is null && (profile ?? selected.DefaultProfile ?? (zipWorker ? zip : null)) is { } current &&
+                Services.Jobs.ArchiveAvailabilityNow(new(path, null, [], Profile: current)) is { Available: false } unavailable)
+                refusal = unavailable.Reason ?? "Writing this archive format is unavailable here.";
+
+            var formats = new List<ArchiveCreationFormat>();
+            if (includeFormats)
+            {
+                foreach (var format in ArchiveCreationFormat.All)
+                {
+                    token.ThrowIfCancellationRequested();
+                    if (linked || format.DefaultProfile is not { } other || Services.Jobs.ArchiveAvailabilityNow(new(
+                        Path.Combine(folder, ".filecat-format-check" + format.Extension), null, [], Profile: other)).Available)
+                        formats.Add(format);
+                }
+            }
+            return new PackDestinationObservation(info, identity, zipWorker, formats, refusal, parentIdentity, parentFinal, parentMount);
+        }, ct);
+
+    private sealed record PackPathRestriction(string Path, string Reason)
+    {
+        internal static string Explain(string format, PackPathRestriction? source, PackPathRestriction? target)
+        {
+            var parts = new List<string>();
+            if (source is not null) parts.Add(source.Describe("Source"));
+            if (target is not null) parts.Add(target.Describe("Destination"));
+            return $"{format} cannot use this selection and destination. " + string.Join(" ", parts);
+        }
+
+        private string Describe(string role) => Reason == Platform.Windows.Archives.WindowsArchiveJobBackend.LinkedFolder ||
+            Reason == Platform.Windows.Archives.WindowsArchiveJobBackend.LinkedArchive
+                ? $"{role} {Formatters.SafeName(Path)} is reached through a link. Open its direct path and review Pack again."
+                : $"{role} {Formatters.SafeName(Path)}. {Reason}";
+    }
+
+    private static (PackPathRestriction? Source, PackPathRestriction? Target) FindPackPathRestrictions(string archive,
+        IReadOnlyList<ItemRef> items, CancellationToken token)
+    {
+        PackPathRestriction? source = null;
+        foreach (var item in items)
+        {
+            token.ThrowIfCancellationRequested();
+            string path = item.FileSystemPath!;
+            if (Platform.Windows.Archives.WindowsArchiveJobBackend.SourcePathProblem(path) is not { } reason) continue;
+            source = new(path, reason);
+            break;
+        }
+        string folder = Path.GetDirectoryName(archive)!;
+        var target = Platform.Windows.Archives.WindowsArchiveJobBackend.FolderProblem(folder) is { } targetReason
+            ? new PackPathRestriction(folder, targetReason) : null;
+        return (source, target);
+    }
+
+    private async Task<bool> RevalidatePackReviewAsync(ArchiveCreationDialog dialog, ArchiveCreationSelection choice,
+        IReadOnlyList<ItemRef> items)
+    {
+        if (choice.Destination is not { } reviewed) return false;
+        var latest = await InspectPackDestinationAsync(choice.Path, choice.Format, items, Services.Io.StoppingToken,
+            choice.Profile, includeFormats: false);
+        if (latest.Problem is null && latest.SameTarget(reviewed))
+            return true;
+        dialog.Recheck(latest.Problem ?? "The archive path or writer changed. Review the current destination again.");
+        return false;
+    }
+
+    private Task<PackEstimateResult> MeasurePackAsync(IReadOnlyList<ItemRef> items, string folder, CancellationToken ct)
+    {
+        return Services.Io.Run(PathUtil.GetDeviceKey(items[0].FileSystemPath!), Core.Threading.IoPriority.Background, token =>
+        {
+            using var both = CancellationTokenSource.CreateLinkedTokenSource(ct, token);
+            return PackEstimate.Measure(items.Select(item => (item.FileSystemPath!, item.IsContainer)).ToArray(), folder, both.Token);
+        }, ct);
+    }
+
     private async Task ShowPackEstimateAsync(ArchiveCreationDialog dialog, IReadOnlyList<ItemRef> items, string folder, CancellationToken ct)
     {
         try
         {
-            PackEstimateResult result = await Services.Io.Run(PathUtil.GetDeviceKey(items[0].FileSystemPath!), Core.Threading.IoPriority.Background, token =>
-            {
-                using var both = CancellationTokenSource.CreateLinkedTokenSource(ct, token);
-                return PackEstimate.Measure(items.Select(item => (item.FileSystemPath!, item.IsContainer)).ToArray(), folder, both.Token);
-            }, ct);
-            if (!ct.IsCancellationRequested) dialog.SetEstimate(result);
+            var measured = await MeasurePackAsync(items, folder, ct);
+            if (!ct.IsCancellationRequested) dialog.SetEstimate(measured);
         }
         catch (Exception error) when (error is OperationCanceledException or IOException or UnauthorizedAccessException)
         { if (!ct.IsCancellationRequested) dialog.ShowEstimate("The size of the selection could not be checked."); }

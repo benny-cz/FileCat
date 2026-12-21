@@ -14,13 +14,13 @@ SPDX inventory whenever dependencies or the SDK change: `eng/publish.ps1` writes
 `deb`, and `appimage` manifests; and `eng/package-macos.sh` writes the macOS `macos-app` manifest.
 Their filenames are `artifacts/sbom-<version>-<rid>-<artifact-kind>.spdx.json`. Review every
 manifest together with the retained notice snapshot.
-The Linux AppImage also includes the wrapper texts in `licenses/appimage-runtime`.
-Its index pins the runtime input, which FileCat keeps in `eng/linux/appimage-runtime`,
-and the source archives of these texts. That runtime statically links libfuse
-(LGPL-2.1), so every AppImage release also publishes
-`FileCat-<version>-linux-x64-appimage-runtime-source.tar.gz`: the exact libfuse,
-squashfuse and type2-runtime sources, a README and `rebuild.sh`, which rebuilds
-the runtime and relinks the AppImage with a modified libfuse.
+The Linux AppImages also include the wrapper texts: `licenses/appimage-runtime` in the
+x86_64 AppImage and `licenses/appimage-runtime-aarch64` in the aarch64 AppImage. Each
+index pins its runtime input, which FileCat keeps in `eng/linux/appimage-runtime`, and the
+source archives of these texts. The runtime statically links libfuse (LGPL-2.1), so every
+AppImage release also publishes `FileCat-<version>-<rid>-appimage-runtime-source.tar.gz`:
+the exact libfuse, squashfuse and type2-runtime sources, a README and `rebuild.sh`, which
+rebuilds the runtimes and relinks an AppImage with a modified libfuse.
 
 | Component | Version | License | Notes |
 |---|---|---|---|
@@ -47,7 +47,7 @@ the runtime and relinks the AppImage with a modified libfuse.
 | XADMaster (ported source in FileCat's RAR 1.5 decoder) | commit 7cb9ee0a | LGPL-2.1-or-later | `src/FileCat.Archives.Rar15` ports its RAR 1.5 decoding (XADRAR15Handle) into the separate, replaceable `FileCat.Archives.Rar15.dll`; Copyright (c) 2017-present MacPaw Way Ltd., originally by Dag Ågren. Notice below; full text in `licenses/xadmaster/LICENSE`, shipped with FileCat; no UnRAR source |
 | LTRData.DiscUtils (Core, Streams, Iso9660, Udf) | 1.0.89 | MIT | Read-only ISO 9660 and UDF images (ADR-07, P8); DiscUtils by Kenneth Bell and contributors, maintained by LTR Data |
 | LTRData.Extensions | 1.0.23 | MIT | Helpers used by DiscUtils; Copyright (c) 2011 - 2026, Olof Lagerkvist, LTR Data (the signed package's own declaration). Its MIT notice is in full below; the package ships no license file, so the canonical MIT text is retained as well |
-| AppImage type2-runtime (Linux AppImage only) | commit fedfad51; upstream GitHub asset 657374641, kept in `eng/linux/appimage-runtime` and pinned by checksum | MIT root; libfuse LGPL-2.1; other linked components have their own licenses | The official producer log binds Alpine 3.21 digest `ce6475…3507`, libfuse 3.15.0, squashfuse 0.5.2, musl 1.2.5-r11, zstd 1.5.6-r2, zlib 1.3.2-r1 and mimalloc 2.1.7-r0. Original source license texts are retained in `licenses/appimage-runtime`. The runtime's corresponding source, with a rebuild and relink script, is published with every AppImage release as `FileCat-<version>-linux-x64-appimage-runtime-source.tar.gz`. The tarball and Debian package omit this wrapper |
+| AppImage type2-runtime (Linux AppImages only) | commit fedfad51; x86_64: upstream GitHub asset 657374641; aarch64: FileCat's own build of the same sources (2026-12-18); both kept in `eng/linux/appimage-runtime` and pinned by checksum | MIT root; libfuse LGPL-2.1; other linked components have their own licenses | x86_64: the official producer log binds Alpine 3.21 digest `ce6475…3507`, libfuse 3.15.0, squashfuse 0.5.2, musl 1.2.5-r11, zstd 1.5.6-r2, zlib 1.3.2-r1 and mimalloc 2.1.7-r0. aarch64: FileCat's build log binds the arm64 image of the same Alpine index, libfuse 3.15.0, squashfuse 0.5.2, musl 1.2.5-r12, zstd 1.6.0-r1, zlib 1.4-r0 and mimalloc 2.1.7-r0. Original source license texts are retained in `licenses/appimage-runtime` and `licenses/appimage-runtime-aarch64`. The runtime's corresponding source, with a rebuild and relink script, is published with every AppImage release as `FileCat-<version>-<rid>-appimage-runtime-source.tar.gz`. The tarball and Debian package omit this wrapper |
 | Inno Setup installer engine, loader and uninstaller (Windows setup package only) | 6.7.1 | Inno Setup license (modified BSD) | Generated installer bytes; Copyright (C) 1997-2026 Jordan Russell, portions Copyright (C) 2000-2026 Martijn Laan. Full license installed as `licenses/InnoSetup-6.7.1.txt`; compiler inputs pinned in `eng/toolchains/inno-setup.json` |
 
 Selected LZMA SDK BCJ2 encoding source is also used by the development archive-writing engine:
@@ -66,7 +66,7 @@ made by FileCat's own `eng/make-recovery-fixtures.sh` (generated text only; `Tes
 
 Build-time only (not shipped): Avalonia.BuildServices (MIT) — its usage-statistics task is disabled in
 `Directory.Build.targets`; appimagetool 1.9.1 (MIT, pinned by
-checksum in `eng/package-linux.sh`) builds the AppImage.
+checksum in `eng/package-linux.sh`) builds the AppImages.
 
 No code from Open Salamander, and no code or assets from Total Commander or FAR Manager,
 are included; they served as behavioral references only.

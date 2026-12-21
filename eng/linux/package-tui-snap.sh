@@ -67,6 +67,23 @@ export FILECAT_TUI_SINGLE_HOST=1
 export XDG_CONFIG_HOME="$SNAP_USER_COMMON/config"
 export XDG_DATA_HOME="$SNAP_USER_COMMON/share"
 export LD_LIBRARY_PATH="$SNAP/usr/lib/x86_64-linux-gnu"
+# HOME is the snap's private folder (~/snap/filecat-tui/<revision>), so a session would open its right panel there.
+# A plain session start opens the real home instead: no options, or only --left, --profile and --data and the options
+# filecat-tui takes off before it reads the others (--theme, --colors, --charset, --choosedir, with a value or "="). HOME
+# stays private, so nothing reads the dotfiles the home interface denies. Any other option is passed on unchanged.
+plain=1
+value=0
+for arg in "$@"; do
+  if [ "$value" = 1 ]; then value=0; continue; fi
+  case "$arg" in
+    --left|--profile|--data|--theme|--colors|--charset|--choosedir) value=1 ;;
+    --theme=?*|--colors=?*|--charset=?*|--choosedir=?*) ;;
+    *) plain=0 ;;
+  esac
+done
+if [ "$plain" = 1 ] && [ "$value" = 0 ] && [ -n "${SNAP_REAL_HOME:-}" ]; then
+  set -- "$@" --right "$SNAP_REAL_HOME"
+fi
 exec "$SNAP/app/filecat-tui" "$@"
 EOF
 chmod 755 "$stage/bin/launch"

@@ -22,7 +22,6 @@ internal sealed class CompareLineDetails : Grid, IDisposable
     internal const int PartCharacters = 16_384;
     internal const int DifferenceBoundaryExtension = 256;
     internal const int MaximumPartCharacters = PartCharacters + DifferenceBoundaryExtension + 2;
-    private static readonly FontFamily Mono = new("Cascadia Mono,Consolas,Menlo,monospace");
     private readonly TextBlock _leftLabel = new() { TextWrapping = TextWrapping.Wrap };
     private readonly TextBlock _rightLabel = new() { TextWrapping = TextWrapping.Wrap };
     private readonly TextBlock _status = new() { TextWrapping = TextWrapping.Wrap };
@@ -106,7 +105,7 @@ internal sealed class CompareLineDetails : Grid, IDisposable
             IsReadOnly = true,
             AcceptsReturn = true,
             TextWrapping = TextWrapping.NoWrap,
-            FontFamily = Mono,
+            FontFamily = ThemeManager.ContentFontFamily,
             HorizontalAlignment = HorizontalAlignment.Stretch,
             VerticalAlignment = VerticalAlignment.Stretch,
             HorizontalContentAlignment = HorizontalAlignment.Left,
@@ -115,6 +114,12 @@ internal sealed class CompareLineDetails : Grid, IDisposable
         ScrollViewer.SetHorizontalScrollBarVisibility(field, Avalonia.Controls.Primitives.ScrollBarVisibility.Auto);
         ScrollViewer.SetVerticalScrollBarVisibility(field, Avalonia.Controls.Primitives.ScrollBarVisibility.Auto);
         return field;
+    }
+
+    internal void ContentFontChanged()
+    {
+        if (_disposed) return;
+        LeftText.FontFamily = RightText.FontFamily = ThemeManager.ContentFontFamily;
     }
 
     internal void SetComparisonRow(CompareRow? row)

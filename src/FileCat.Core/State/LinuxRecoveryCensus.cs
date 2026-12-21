@@ -45,8 +45,9 @@ public static class LinuxRecoveryCensus
     /// its entry assembly after it.
     /// </summary>
     public static (string Executable, IReadOnlyList<string> Arguments, string Nonce)? RootCommand(string? program, string? entryAssembly,
-        string pkexec = "/usr/bin/pkexec")
+        string? pkexec = null)
     {
+        pkexec ??= FileCat.Core.Platform.SystemPrograms.FindSetuid("pkexec") ?? "/usr/bin/pkexec";
         if (!File.Exists(pkexec) || string.IsNullOrEmpty(program) || !Path.IsPathFullyQualified(program)) return null;
         var arguments = new List<string> { program };
         if (Path.GetFileName(program) == "dotnet")

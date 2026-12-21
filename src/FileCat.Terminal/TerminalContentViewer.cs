@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Diagnostics;
 using System.Text;
 using FileCat.Core.Content;
 using FileCat.Core.FileSystem;
@@ -27,6 +28,17 @@ internal sealed class TerminalContentViewer : IDisposable
     private long? _nextLine;
     // Whether the top screen line continues a line that started above it, and whether the next page's would.
     private bool _topContinues, _nextStartsLine = true;
+    private readonly TerminalSyntaxHighlighter.Language? _syntaxLanguage;
+    private readonly SortedDictionary<long, TerminalSyntaxHighlighter.State> _syntaxStates = new();
+    private ContentRevision? _syntaxRevision;
+    private int _syntaxCodePage;
+    private int _syntaxGrammarRevision;
+    private bool _syntaxEnabled;
+    private int _lastSyntaxRecoveryBytes;
+    private const int SyntaxRecoveryBytes = 256 * 1024;
+    private const int SyntaxRecoveryMilliseconds = 20;
+    private const int SyntaxTotalMilliseconds = 30;
+    private const int MaximumSyntaxCachedStates = 512;
 
     internal TerminalContentViewer(IHeldContentSource source, EncodingGuess guess, bool hex)
     {
@@ -36,6 +48,7 @@ internal sealed class TerminalContentViewer : IDisposable
         Offset = StartOffset;
         TopLine = Hex ? null : 1;
         _reader = new PagedReader(source, maxPages: 8);
+        _syntaxLanguage = TerminalSyntaxHighlighter.ForPath(source.DisplayName);
     }
 
     /// <summary>The line number of the first text line on screen when it is known. The text gutter shows line numbers;
@@ -61,6 +74,19 @@ internal sealed class TerminalContentViewer : IDisposable
     internal string EncodingName => Encoding.WebName;
     internal int HorizontalGraphemes => _horizontalGraphemes;
     internal string Evidence => _guess.Evidence;
+    internal bool SyntaxAvailable => _syntaxLanguage is not null && _source.CanSeek && _reader.Revision is not null;
+    internal bool SyntaxEnabled
+    {
+        get => _syntaxEnabled;
+        set
+        {
+            if (_syntaxEnabled == value) return;
+            _syntaxEnabled = value;
+            ResetSyntax();
+        }
+    }
+    internal int LastSyntaxRecoveryBytes => _lastSyntaxRecoveryBytes;
+    internal int SyntaxCachedStates => _syntaxStates.Count;
     /// <summary>The person chose the encoding with F8 instead of the detected one.</summary>
     internal bool EncodingChosen => _encodingChoice >= 0;
 
@@ -93,7 +119,92 @@ internal sealed class TerminalContentViewer : IDisposable
 
     /// <summary>One screen line: its text and tone, and the cells of a search hit on it.</summary>
     internal readonly record struct ScreenLine(string Text, FrameTone Tone, (int Column, int Cells)? Mark = null,
-        IReadOnlyList<(int Column, int Cells)>? Escapes = null);
+        IReadOnlyList<(int Column, int Cells)>? Escapes = null,
+        IReadOnlyList<(int Column, int Cells, TerminalRole Role)>? Syntax = null);
+
+    private void ResetSyntax()
+    {
+        _syntaxStates.Clear();
+        _syntaxRevision = _reader.Revision;
+        _syntaxCodePage = Encoding.CodePage;
+        _syntaxGrammarRevision = TerminalSyntaxHighlighter.GrammarRevision;
+        _syntaxStates[StartOffset] = TerminalSyntaxHighlighter.State.Normal;
+    }
+
+    private void StoreSyntax(long offset, TerminalSyntaxHighlighter.State state)
+    {
+        _syntaxStates[offset] = state;
+        while (_syntaxStates.Count > MaximumSyntaxCachedStates)
+        {
+            long first = _syntaxStates.Keys.First(key => key != StartOffset);
+            _syntaxStates.Remove(first);
+        }
+    }
+
+    /// <summary>Recover only from a version-bound checkpoint over already cached, seekable bytes.</summary>
+    private TerminalSyntaxHighlighter.State? SyntaxAt(long target, Stopwatch clock)
+    {
+        _lastSyntaxRecoveryBytes = 0;
+        if (!_syntaxEnabled || !SyntaxAvailable || _syntaxLanguage is not { } language) return null;
+        if (_syntaxRevision != _reader.Revision || _syntaxCodePage != Encoding.CodePage ||
+            _syntaxGrammarRevision != TerminalSyntaxHighlighter.GrammarRevision) ResetSyntax();
+        if (_syntaxStates.TryGetValue(target, out var exact)) return exact.Mode == TerminalSyntaxHighlighter.Mode.Disabled ? null : exact;
+        var prior = _syntaxStates.Where(pair => pair.Key < target).LastOrDefault();
+        if (!_syntaxStates.ContainsKey(prior.Key) || target - prior.Key > SyntaxRecoveryBytes) return null;
+        long offset = prior.Key;
+        var state = prior.Value;
+        int unit = TextDecoding.UnitSize(Encoding);
+        var bytes = new byte[8192];
+        while (offset < target)
+        {
+            if (clock.ElapsedMilliseconds >= SyntaxRecoveryMilliseconds) return null;
+            int request = (int)Math.Min(bytes.Length, target - offset);
+            request -= request % unit;
+            if (request <= 0 || !_reader.TryRead(offset, bytes.AsSpan(0, request), out int read) || read != request)
+                return null;
+            _lastSyntaxRecoveryBytes += read;
+            int newline = FindNewline(bytes.AsSpan(0, read), Encoding);
+            if (newline < 0) return null;
+            string content = Encoding.GetString(bytes.AsSpan(0, newline)).TrimEnd('\r');
+            var parsed = TerminalSyntaxHighlighter.Parse(language, content, state);
+            if (!parsed.Complete || parsed.Next.Mode == TerminalSyntaxHighlighter.Mode.Disabled) return null;
+            offset += newline + unit;
+            state = parsed.Next;
+            StoreSyntax(offset, state);
+        }
+        return offset == target ? state : null;
+    }
+
+    private IReadOnlyList<(int Start, int End, TerminalRole Role)> SyntaxFor(string content, long nextOffset,
+        bool completeLine, int carry, Stopwatch clock, ref TerminalSyntaxHighlighter.State? state)
+    {
+        if (state is not { } before || _syntaxLanguage is not { } language) return [];
+        if (clock.ElapsedMilliseconds >= SyntaxTotalMilliseconds) { state = null; return []; }
+        var result = TerminalSyntaxHighlighter.Parse(language, content, before, completeLine);
+        if (!result.Complete) { state = null; StoreSyntax(nextOffset, TerminalSyntaxHighlighter.State.Disabled); return []; }
+        state = result.Next;
+        StoreSyntax(nextOffset, result.Next);
+        if (clock.ElapsedMilliseconds >= SyntaxTotalMilliseconds) return [];
+        var mapped = new List<(int Start, int End, TerminalRole Role)>(result.Tokens.Count);
+        foreach (var token in result.Tokens)
+        {
+            if (clock.ElapsedMilliseconds >= SyntaxTotalMilliseconds) return [];
+            string beforeShown = TerminalText.ContentEvidence(content[..token.Start], null, TabStop, carry, ShowControls);
+            string throughShown = TerminalText.ContentEvidence(content[..token.End], null, TabStop, carry, ShowControls);
+            var role = token.Kind switch
+            {
+                TerminalSyntaxHighlighter.Kind.Comment => TerminalRole.SyntaxComment,
+                TerminalSyntaxHighlighter.Kind.Keyword => TerminalRole.SyntaxKeyword,
+                TerminalSyntaxHighlighter.Kind.String => TerminalRole.SyntaxString,
+                TerminalSyntaxHighlighter.Kind.Number => TerminalRole.SyntaxNumber,
+                TerminalSyntaxHighlighter.Kind.Type => TerminalRole.SyntaxType,
+                TerminalSyntaxHighlighter.Kind.Error => TerminalRole.SyntaxError,
+                _ => TerminalRole.SyntaxPunctuation,
+            };
+            mapped.Add((beforeShown.Length, throughShown.Length, role));
+        }
+        return mapped;
+    }
 
     /// <summary>Tab stops, in cells from the start of the file's line (H-08).</summary>
     internal int TabStop { get; set; } = 8;
@@ -303,6 +414,8 @@ internal sealed class TerminalContentViewer : IDisposable
         var lines = new List<ScreenLine>(rows);
         int unit = TextDecoding.UnitSize(Encoding);
         int cursor = 0;
+        var syntaxClock = Stopwatch.StartNew();
+        TerminalSyntaxHighlighter.State? syntaxState = Hex ? null : SyntaxAt(Offset, syntaxClock);
         long? lineNumber = TopLine;
         bool lineStart = !_topContinues;
         // Tab stops count from the start of the file's line: a continuation row goes on from the row above it, or, when
@@ -351,6 +464,8 @@ internal sealed class TerminalContentViewer : IDisposable
                         wrapped = WrapRows(shown, room);
                     }
                 }
+                var syntax = SyntaxFor(content, Offset + (newline < 0 ? end : end + unit),
+                    newline >= 0 || Offset + end >= Length, carry, syntaxClock, ref syntaxState);
                 var hit = ShownHit(start, end, carry);
                 // Rows after a line's first leave the gutter blank, as less -N does.
                 string gutter = prefix.Length == 0 ? "" : "         " + TerminalGlyphs.VerticalLine + " ";
@@ -365,13 +480,20 @@ internal sealed class TerminalContentViewer : IDisposable
                         int first = Math.Max(spanStart, from), last = Math.Min(spanStart + spanLength, to);
                         if (first < last) rowEscapes.Add((origin + TerminalText.Width(shown[from..first]), last - first));
                     }
+                    var rowSyntax = new List<(int Column, int Cells, TerminalRole Role)>();
+                    foreach (var token in syntax)
+                    {
+                        int first = Math.Max(token.Start, from), last = Math.Min(token.End, to);
+                        if (first < last) rowSyntax.Add((origin + TerminalText.Width(shown[from..first]),
+                            Math.Max(1, TerminalText.Width(shown[first..last])), token.Role));
+                    }
                     (int, int)? rowMark = null;
                     if (hit is { } range && Math.Max(range.Start, from) < Math.Min(range.End, to))
                     {
                         int first = Math.Max(range.Start, from), last = Math.Min(range.End, to);
                         rowMark = (origin + TerminalText.Width(shown[from..first]), Math.Max(1, TerminalText.Width(shown[first..last])));
                     }
-                    lines.Add(new(TerminalText.Cell(rowPrefix + shown[from..to], width), FrameTone.Default, rowMark, rowEscapes));
+                    lines.Add(new(TerminalText.Cell(rowPrefix + shown[from..to], width), FrameTone.Default, rowMark, rowEscapes, rowSyntax));
                 }
             }
             else
@@ -383,6 +505,17 @@ internal sealed class TerminalContentViewer : IDisposable
                 string text = TerminalText.Cell(prefix + lead + visible, TerminalText.RowRoom(width));
                 int panned = elements.Take(_horizontalGraphemes).Sum(TerminalText.ElementWidth);
                 int origin = TerminalText.Width(prefix + lead);
+                var syntax = SyntaxFor(content, Offset + (newline < 0 ? end : end + unit),
+                    newline >= 0 || Offset + end >= Length, carry, syntaxClock, ref syntaxState);
+                var visibleSyntax = new List<(int Column, int Cells, TerminalRole Role)>();
+                foreach (var token in syntax)
+                {
+                    int column = origin + TerminalText.Width(shown[..token.Start]) - panned;
+                    int cells = TerminalText.Width(shown[token.Start..token.End]);
+                    if (column < origin) { cells -= origin - column; column = origin; }
+                    if (cells > 0 && column < width)
+                        visibleSyntax.Add((column, Math.Min(cells, width - column), token.Role));
+                }
                 var escapes = new List<(int Column, int Cells)>();
                 foreach (var (spanStart, spanLength) in spans)
                 {
@@ -409,7 +542,7 @@ internal sealed class TerminalContentViewer : IDisposable
                         mark = (TerminalText.Width(prefix + lead + head), Math.Max(1, TerminalText.Width(match)));
                 }
                 lines.Add(new(text + (continued && TerminalText.Width(text) < width ? " " + TerminalGlyphs.Continued : ""),
-                    continued ? FrameTone.Warning : FrameTone.Default, mark, escapes));
+                    continued ? FrameTone.Warning : FrameTone.Default, mark, escapes, visibleSyntax));
             }
             carry += TerminalText.Width(shown);
             if (newline >= 0 && lineNumber is not null) lineNumber++;
@@ -706,6 +839,7 @@ internal sealed class TerminalContentViewer : IDisposable
         _encodingChoice = (_encodingChoice + 1) % TextDecoding.Choices.Count;
         _lines = null;
         Hex = false;
+        ResetSyntax();
         _textPlace = null;
         _horizontalGraphemes = 0;
         var (start, exact) = LineStartAt(Math.Max(StartOffset, place));
@@ -718,7 +852,7 @@ internal sealed class TerminalContentViewer : IDisposable
     internal bool Refresh()
     {
         bool changed = _reader.Refresh();
-        if (changed) _lines = null;
+        if (changed) { _lines = null; ResetSyntax(); }
         return changed;
     }
     internal long? FindLine(long line, CancellationToken ct, Action<long>? progress = null)
@@ -759,5 +893,9 @@ internal sealed class TerminalContentViewer : IDisposable
         });
         return found;
     }
-    public void Dispose() => _reader.Dispose();
+    public void Dispose()
+    {
+        _syntaxStates.Clear();
+        _reader.Dispose();
+    }
 }

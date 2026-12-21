@@ -31,6 +31,13 @@ internal sealed unsafe partial class CabinetTrustVerifier(string helperPath, Fun
         new NativeTrustHelper(RestrictedProcess.Start(executable, argument, lowIntegrity: true,
             memoryLimitBytes: 1L << 30, requireLowIntegrity: true)));
 
+    /// <summary>
+    /// Runs the helper's start and conversation on a thread of their own. The limit runs from before they begin, and work
+    /// queued on the shared pool could wait there for a thread on a busy machine while the helper's time ran out.
+    /// </summary>
+    private static Task<T> OwnThread<T>(Func<T> work) =>
+        Task.Factory.StartNew(work, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
+
     internal static TimeSpan TimeLimit(long bytes) => TimeSpan.FromSeconds(Math.Min(MaxTimeout.TotalSeconds,
         BaseTimeout.TotalSeconds + Math.Max(0, bytes) / BytesPerExtraSecond));
 
@@ -178,7 +185,7 @@ internal sealed unsafe partial class CabinetTrustVerifier(string helperPath, Fun
 
             TimeSpan limit = TimeLimit(RandomAccess.GetLength(held));
             var clock = Stopwatch.StartNew();
-            Task<ITrustHelper> starting = Task.Run(() => start(helperPath, ShellHostProtocol.TrustArgument));
+            Task<ITrustHelper> starting = OwnThread(() => start(helperPath, ShellHostProtocol.TrustArgument));
             ITrustHelper helper;
             try { helper = starting.WaitAsync(limit, ct).GetAwaiter().GetResult(); }
             catch (TimeoutException)
@@ -199,7 +206,7 @@ internal sealed unsafe partial class CabinetTrustVerifier(string helperPath, Fun
             }
             using (helper)
             {
-                Task<SignatureTrustAnswer> conversation = Task.Run(() => Converse(helper, canonicalPath, limit - clock.Elapsed));
+                Task<SignatureTrustAnswer> conversation = OwnThread(() => Converse(helper, canonicalPath, limit - clock.Elapsed));
                 SignatureTrustAnswer answer;
                 try { answer = conversation.WaitAsync(Remaining(limit, clock), ct).GetAwaiter().GetResult(); }
                 catch (TimeoutException)

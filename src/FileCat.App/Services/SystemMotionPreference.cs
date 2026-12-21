@@ -89,7 +89,7 @@ internal static class SystemMotionPreference
 
     private static async Task<bool?> ReadGnomeAsync(CancellationToken cancellationToken)
     {
-        string? tool = new[] { "/usr/bin/gsettings", "/bin/gsettings" }.FirstOrDefault(File.Exists);
+        string? tool = FileCat.Core.Platform.SystemPrograms.Find("gsettings");
         if (tool is null) return null;
         using var process = new Process
         {

@@ -8,7 +8,8 @@ namespace FileCat.Core.Jobs;
 /// <param name="ItemsTotal">Items to do, as far as known.</param>
 /// <param name="TotalsFinal">Whether the totals are known in full.</param>
 /// <param name="Advancing">Whether the job is running now (not queued, paused, or waiting for an answer).</param>
-public readonly record struct ProgressSample(TimeSpan Now, long WorkDone, long WorkTotal, long ItemsDone, long ItemsTotal, bool TotalsFinal, bool Advancing);
+/// <param name="Pacing">Whether the job is waiting now for its own speed limit: a pause it was asked for, not a stall.</param>
+public readonly record struct ProgressSample(TimeSpan Now, long WorkDone, long WorkTotal, long ItemsDone, long ItemsTotal, bool TotalsFinal, bool Advancing, bool Pacing = false);
 
 /// <summary>What the progress shown means now, when no time left is given.</summary>
 public enum ProgressNote
@@ -68,6 +69,9 @@ public sealed class ProgressEstimator
             _lastItems = s.ItemsDone;
             _lastProgress = s.Now;
         }
+        // A copy held to a speed limit reports a buffer at a time, seconds apart: that wait is the pace asked for,
+        // not "no progress for a while" (RC rehearsal, 18 December 2026: 1 MB buffers at 0.1 MB/s).
+        else if (s.Pacing) _lastProgress = s.Now;
         if (!s.Advancing)
         {
             // Paused or waiting: that time is not the job's pace, and what was shown before is stale afterwards.

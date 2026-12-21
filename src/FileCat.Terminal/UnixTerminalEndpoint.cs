@@ -25,6 +25,12 @@ internal static class UnixTerminalEndpoint
     /// <summary>The same check for a given input and output descriptor (a test's own PTY).</summary>
     internal static bool IsLost(int input, int output) => Hung(input, PollIn) || Hung(output, PollOut);
 
+    internal static bool WaitForInput(int timeoutMilliseconds)
+    {
+        var entry = new PollEntry { Descriptor = 0, Requested = PollIn };
+        return Poll(ref entry, 1, timeoutMilliseconds) > 0 && (entry.Observed & (PollIn | LostEvents)) == PollIn;
+    }
+
     private static bool Hung(int descriptor, short requested)
     {
         var entry = new PollEntry { Descriptor = descriptor, Requested = requested };

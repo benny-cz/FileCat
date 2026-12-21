@@ -97,7 +97,7 @@ public sealed class WindowsSettingsFile(string path)
             Candidate = candidate;
             Before = before;
             After = after;
-            Changes = AppearanceTransferV1.DescribeChanges(before, after);
+            Changes = AppearanceTransferV2.DescribeChanges(before, after);
         }
 
         internal WindowsSettingsFile Owner { get; }
@@ -108,7 +108,7 @@ public sealed class WindowsSettingsFile(string path)
         public IReadOnlyList<string> Changes { get; }
     }
 
-    public Review ReviewReplacement(AppearanceTransferV1 transfer) => MakeReview(transfer.Patch);
+    public Review ReviewReplacement(AppearanceTransfer transfer) => MakeReview(transfer.Patch);
 
     public Review ReviewUndo()
     {
@@ -117,7 +117,7 @@ public sealed class WindowsSettingsFile(string path)
             .OrderByDescending(Path.GetFileName, StringComparer.Ordinal).FirstOrDefault();
         if (backup is null) throw new IOException("This profile has no appearance replacement backup.");
         var previous = ReadSnapshot(backup);
-        return MakeReview(json => AppearanceTransferV1.RestoreFields(json, previous.Json));
+        return MakeReview(json => AppearanceTransferV2.RestoreFields(json, previous.Json));
     }
 
     private Review MakeReview(Action<JsonObject> patch)
@@ -185,7 +185,7 @@ public sealed class WindowsSettingsFile(string path)
 
             _revision = Revision(review.Candidate);
             _loadStatus = StateLoadStatus.Loaded;
-            AppearanceTransferV1.ApplyChanges(live, review.Before, review.After);
+            AppearanceTransferV2.ApplyChanges(live, review.Before, review.After);
             _lastLocal = SerializeSettings(live);
         });
         return retainedBackup!;

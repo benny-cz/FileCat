@@ -20,6 +20,15 @@ internal static class WindowsTerminalEntry
         }
         if (!OperatingSystem.IsWindows())
         { Console.Error.WriteLine("filecat-tui: this is the Windows console build."); return 65; }
+        if (options.Elevated && !ProcessAuthority.IsElevatedOrRoot)
+        { Console.Error.WriteLine("filecat-tui: --elevated needs an elevated administrator token; use filecat-tui-admin.exe."); return 65; }
+        if (!options.Elevated && ProcessAuthority.IsElevatedOrRoot)
+        { Console.Error.WriteLine("filecat-tui: an administrator token requires the explicit read-only launcher filecat-tui-admin.exe."); return 65; }
+        if (options.Elevated && Environment.GetEnvironmentVariable("FILECAT_TUI_ELEVATED_BOOTSTRAP") != "1")
+        { Console.Error.WriteLine("filecat-tui: start elevated inspection through filecat-tui-admin.exe."); return 65; }
+        if (options.Elevated && (options.Profile is not null || options.Data is not null ||
+            TerminalShellIntegration.ChooseDirPath is not null || TerminalLookHost.ThemeOption is not null))
+        { Console.Error.WriteLine("filecat-tui: --elevated starts with defaults and refuses --profile, --data, --choosedir and --theme."); return 2; }
         if (Console.IsInputRedirected || Console.IsOutputRedirected)
         {
             Console.Error.WriteLine("filecat-tui requires an interactive console. For SSH, allocate a terminal with ssh -t.");
@@ -30,17 +39,19 @@ internal static class WindowsTerminalEntry
             Console.Error.WriteLine(console);
             return 2;
         }
-        if (ProcessAuthority.IsElevatedOrRoot)
-        {
-            Console.Error.WriteLine("filecat-tui: run it as your ordinary account, not as an administrator; " +
-                "elevated sessions keep separate state and are not supported in the terminal yet.");
-            return 65;
-        }
         string left = options.Left ?? Environment.CurrentDirectory;
-        string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-        string right = options.Right ?? (string.IsNullOrEmpty(home) ? left : home);
+        string home = options.Elevated ? string.Empty : Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        string right = options.Right ?? (options.Elevated || string.IsNullOrEmpty(home) ? left : home);
         try
         {
+            if (options.Elevated)
+            {
+                using var elevated = ElevatedReadOnlyPaths.Open(LaunchAdmission.OpenInstalledWindows(services.Census, OwnerWait),
+                    left, right, services);
+                using var elevatedUtf8 = WindowsConsole.UseUtf8();
+                run(elevated);
+                return TerminalEntry.SessionExitCode;
+            }
             var admission = LaunchAdmission.OpenInstalledWindows(services.Census, OwnerWait, () => Console.Error.WriteLine(
                 "filecat-tui: another FileCat session is changing files for this account; waiting up to 30 seconds (Ctrl+C cancels)."));
             using var paths = WindowsTerminalPaths.Open(admission, services, options.Data, left, right, options.Profile);

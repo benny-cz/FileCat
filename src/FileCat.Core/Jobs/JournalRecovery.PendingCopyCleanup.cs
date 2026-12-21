@@ -17,7 +17,7 @@ public static partial class JournalRecovery
         => ReviewPendingDirectCopyCleanup(job, receipt, null);
 
     private static PendingDirectCopyCleanupReview? ReviewPendingDirectCopyCleanup(InterruptedJob job,
-        CopyArtifactReceipt receipt, IReadOnlyList<string>? verifiedSources)
+        CopyArtifactReceipt receipt, IReadOnlyList<string>? verifiedSources, bool guardedBtrfs = false)
     {
         if (OperatingSystem.IsWindows())
         {
@@ -47,7 +47,8 @@ public static partial class JournalRecovery
         try
         {
             using var parent = LinuxCopyArtifact.OpenAbsoluteDirectory(parentPath);
-            if (!IsExt4(parent) || !ParentStillNamed(parentPath, parent) ||
+            if (!(guardedBtrfs ? LinuxGuardedStateVolume.Matches(parentPath, parent) :
+                IsLocalExt4(parentPath, parent)) || !ParentStillNamed(parentPath, parent) ||
                 UnixFiles.StatChild(parent, originalLeaf) is not null) return null;
             using var quarantine = OpenHeldLeaf(parent, quarantineLeaf, directory: true);
             if (!PrivateDirectoryStillNamed(parent, quarantine, quarantineLeaf)) return null;
@@ -68,12 +69,12 @@ public static partial class JournalRecovery
     private static DirectCopyCleanupResult FinishPendingDirectCopyCleanupCore(InterruptedJob job,
         PendingDirectCopyCleanupReview review, FileStream? ownedJournal,
         IWindowsCopyArtifactRetirement? windowsRetirement = null,
-        IReadOnlyList<string>? verifiedSources = null)
+        IReadOnlyList<string>? verifiedSources = null, bool guardedBtrfs = false)
     {
         if (OperatingSystem.IsWindows())
             return FinishPendingWindowsCopyCore(job, review, ownedJournal, windowsRetirement,
                 verifiedSources);
-        if (ReviewPendingDirectCopyCleanup(job, review.Receipt, verifiedSources) is not { } current ||
+        if (ReviewPendingDirectCopyCleanup(job, review.Receipt, verifiedSources, guardedBtrfs) is not { } current ||
             current != review)
             return new(false, "The retained cleanup artifact changed since review; nothing was removed.",
                 review.Pending.Quarantine);
@@ -90,7 +91,9 @@ public static partial class JournalRecovery
             if (FlockCleanup(checked((int)journal.SafeFileHandle.DangerousGetHandle()), 2 | 4) != 0 ||
                 UnixFiles.Stat(job.JournalPath) is not { IsRegular: true } namedJournal ||
                 UnixFiles.Stat(journal.SafeFileHandle)?.Identity != namedJournal.Identity ||
-                !IsExt4(journal.SafeFileHandle) || journal.Length is <= 0 or > 64L * 1024 * 1024)
+                !(guardedBtrfs ? LinuxGuardedStateVolume.Matches(job.JournalPath, journal.SafeFileHandle) :
+                    IsLocalExt4(job.JournalPath, journal.SafeFileHandle)) ||
+                journal.Length is <= 0 or > 64L * 1024 * 1024)
                 return new(false, "The interrupted journal cannot be claimed safely.", quarantinePath);
             var records = JobJournal.ReadHeldRecords(journal, out bool damaged);
             if (damaged || records.Count(record => record.Type == "begin") != 1 ||
@@ -102,7 +105,8 @@ public static partial class JournalRecovery
                     record.Get("quarantine") == quarantinePath))
                 return new(false, "The journal has a changed, damaged, completed, or resolved cleanup record.", quarantinePath);
             using var parent = LinuxCopyArtifact.OpenAbsoluteDirectory(parentPath);
-            if (!IsExt4(parent) || !ParentStillNamed(parentPath, parent) ||
+            if (!(guardedBtrfs ? LinuxGuardedStateVolume.Matches(parentPath, parent) :
+                IsLocalExt4(parentPath, parent)) || !ParentStillNamed(parentPath, parent) ||
                 UnixFiles.StatChild(parent, originalLeaf) is not null)
                 return new(false, "The original destination name changed; retained cleanup needs review.", quarantinePath);
             using var quarantine = OpenHeldLeaf(parent, quarantineLeaf, directory: true);
@@ -153,6 +157,7 @@ public static partial class JournalRecovery
         var facts = UnixFiles.Stat(quarantine);
         return facts is { IsDirectory: true, Mode: var mode } && (mode & 0x3f) == 0 &&
             UnixFiles.LinuxMountId(quarantine) == UnixFiles.LinuxMountId(parent) &&
-            UnixFiles.StatChild(parent, leaf)?.Identity == facts.Value.Identity;
+            UnixFiles.StatChild(parent, leaf)?.Identity == facts.Value.Identity &&
+            ChildOnSameBtrfsSubvolume(parent, quarantine, leaf);
     }
 }

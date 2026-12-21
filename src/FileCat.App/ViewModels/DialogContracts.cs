@@ -13,6 +13,10 @@ public sealed record PromptOptions(string Title, string Message)
     public string? CheckboxText { get; init; }
     public bool CheckboxValue { get; init; }
     public string? Hint { get; init; }
+    /// <summary>Offer the platform folder picker beside the editable path.</summary>
+    public bool BrowseForFolder { get; init; }
+    /// <summary>Describe the result of the current text and checkbox choice.</summary>
+    public Func<string, bool, string?>? Preview { get; init; }
 }
 
 public sealed record PromptResult(string Text, bool Checked);
@@ -185,6 +189,22 @@ public interface IDialogService
         Func<bool>? canConfirm = null, DialogCloser? closer = null, bool resizable = false,
         Control? pinnedReview = null, DialogBehavior? behavior = null);
     bool IsOpen { get; }
+}
+
+/// <summary>
+/// The main window's part in giving a waiting operation's decision the keyboard: an operation the user started and is
+/// still waiting for (no key press or click since) takes the keyboard to its Review decision… action.
+/// </summary>
+public interface IDecisionFocusActions
+{
+    /// <summary>Counts the key presses (a held key's repeats excluded) and pointer presses this window has received.</summary>
+    long InputSerial { get; }
+
+    /// <summary>
+    /// Moves the keyboard from the active panel to the job's Review decision… action once no key is held, if the
+    /// window has received no key press or click since <paramref name="inputSerial"/> and the panel still has it.
+    /// </summary>
+    void FocusWaitingDecision(FileCat.Core.Jobs.Job job, long inputSerial);
 }
 
 /// <summary>UI-only actions a view model asks the window to perform.</summary>

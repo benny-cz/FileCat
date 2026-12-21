@@ -752,7 +752,7 @@ internal static class GitStatusReader
     internal static string? FindAutomaticGit()
     {
         if (!OperatingSystem.IsWindows())
-            return new[] { "/usr/bin/git", "/bin/git" }.FirstOrDefault(File.Exists);
+            return FileCat.Core.Platform.SystemPrograms.Find("git");
         foreach (string programFiles in new[]
                  {
                      Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),

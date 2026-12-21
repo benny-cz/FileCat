@@ -207,18 +207,29 @@ public sealed partial class MachineLaunchGuard : IDisposable, ILaunchPermit
         SafeFileHandle? directory = null, admission = null, active = null;
         try
         {
-            directory = LinuxCopyArtifact.OpenAbsoluteDirectory(root);
+            try { directory = LinuxCopyArtifact.OpenAbsoluteDirectory(root); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+            {
+                throw LaunchRefusal.Error(LaunchRefusalCause.MissingOrInaccessibleEndpoint,
+                    "The machine launch guard directory could not be opened.", ex);
+            }
             VerifyDirectory(root, directory, expectedOwner, requireTmpfs);
             admission = OpenEndpoint(directory, AdmissionName, expectedOwner);
             active = OpenEndpoint(directory, ActiveName, expectedOwner);
             // Another host holds admission for the few system calls of its own startup; a scan holds it for its whole run.
             if (!TryLockWithin(admission, LockExclusive | LockNonBlocking, AdmissionWait))
-                throw new IOException("A FileCat scan owns machine launch admission; startup was refused.");
+                throw LaunchRefusal.Error(LaunchRefusalCause.ScanBusy, "A FileCat scan owns machine launch admission; startup was refused.");
             try
             {
                 int mode = singleHost ? LockExclusive : LockShared;
+                // Ordinary sessions share the active lock, so only a single-host session refuses an ordinary start; a
+                // single-host start is refused by any other session.
                 if (!TryLock(active, mode | LockNonBlocking))
-                    throw new IOException("Another FileCat session owns the machine guard; startup was refused.");
+                    throw singleHost
+                        ? LaunchRefusal.Error(LaunchRefusalCause.OtherSessionsRunning,
+                            "Other FileCat sessions hold the machine guard, which this session must hold alone; startup was refused.")
+                        : LaunchRefusal.Error(LaunchRefusalCause.SoleSessionRunning,
+                            "A FileCat session holds the machine guard alone; startup was refused.");
                 VerifyDirectory(root, directory, expectedOwner, requireTmpfs);
                 VerifyFile(directory, admission, AdmissionName, expectedOwner);
                 VerifyFile(directory, active, ActiveName, expectedOwner);
@@ -230,8 +241,8 @@ public sealed partial class MachineLaunchGuard : IDisposable, ILaunchPermit
         }
         finally
         {
-            active?.Dispose();
-            admission?.Dispose();
+            ReleaseAndClose(active);
+            ReleaseAndClose(admission);
             directory?.Dispose();
         }
     }
@@ -251,16 +262,21 @@ public sealed partial class MachineLaunchGuard : IDisposable, ILaunchPermit
         if (facts is not { IsDirectory: true } || named?.Identity != facts.Value.Identity ||
             facts.Value.Owner != owner || ((facts.Value.Mode & 0x12) != 0 && (facts.Value.Mode & 0x200) == 0) ||
             namedMount is null || namedMount != heldMount)
-            throw new IOException("The machine guard directory is not a stable, trusted directory.");
+            throw LaunchRefusal.Error(LaunchRefusalCause.UnverifiableEndpoint, "The machine guard directory is not a stable, trusted directory.");
         if (requireTmpfs && !IsTmpfs(held))
-            throw new IOException("The installed machine guard must be on local /run tmpfs.");
+            throw LaunchRefusal.Error(LaunchRefusalCause.UnverifiableEndpoint, "The installed machine guard must be on local /run tmpfs.");
     }
 
     private static SafeFileHandle OpenEndpoint(SafeFileHandle directory, string leaf, uint owner)
     {
         int flags = LinuxNonBlocking | LinuxOpenFlags.CloseOnExec | LinuxOpenFlags.Current.NoFollow;
         int fd = OpenAt(checked((int)directory.DangerousGetHandle()), leaf, flags, 0);
-        if (fd < 0) throw new IOException("The pre-provisioned machine guard endpoint is missing or inaccessible.", Marshal.GetLastPInvokeError());
+        if (fd < 0)
+        {
+            int errno = Marshal.GetLastPInvokeError();
+            throw LaunchRefusal.Record(new IOException("The pre-provisioned machine guard endpoint is missing or inaccessible.", errno),
+                errno == 2 ? LaunchRefusalCause.MissingEndpoint : LaunchRefusalCause.MissingOrInaccessibleEndpoint);
+        }
         var file = new SafeFileHandle(fd, ownsHandle: true);
         try { VerifyFile(directory, file, leaf, owner); return file; }
         catch { file.Dispose(); throw; }
@@ -273,7 +289,7 @@ public sealed partial class MachineLaunchGuard : IDisposable, ILaunchPermit
         if (facts is not { IsRegular: true, LinkCount: 1 } || facts.Value.Owner != owner ||
             (facts.Value.Mode & 0x12) != 0 || UnixFiles.StatChild(directory, leaf)?.Identity != facts.Value.Identity ||
             namedMount is null || namedMount != heldMount)
-            throw new IOException("The machine guard endpoint changed or has unsafe ownership or permissions.");
+            throw LaunchRefusal.Error(LaunchRefusalCause.UnverifiableEndpoint, "The machine guard endpoint changed or has unsafe ownership or permissions.");
     }
 
     /// <summary>How long a starting host retries admission held by another host's startup before it calls it a scan.</summary>
@@ -329,9 +345,22 @@ public sealed partial class MachineLaunchGuard : IDisposable, ILaunchPermit
     {
         if (_handlesClosed) return;
         _handlesClosed = true;
-        _active.Dispose();
-        _admission.Dispose();
+        ReleaseAndClose(_active);
+        ReleaseAndClose(_admission);
         _directory.Dispose();
+    }
+
+    /// <summary>
+    /// Release a lease before closing its descriptor. A flock lease belongs to the open file description, which a child
+    /// that another thread forks shares until it execs: closing this descriptor alone could leave the lease held for that
+    /// moment and refuse the next host's start.
+    /// </summary>
+    private static void ReleaseAndClose(SafeFileHandle? file)
+    {
+        if (file is null) return;
+        try { if (!file.IsClosed) _ = TryLock(file, LockRelease); }
+        catch (IOException) { } // closing releases it as well, once every copy is closed
+        file.Dispose();
     }
 
     internal sealed class OrdinaryWorkLease(MachineLaunchGuard owner) : ILaunchWorkLease, IAccountOwnerHold

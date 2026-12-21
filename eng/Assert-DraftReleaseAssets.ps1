@@ -59,9 +59,22 @@ $Names = @(switch ($Manifest.Platform) {
         "FileCat-$Version-win-$Architecture-fdd.zip"; "sbom-$Version-win-$Architecture-setup-payload.spdx.json"
         "sbom-$Version-win-$Architecture-portable.spdx.json"; "sbom-$Version-win-$Architecture-fdd.spdx.json"
         "filecat-tui-$Version-win-$Architecture.zip"; "sbom-$Version-win-$Architecture-terminal-zip.spdx.json"
+        if ($SignedCandidate -and [version]$Version -gt [version]'1.1.1') {
+            "filecat-tui-$Version-win-$Architecture-setup.exe"
+            "sbom-$Version-win-$Architecture-terminal-setup-payload.spdx.json"
+        }
     } }
     linux { "FileCat-$Version-linux-x64.tar.gz"; "filecat_${Version}_amd64.deb"; "FileCat-$Version-x86_64.AppImage"; "FileCat-$Version-linux-x64-appimage-runtime-source.tar.gz"; "sbom-$Version-linux-x64-tar.spdx.json"; "sbom-$Version-linux-x64-deb.spdx.json"; "sbom-$Version-linux-x64-appimage.spdx.json"
-        "filecat-tui-$Version-linux-x64.tar.gz"; "filecat-tui_${Version}_amd64.deb"; "sbom-$Version-linux-x64-terminal-tar.spdx.json"; "sbom-$Version-linux-x64-terminal-deb.spdx.json" }
+        "filecat-tui-$Version-linux-x64.tar.gz"; "filecat-tui_${Version}_amd64.deb"; "sbom-$Version-linux-x64-terminal-tar.spdx.json"; "sbom-$Version-linux-x64-terminal-deb.spdx.json"
+        # From 1.2.0: the Fedora RPMs (a preview X.Y.Z-<pre> is RPM X.Y.Z-0.<pre>) and Linux arm64 packages.
+        if ([version](($Version -split '-')[0]) -ge [version]'1.2.0') {
+            $Rpm = if ($Version -cmatch '^(\d+\.\d+\.\d+)-([0-9A-Za-z]+(?:\.[0-9A-Za-z]+)*)$') { "$($Matches[1])-0.$($Matches[2])" } else { "$Version-1" }
+            "filecat-$Rpm.fc45.x86_64.rpm"; "filecat-tui-$Rpm.fc45.x86_64.rpm"; "filecat-launch-guard-$Rpm.fc45.x86_64.rpm"
+            "sbom-$Version-linux-x64-rpm.spdx.json"; "sbom-$Version-linux-x64-terminal-rpm.spdx.json"; "sbom-$Version-linux-x64-launch-guard-rpm.spdx.json"
+            "FileCat-$Version-linux-arm64.tar.gz"; "filecat_${Version}_arm64.deb"; "sbom-$Version-linux-arm64-tar.spdx.json"; "sbom-$Version-linux-arm64-deb.spdx.json"
+            "FileCat-$Version-aarch64.AppImage"; "FileCat-$Version-linux-arm64-appimage-runtime-source.tar.gz"; "sbom-$Version-linux-arm64-appimage.spdx.json"
+            "filecat-tui-$Version-linux-arm64.tar.gz"; "filecat-tui_${Version}_arm64.deb"; "sbom-$Version-linux-arm64-terminal-tar.spdx.json"; "sbom-$Version-linux-arm64-terminal-deb.spdx.json"
+        } }
     macos { "FileCat-$Version-osx-arm64.zip"; "sbom-$Version-osx-arm64-macos-app.spdx.json"; "filecat-tui-$Version-osx-arm64.tar.gz"; "sbom-$Version-osx-arm64-terminal-tar.spdx.json" }
 })
 if (($Manifest.Files.Name -join "`n") -cne ($Names -join "`n")) { throw 'Manifest asset names differ from the platform contract.' }
@@ -79,7 +92,10 @@ if ($env:FILECAT_CI_PROVIDER -eq 'gitlab') {
     if ($env:CI_COMMIT_TAG -cne $Tag -or $env:CI_COMMIT_SHA -cne $SourceCommit) { throw 'Remote tag differs from the selected source commit.' }
     $ReleaseID = $null
     $Assets = [Collections.Generic.List[object]]::new()
-    $UploadAnswers = if ($VerifyUpload) { @(ConvertFrom-Json -InputObject $UploadedAssetsJson -NoEnumerate) } else { @() }
+    $RegistryFiles = [Collections.Generic.Dictionary[string, object]]::new([StringComparer]::Ordinal)
+    if ($VerifyUpload) {
+        foreach ($File in (Get-FileCatGitLabDraftInventory -Package 'filecat-drafts' -Version $Tag)) { $RegistryFiles.Add($File.name, $File) }
+    }
     foreach ($Pin in $Pins) {
         $Requests.Add("gitlab:filecat-drafts/$Tag/$($Pin.Name)")
         if (-not $VerifyUpload) {
@@ -88,10 +104,13 @@ if ($env:FILECAT_CI_PROVIDER -eq 'gitlab') {
         }
         $Remote = Get-FileCatGitLabDraftFile -Package 'filecat-drafts' -Version $Tag -Name $Pin.Name
         if ($null -eq $Remote) { continue }
-        # GitLab lists package file IDs only to tokens with API scope; the ID is the one the upload returned, and the
-        # downloaded bytes are what the check below compares.
-        $Answer = @($UploadAnswers | Where-Object { $_.name -ceq $Pin.Name }) | Select-Object -First 1
-        $Assets.Add([pscustomobject]@{ id = $(if ($Answer) { [long]$Answer.id } else { 0 }); name = $Remote.Name; label = ''
+        $RegistryFile = $null
+        if (-not $RegistryFiles.TryGetValue($Pin.Name, [ref]$RegistryFile) -or
+            $RegistryFile.size -ne $Remote.Size -or $RegistryFile.digest -cne "sha256:$($Remote.SHA256)" -or
+            $RegistryFile.package_id -ne $ExpectedReleaseID) {
+            throw "Registry identity, size or digest does not match the downloaded asset $($Pin.Name)."
+        }
+        $Assets.Add([pscustomobject]@{ id = $RegistryFile.id; name = $Remote.Name; label = ''
             size = $Remote.Size; digest = "sha256:$($Remote.SHA256)" })
     }
     if ($VerifyUpload) { $ReleaseID = $ExpectedReleaseID }

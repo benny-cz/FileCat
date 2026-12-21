@@ -349,7 +349,7 @@ public sealed class CompareWindow : Window
                     else _contentFocused = true;
                 }, DispatcherPriority.Loaded);
         };
-        ThemeManager.ThemeChanged += RefreshIcons;
+        ThemeManager.ThemeChanged += OnThemeChanged;
         Closed += (_, _) =>
         {
             if (_closed) return;
@@ -359,7 +359,7 @@ public sealed class CompareWindow : Window
             _closed = true;
             RetireRangeReview();
             _previewStop?.Cancel();
-            ThemeManager.ThemeChanged -= RefreshIcons;
+            ThemeManager.ThemeChanged -= OnThemeChanged;
             _work?.Cancel();
             ReleaseWhenIdle(_left, _right, _leftView, _rightView);
             DisposePages(_pages);
@@ -416,6 +416,13 @@ public sealed class CompareWindow : Window
     {
         foreach (var button in new[] { _first, _previous, _next, _last })
             if (button is { Tag: string icon, Content: Image image }) image.Source = CommandIcons.Get(icon);
+    }
+
+    private void OnThemeChanged()
+    {
+        RefreshIcons();
+        _textView.ContentFontChanged();
+        _lineDetails.ContentFontChanged();
     }
 
     public string Summary => _summary.Text ?? "";

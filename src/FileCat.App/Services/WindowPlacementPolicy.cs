@@ -69,10 +69,14 @@ internal static class WindowPlacementPolicy
             }
         }
         var area = usable[best]; // callers pass the primary display first
-        double width = Math.Min(Math.Max(640, saved.Width), area.Width / area.Scaling);
-        double height = Math.Min(Math.Max(420, saved.Height), area.Height / area.Scaling);
-        int physicalWidth = Math.Min(area.Width, (int)Math.Round(width * area.Scaling));
-        int physicalHeight = Math.Min(area.Height, (int)Math.Round(height * area.Scaling));
+        // The saved size is the window's own: its title bar and borders must fit beside it. Clamped to the whole work
+        // area, a size saved at 100 % ran under the taskbar after a change to 150 % (GUI audit 2026-12-17).
+        double roomWidth = Math.Max(1, area.Width / area.Scaling - FrameAllowanceWidth);
+        double roomHeight = Math.Max(1, area.Height / area.Scaling - FrameAllowanceHeight);
+        double width = Math.Min(Math.Max(640, saved.Width), roomWidth);
+        double height = Math.Min(Math.Max(420, saved.Height), roomHeight);
+        int physicalWidth = Math.Min(area.Width, (int)Math.Round((width + FrameAllowanceWidth) * area.Scaling));
+        int physicalHeight = Math.Min(area.Height, (int)Math.Round((height + FrameAllowanceHeight) * area.Scaling));
         int x = bestOverlap > 0
             ? (int)Math.Clamp(Math.Round(saved.X), area.X, (double)area.X + area.Width - physicalWidth)
             : area.X + (area.Width - physicalWidth) / 2;

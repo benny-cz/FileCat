@@ -3,6 +3,8 @@ using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Platform;
 using Avalonia.Styling;
+using System.Text.Json;
+using FileCat.Core.State;
 
 namespace FileCat.App.Services;
 
@@ -70,7 +72,7 @@ public sealed record ThemePalette(
     public static readonly ThemePalette Classic = new("Classic", false,
         "#F3F3F3", "#FFFFFF", "#FBFBFB", "#F0F0F0", "#1B1B1B", "#5E5E5E", "#8A8A8A",
         "#1B1B1B", "#7A4A00", "#0B5E0B", "#0B4F9E",
-        "#C00000", "#FFEDED", "#CCE4F7", "#000000", "#0063B1", "#9A9A9A",
+        "#C00000", "#FFEDED", "#CCE4F7", "#000000", "#0063B1", "#888888",
         "#0063B1", "#B8730A", "#EBEBEB", "#444444",
         "#E9E9E9", "#0063B1", "#1B1B1B", "#EDEDED",
         "#9D5D00", "#C42B1C", "#0F7B0F", "#0063B1",
@@ -85,7 +87,7 @@ public sealed record ThemePalette(
     public static readonly ThemePalette ClassicDark = new("ClassicDark", true,
         "#1C1C1C", "#232323", "#202020", "#2B2B2B", "#E8E8E8", "#A6A6A6", "#7C7C7C",
         "#E8E8E8", "#E3B26B", "#8FD18F", "#7FB8FF",
-        "#FF6B6B", "#3A2426", "#0B4A7A", "#FFFFFF", "#3A96FF", "#6B6B6B",
+        "#FF6B6B", "#3A2426", "#0B4A7A", "#FFFFFF", "#3A96FF", "#727272",
         "#3A96FF", "#E0A030", "#303030", "#C8C8C8",
         "#1A1A1A", "#5BA8FF", "#E0E0E0", "#1E1E1E",
         "#F0B34C", "#FF6A5C", "#6CCB6C", "#3A96FF",
@@ -119,7 +121,7 @@ public sealed record ThemePalette(
     public static readonly ThemePalette Psychedelic = new("Psychedelic", true,
         "#170D29", "#1F1235", "#1B1030", "#2A1A46", "#F7EEFF", "#C7B2E2", "#9580B3",
         "#FFD166", "#FF9F1C", "#06D6A0", "#4CC9F0",
-        "#FF5DA2", "#3D1747", "#40297A", "#FFFFFF", "#FFD166", "#6A4F92",
+        "#FF5DA2", "#3D1747", "#40297A", "#FFFFFF", "#FFD166", "#7B5AA8",
         "#F72585", "#06D6A0", "#2E1E4A", "#E2CFFF",
         "#130A22", "#FFD166", "#F7EEFF", "#130A22",
         "#FF9F1C", "#FF5C8A", "#06D6A0", "#F72585",
@@ -137,7 +139,7 @@ public sealed record ThemePalette(
     public static readonly ThemePalette Steampunk = new("Steampunk", true,
         "#1A120B", "#F1221912", "#F1221913", "#3A2817", "#F2E6CC", "#D6C29E", "#A99672",
         "#E8B25A", "#D98C4A", "#6FC3A5", "#9CC6E8",
-        "#FF7A45", "#4A2412", "#5A3A1A", "#FFF4DC", "#E8B25A", "#6B5335",
+        "#FF7A45", "#4A2412", "#5A3A1A", "#FFF4DC", "#E8B25A", "#927044",
         "#E8B25A", "#43B3AE", "#3B2A18", "#E9D2A8",
         "#241A13", "#E8B25A", "#F2E6CC", "#251B14",
         "#E8A33D", "#E0573A", "#8FBF6A", "#E8B25A",
@@ -176,7 +178,7 @@ public sealed record ThemePalette(
     public static readonly ThemePalette DosCommander = new("DosCommander", true,
         "#000000", "#0000AA", "#0000AA", "#0000AA", "#55FFFF", "#00AAAA", "#5555FF",
         "#FFFFFF", "#FF55FF", "#55FF55", "#FFFFFF",
-        "#FFFF55", "#0000AA", "#00AAAA", "#000000", "#00AAAA", "#5555FF",
+        "#FFFF55", "#0000AA", "#00AAAA", "#000000", "#00AAAA", "#7777FF",
         "#00AAAA", "#FFFF55", "#00AAAA", "#FFFF55",
         "#000000", "#FFFFFF", "#00AAAA", "#0000AA",
         "#FFFF55", "#FF5555", "#55FF55", "#55FFFF",
@@ -218,10 +220,18 @@ public sealed record ThemePalette(
 public static class ThemeManager
 {
     private static ResourceDictionary? _current;
+    private static AppearanceCustomization _appearance = new();
+    private static string _interfaceFontFamily = string.Empty;
+    private static bool _appearanceChanged;
 
     public static ThemePalette Current { get; private set; } = ThemePalette.Classic;
 
     public static string RequestedName { get; private set; } = "System";
+    internal static bool SystemHighContrastActive { get; private set; }
+    internal static FontFamily ContentFontFamily { get; private set; } = new("Cascadia Mono,Consolas,Menlo,DejaVu Sans Mono,monospace");
+
+    /// <summary>The validated, detached presentation rules for the active desktop profile.</summary>
+    internal static IReadOnlyList<PanelHighlightRule> PanelHighlightRules => _appearance.HighlightRules;
 
     public static event Action? ThemeChanged;
 
@@ -229,12 +239,36 @@ public static class ThemeManager
     public static IObservable<object?> MenuFont => Application.Current!.GetResourceObservable("FcFontFamily");
 
     /// <summary>"System" and every theme's name, in picker order.</summary>
-    public static IReadOnlyList<string> Names { get; } = ["System", .. ThemePalette.All.Select(p => p.Name)];
+    public static IReadOnlyList<string> Names =>
+        ["System", .. ThemePalette.All.Select(p => p.Name), .. _appearance.NamedThemes.Select(copy => copy.Id)];
 
-    public static string DisplayName(string name) => name == "System" ? "System (light or dark)" : ThemePalette.Find(name)?.DisplayName ?? name;
+    public static string DisplayName(string name) => name == "System" ? "System (light or dark)" :
+        _appearance.NamedThemes.FirstOrDefault(copy => copy.Id == name)?.Name ?? ThemePalette.Find(name)?.DisplayName ?? name;
 
     public static string Description(string name) =>
-        name == "System" ? "Follows the system: light or dark, and high contrast." : ThemePalette.Find(name)?.Description ?? "";
+        name == "System" ? "Follows the system: light or dark, and high contrast." :
+        _appearance.NamedThemes.FirstOrDefault(copy => copy.Id == name) is { } copy
+            ? $"Personal copy of {ThemePalette.Find(copy.BaseTheme)?.DisplayName ?? copy.BaseTheme}."
+            : ThemePalette.Find(name)?.Description ?? "";
+
+    /// <summary>Sets the validated saved or draft appearance before rendering it. Does not write settings.</summary>
+    public static void ConfigureAppearance(AppearanceCustomization appearance, string interfaceFontFamily)
+    {
+        if (AppearanceCustomizationPolicy.Validate(appearance, out string problem) != AppearanceValidationResult.Valid)
+            throw new ArgumentException(problem, nameof(appearance));
+        // Settings previews keep editing their draft after a successful frame. Hold a validated snapshot so a later
+        // platform color notification cannot render a half-edited or invalid object graph.
+        _appearance = JsonSerializer.Deserialize(
+            JsonSerializer.SerializeToUtf8Bytes(appearance, StateJsonContext.Default.AppearanceCustomization),
+            StateJsonContext.Default.AppearanceCustomization)!;
+        // A legacy profile may hold a comma-separated fallback list. Keep its saved bytes, but never treat a path,
+        // URI or malformed name as a font source when constructing a resource.
+        string[] legacyFamilies = (interfaceFontFamily ?? string.Empty).Split(',', StringSplitOptions.TrimEntries);
+        _interfaceFontFamily = legacyFamilies.Length <= 8 &&
+            legacyFamilies.All(family => family.Length > 0 && AppearanceCustomizationPolicy.ValidFont(family))
+                ? interfaceFontFamily ?? string.Empty : string.Empty;
+        _appearanceChanged = true;
+    }
 
     /// <summary>Where the operating system's colors are read (tests stand in for the operating system).</summary>
     internal static Func<IPlatformSettings?> Platform { get; set; } = () => Application.Current?.PlatformSettings;
@@ -245,15 +279,22 @@ public static class ThemeManager
         var app = Application.Current;
         if (app is null) return;
         RequestedName = name;
-        var palette = Resolve(name, Platform());
+        var platform = Platform();
+        var colors = platform?.GetColorValues();
+        bool highContrast = colors?.ContrastPreference == ColorContrastPreference.High;
+        bool contrastModeChanged = SystemHighContrastActive != highContrast;
+        var palette = Resolve(name, platform);
         // Windows can repeat color notifications when a popup opens. Rebuilding unchanged resources/chrome
         // detaches the menu that just opened; keep it, while still remembering "System" versus an explicit theme.
-        if (_current is not null && palette == Current && app.Resources.MergedDictionaries.Contains(_current)) return;
+        if (!_appearanceChanged && !contrastModeChanged && _current is not null && palette == Current && app.Resources.MergedDictionaries.Contains(_current)) return;
+        ContentFontFamily = ContentFontPolicy.Resolve(_appearance.ContentFontFamily);
         var dict = Build(palette);
         if (_current is not null) app.Resources.MergedDictionaries.Remove(_current);
         app.Resources.MergedDictionaries.Add(dict);
         _current = dict;
         Current = palette;
+        SystemHighContrastActive = highContrast;
+        _appearanceChanged = false;
         app.RequestedThemeVariant = palette.IsDark ? ThemeVariant.Dark : ThemeVariant.Light;
         ThemeChanged?.Invoke();
     }
@@ -299,9 +340,12 @@ public static class ThemeManager
         var colors = settings?.GetColorValues();
         // The OS contrast preference always wins over decorative themes (plan §18.2).
         if (colors?.ContrastPreference == ColorContrastPreference.High) return ThemePalette.HighContrast;
-        var explicitPalette = ThemePalette.Find(name);
-        if (explicitPalette is not null) return explicitPalette;
-        return colors?.ThemeVariant == PlatformThemeVariant.Dark ? ThemePalette.ClassicDark : ThemePalette.Classic;
+        if (_appearance.NamedThemes.FirstOrDefault(copy => copy.Id == name) is { } custom)
+            return ThemeColorOverrides.Apply(ThemePalette.Find(custom.BaseTheme)!, custom.Overrides);
+        var selected = ThemePalette.Find(name) ??
+            (colors?.ThemeVariant == PlatformThemeVariant.Dark ? ThemePalette.ClassicDark : ThemePalette.Classic);
+        return ThemeColorOverrides.Apply(selected,
+            _appearance.PresetOverrides.GetValueOrDefault(selected.Name));
     }
 
     private static ResourceDictionary Build(ThemePalette p)
@@ -325,7 +369,8 @@ public static class ThemeManager
         // against the actual panel, including palettes with a translucent panel.
         var panel = Opaque(Color.Parse(p.Panel), Color.Parse(p.Window));
         string actionableDim = new[] { p.TextDim, p.TextMuted, p.Text }
-            .First(c => Contrast(Opaque(Color.Parse(c), panel), panel) >= 4.5);
+            .FirstOrDefault(c => Contrast(Opaque(Color.Parse(c), panel), panel) >= 4.5)
+            ?? OnColor(panel.ToString());
         Add("ActionableDimText", actionableDim);
         Add("TextDirectory", p.TextDirectory);
         Add("TextArchive", p.TextArchive);
@@ -490,7 +535,14 @@ public static class ThemeManager
             d["ComboBoxItemBorderBrush" + state] = focusEdge;
         }
         d["FcThemeName"] = p.Name;
-        d["FcFontFamily"] = p.FontFamily is { } font ? new FontFamily(font) : FontFamily.Default;
+        string? fallbackFont = p.FontFamily;
+        d["FcFontFamily"] = _interfaceFontFamily.Length > 0
+            ? new FontFamily(_interfaceFontFamily + (fallbackFont is null ? "" : ", " + fallbackFont))
+            : fallbackFont is { } font ? new FontFamily(font) : FontFamily.Default;
+        d["FcListFontFamily"] = _appearance.ListFontFamily.Length > 0
+            ? new FontFamily(_appearance.ListFontFamily + ", " + ((FontFamily)d["FcFontFamily"]!).Name)
+            : d["FcFontFamily"];
+        d["FcContentFontFamily"] = ContentFontFamily;
         d["FcPanelTabCornerRadius"] = p.UseFlatChrome ? new CornerRadius(0) : new CornerRadius(4, 4, 0, 0);
         d["FcFunctionKeyCornerRadius"] = new CornerRadius(p.UseFlatChrome ? 0 : 2);
         d["FcDialogCardCornerRadius"] = new CornerRadius(p.UseFlatChrome ? 0 : 8);

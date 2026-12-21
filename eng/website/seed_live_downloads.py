@@ -37,15 +37,12 @@ def make_sql(cutover: datetime, totals: dict[str, int]) -> str:
                            separators=(",", ":")).encode("ascii")
     digest = hashlib.sha256(canonical).hexdigest()
     batch = hashlib.sha256(cutover.isoformat().encode("ascii")).hexdigest()
+    gate = f"NOT EXISTS (SELECT 1 FROM filecat_counter_imports WHERE batch_key = '{batch}')"
     lines = [
         "-- Pre-cutover successful static file requests (GET 200/206); one-time historical baseline.",
         f"-- Cutover UTC: {cutover.isoformat()}  Aggregate SHA-256: {digest}",
-        "-- Run in one transaction on the FileCat database, then verify the import marker and totals.",
+        "-- Run in one transaction with partial import disabled; then verify the marker and totals.",
         "START TRANSACTION;",
-        "INSERT INTO filecat_counter_imports (batch_key, cutover_utc, aggregate_sha256)",
-        f"SELECT '{batch}', '{stamp}', '{digest}'",
-        f"WHERE NOT EXISTS (SELECT 1 FROM filecat_counter_imports WHERE batch_key = '{batch}');",
-        "SET @filecat_import_new = ROW_COUNT();",
     ]
     for path, count in sorted(totals.items()):
         if not count:
@@ -53,9 +50,13 @@ def make_sql(cutover: datetime, totals: dict[str, int]) -> str:
         id_ = hashlib.sha256(path.encode("ascii")).hexdigest()[:24]
         lines += [
             "INSERT INTO filecat_downloads (id, starts)",
-            f"SELECT '{id_}', {count} WHERE @filecat_import_new = 1",
+            f"SELECT '{id_}', {count} WHERE {gate}",
             f"ON DUPLICATE KEY UPDATE starts = starts + {count}; -- {path}",
         ]
+    lines += [
+        "INSERT INTO filecat_counter_imports (batch_key, cutover_utc, aggregate_sha256)",
+        f"SELECT '{batch}', '{stamp}', '{digest}' WHERE {gate};",
+    ]
     lines += ["COMMIT;", f"SELECT batch_key, cutover_utc, aggregate_sha256 FROM filecat_counter_imports "
               f"WHERE batch_key = '{batch}';", ""]
     return "\n".join(lines)

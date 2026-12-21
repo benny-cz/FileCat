@@ -2,9 +2,13 @@
 # Builds FileCat's Linux release payloads (P9, approved 2026-09-28) under artifacts/:
 #   FileCat-<ver>-<rid>.tar.gz         self-contained build + filecat.desktop + icon + install-desktop-entry.sh
 #   filecat_<ver>_<arch>.deb           /opt/filecat, /usr/bin/filecat, desktop entry, icon (package version <debver>)
-#   FileCat-<ver>-<appimage-arch>.AppImage
+#   FileCat-<ver>-<appimage-arch>.AppImage                 x86_64 (linux-x64) or aarch64 (linux-arm64)
 #   FileCat-<ver>-<rid>-appimage-runtime-source.tar.gz   corresponding source of the AppImage runtime (EXT-04)
+# linux-arm64 builds natively on arm64. On x64 it cross-builds; the AppImage's own extraction check then runs through
+# qemu-aarch64-static (Debian/Ubuntu package qemu-user-static).
 # Usage: eng/package-linux.sh [version] [rid]   (rid: linux-x64 or linux-arm64)
+# An explicit --private-permissions-candidate fifth argument builds only the Linux x64 qualification .deb and SBOM.
+# An explicit --private-fedora-payload fifth argument builds only the desktop tarball and SBOM in a local private output.
 set -euo pipefail
 # Files the script creates get 644 and folders 755 whatever the caller's umask (Ubuntu's default is 002): the confined
 # archive worker refuses a bundle anyone but its owner can change.
@@ -15,9 +19,8 @@ VERSION="${1:-1.1.0-dev}"
 RID="${2:-linux-x64}"
 PRODUCT_VERSION="${3:-$VERSION}"
 CANDIDATE_REF="${4:-}"
+PACKAGE_MODE="${5:-}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-OUT="$ROOT/artifacts"
-PUB="$OUT/publish/$RID"
 SOURCE_COMMIT="$(git -C "$ROOT" rev-parse HEAD)"
 CREATED_UTC="$(git -C "$ROOT" show -s --format=%cI "$SOURCE_COMMIT")"
 if [[ ! "$SOURCE_COMMIT" =~ ^[0-9a-f]{40}$ || -z "$CREATED_UTC" ]]; then
@@ -63,6 +66,49 @@ case "$RID" in
   *) echo "Unsupported runtime: $RID" >&2; exit 2 ;;
 esac
 QUALIFY_PERMISSIONS="${FILECAT_LINUX_PERMISSIONS_QUALIFICATION:-0}"
+# O's held lower-store check has source-only qualification evidence. Keep it out of packaged clients until
+# the installed Mint/Cinnamon and remount/remote-lower gates are closed for an owner-selected candidate.
+if [[ "${FileCatEcryptfsStateQualification:-false}" != false ||
+      "${FILECAT_ECRYPTFS_STATE_QUALIFICATION:-0}" != 0 ]]; then
+  echo "Linux packages cannot select development ecryptfs state qualification while O's installed-route gates are open." >&2
+  exit 2
+fi
+# J's account-only Flatpak bridge is a development client, not an ordinary desktop package route.
+if [[ "${FileCatFlatpakBridgeQualification:-false}" != false ||
+      "${FILECAT_FLATPAK_BRIDGE_QUALIFICATION:-0}" != 0 ]]; then
+  echo "Linux packages cannot select development Flatpak bridge qualification while J's release gates are open." >&2
+  exit 2
+fi
+OUT="$ROOT/artifacts"
+if [[ -n "${FILECAT_PRIVATE_PACKAGE_OUTPUT:-}" ]]; then
+  if [[ -n "$CANDIDATE_REF" || "${GITHUB_ACTIONS:-}" == true ]]; then
+    echo "Private package output is for local development, not a release candidate or CI." >&2; exit 2
+  fi
+  PRIVATE_OUT="$(realpath -e -- "$FILECAT_PRIVATE_PACKAGE_OUTPUT")"
+  case "$PRIVATE_OUT" in
+    "$ROOT"/.tmp/*) OUT="$PRIVATE_OUT" ;;
+    *) echo "Private package output must be an existing directory under this worktree's .tmp/." >&2; exit 2 ;;
+  esac
+fi
+case "$PACKAGE_MODE" in
+  "") ;;
+  --private-fedora-payload)
+    if [[ -z "${FILECAT_PRIVATE_PACKAGE_OUTPUT:-}" || -n "$CANDIDATE_REF" ]]; then
+      echo "A Fedora development payload needs local private output and no candidate ref." >&2; exit 2
+    fi
+    ;;
+  --private-permissions-candidate)
+    if [[ -z "$CANDIDATE_REF" || "$SOURCE_IDENTITY" != "$SOURCE_COMMIT" || "$RID" != linux-x64 ||
+          "$(uname -m)" != x86_64 || "$QUALIFY_PERMISSIONS" != 0 ||
+          "$(git -C "$ROOT" rev-parse --verify "${CANDIDATE_REF}^{commit}" 2>/dev/null)" != "$SOURCE_COMMIT" ]]; then
+      echo "A private permissions candidate needs a clean native x64 build at its exact checked-out RC tag, with local qualification unset." >&2
+      exit 2
+    fi
+    OUT="$OUT/linux-permissions-candidates/${CANDIDATE_REF##*/}"
+    ;;
+  *) echo "Unknown Linux package mode: $PACKAGE_MODE." >&2; exit 2 ;;
+esac
+PUB="$OUT/publish/$RID"
 case "$QUALIFY_PERMISSIONS" in
   0) ;;
   1)
@@ -87,12 +133,20 @@ publish_linux_client() {
   local destination="$1"
   shift
   dotnet publish "$ROOT/src/FileCat.App/FileCat.App.csproj" -c Release -r "$RID" --self-contained true \
-    -p:PublishReadyToRun=true "${VERSION_ARGS[@]}" -p:DebugType=embedded "$@" -o "$destination"
+    -p:PublishReadyToRun=true -p:FileCatEcryptfsStateQualification=false -p:FileCatFlatpakBridgeQualification=false \
+    -p:StartupHookSupport=false "${VERSION_ARGS[@]}" -p:DebugType=embedded "$@" -o "$destination"
   # Windows-only helpers (Shell host, administrator broker) do not ship on Linux.
   rm -f "$destination"/FileCat.ShellHost* "$destination"/FileCat.PrivilegedHost*
   # Publishing copies build outputs with the modes they were built with, whatever this script's umask: a build left
-  # group-writable (umask 002) would otherwise reach a payload, such as the .deb's, which publishes a second time.
+  # group-writable (umask 002) would otherwise reach the packages built from it.
   chmod -R u=rwX,go=rX "$destination"
+  # Like every Windows package and filecat-tui: DOTNET_STARTUP_HOOKS loads no code into FileCat (owner, 18 Dec 2026).
+  python3 - "$destination/FileCat.runtimeconfig.json" <<'PY'
+import json, sys
+config = json.load(open(sys.argv[1], encoding="utf-8"))["runtimeOptions"].get("configProperties", {})
+if config.get("System.StartupHookProvider.IsSupported") is not False:
+    sys.exit("The Linux client must disable .NET startup hooks (StartupHookSupport=false).")
+PY
 }
 
 stage_permissions_broker() {
@@ -188,18 +242,38 @@ EOF
 # 1) Tarball: runs from wherever it is unpacked; the script adds a menu entry for the current user. FileCat needs the
 #    machine launch guard's root-owned lock files, which only the .deb provisions by itself: the tarball ships the
 #    guard's rule and install-launch-guard.sh (the terminal tarball's), run once per machine with sudo.
-desktop_entry filecat filecat > "$PUB/filecat.desktop"
-install -m 755 "$ROOT/eng/install-linux-desktop-entry.sh" "$PUB/install-desktop-entry.sh"
-install -m 644 "$ROOT/eng/TerminalHostComparison/filecat-launch-guard.tmpfiles.conf" "$PUB/filecat-launch-guard.conf"
-install -m 755 "$ROOT/eng/linux/filecat-tui-install-launch-guard.sh" "$PUB/install-launch-guard.sh"
-TARBALL="$OUT/FileCat-$VERSION-$RID.tar.gz"
-SBOM_TAR="$OUT/sbom-$VERSION-$RID-tar.spdx.json"
-rm -f "$TARBALL"
-rm -f "$SBOM_TAR"
-dotnet run --project "$ROOT/eng/ArtifactSbom" -c Release -- \
-  "$PUB" "$ROOT/licenses/dependencies/index.json" "$VERSION" "$RID" tar "$SOURCE_IDENTITY" "$CREATED_UTC" "$SBOM_TAR"
-if writable_by_others "$PUB"; then echo "The tarball payload is group- or other-writable." >&2; exit 2; fi
-tar -C "$OUT/publish" -czf "$TARBALL" --transform "s,^$RID,FileCat-$VERSION," "$RID"
+if [[ -z "$PACKAGE_MODE" || "$PACKAGE_MODE" == --private-fedora-payload ]]; then
+  desktop_entry filecat filecat > "$PUB/filecat.desktop"
+  install -m 755 "$ROOT/eng/install-linux-desktop-entry.sh" "$PUB/install-desktop-entry.sh"
+  install -m 644 "$ROOT/eng/TerminalHostComparison/filecat-launch-guard.tmpfiles.conf" "$PUB/filecat-launch-guard.conf"
+  install -m 755 "$ROOT/eng/linux/filecat-tui-install-launch-guard.sh" "$PUB/install-launch-guard.sh"
+  TARBALL="$OUT/FileCat-$VERSION-$RID.tar.gz"
+  SBOM_TAR="$OUT/sbom-$VERSION-$RID-tar.spdx.json"
+  rm -f "$TARBALL" "$SBOM_TAR"
+  dotnet run --project "$ROOT/eng/ArtifactSbom" -c Release -- \
+    "$PUB" "$ROOT/licenses/dependencies/index.json" "$VERSION" "$RID" tar "$SOURCE_IDENTITY" "$CREATED_UTC" "$SBOM_TAR"
+  if [[ "$PACKAGE_MODE" == --private-fedora-payload ]]; then
+    # DrvFS reports every file as 0777 without its metadata mount option. Normalize the archive
+    # headers for this development-only output; native release builds still check the staged files.
+    tar -C "$OUT/publish" --mode='u=rwX,go=rX' -czf "$TARBALL" \
+      --transform "s,^$RID,FileCat-$VERSION," "$RID"
+    python3 - "$TARBALL" <<'PY'
+import sys
+import tarfile
+
+with tarfile.open(sys.argv[1]) as archive:
+    if any(item.mode & 0o022 for item in archive.getmembers()):
+        raise SystemExit("The private tarball has group- or other-writable entries.")
+PY
+  else
+    if writable_by_others "$PUB"; then echo "The tarball payload is group- or other-writable." >&2; exit 2; fi
+    tar -C "$OUT/publish" --owner=0 --group=0 --numeric-owner -czf "$TARBALL" --transform "s,^$RID,FileCat-$VERSION," "$RID"
+  fi
+fi
+if [[ "$PACKAGE_MODE" == --private-fedora-payload ]]; then
+  sha256sum "$TARBALL" "$SBOM_TAR"
+  exit 0
+fi
 
 # 2) Debian package (Ubuntu, Debian): the runtime libraries a self-contained .NET and Avalonia app loads.
 DEB_VERSION="${VERSION/-/\~}"
@@ -207,9 +281,6 @@ DEB="$OUT/deb-$RID"
 rm -rf "$DEB"
 mkdir -p "$DEB/DEBIAN" "$DEB/opt/filecat" "$DEB/usr/bin" "$DEB/usr/share/applications"
 cp -a "$PUB/." "$DEB/opt/filecat/"
-if [[ "$RID" == linux-x64 ]]; then
-  publish_linux_client "$DEB/opt/filecat" -p:StartupHookSupport=false
-fi
 # Tarball-only files: the package installs its own menu entry and guard rule.
 rm -f "$DEB/opt/filecat/install-desktop-entry.sh" "$DEB/opt/filecat/install-launch-guard.sh" "$DEB/opt/filecat/filecat-launch-guard.conf"
 ln -s /opt/filecat/FileCat "$DEB/usr/bin/filecat"
@@ -228,7 +299,7 @@ done
 # restriction; older Debian/Ubuntu parsers never see unsupported userns syntax.
 install -Dm 644 "$ROOT/eng/linux/filecat.apparmor" "$DEB/usr/share/filecat/apparmor/filecat"
 BROKER_DEPENDS=""
-if [[ "$QUALIFY_PERMISSIONS" == 1 ]]; then
+if [[ "$QUALIFY_PERMISSIONS" == 1 || "$PACKAGE_MODE" == --private-permissions-candidate ]]; then
   stage_permissions_broker
   BROKER_DEPENDS=", libc6 (>= 2.39), libssl3t64 | libssl3, libsystemd0 (>= 255), dbus, polkitd"
 fi
@@ -345,13 +416,20 @@ EOF
 # whose names contain '~', so the file is named with FileCat's own version.
 DEB_FILE="$OUT/filecat_${VERSION}_${DEB_ARCH}.deb"
 SBOM_DEB="$OUT/sbom-$VERSION-$RID-deb.spdx.json"
+if [[ "$PACKAGE_MODE" == --private-permissions-candidate ]]; then
+  DEB_FILE="$OUT/filecat-permissions-qualification_${CANDIDATE_REF##*/}_${DEB_ARCH}.deb"
+  SBOM_DEB="$OUT/sbom-${CANDIDATE_REF##*/}-$RID-permissions-qualification-deb.spdx.json"
+fi
 rm -f "$DEB_FILE"
 rm -f "$SBOM_DEB"
 dotnet run --project "$ROOT/eng/ArtifactSbom" -c Release -- \
   "$DEB" "$ROOT/licenses/dependencies/index.json" "$VERSION" "$RID" deb "$SOURCE_IDENTITY" "$CREATED_UTC" "$SBOM_DEB"
 if writable_by_others "$DEB"; then echo "The .deb payload is group- or other-writable." >&2; exit 2; fi
 dpkg-deb --root-owner-group --build "$DEB" "$DEB_FILE"
-
+if [[ "$PACKAGE_MODE" == --private-permissions-candidate ]]; then
+  sha256sum "$DEB_FILE" "$SBOM_DEB"
+  exit 0
+fi
 # 3) AppImage: one file that runs on most distributions (appimagetool 1.9.1, pinned by checksum; build tool only).
 APPDIR="$OUT/FileCat-$RID.AppDir"
 rm -rf "$APPDIR"
@@ -374,36 +452,47 @@ chmod +x "$APPDIR/AppRun"
 TOOL="${APPIMAGETOOL:-}"
 if [ -z "$TOOL" ]; then
   TOOL="$OUT/appimagetool"
-  if [ "$(uname -m)" = "x86_64" ]; then
-    SUM=ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0
-    curl -fsSL -o "$TOOL" "https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage"
-    echo "$SUM  $TOOL" | sha256sum -c -
-  else
-    echo "Set APPIMAGETOOL to an appimagetool for $(uname -m)." >&2
-    exit 2
-  fi
+  # The tool runs on the build host; it writes an AppImage for ARCH with the runtime given below.
+  case "$(uname -m)" in
+    x86_64) TOOL_ARCH=x86_64; SUM=ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0 ;;
+    aarch64) TOOL_ARCH=aarch64; SUM=f0837e7448a0c1e4e650a93bb3e85802546e60654ef287576f46c71c126a9158 ;;
+    *) echo "Set APPIMAGETOOL to an appimagetool for $(uname -m)." >&2; exit 2 ;;
+  esac
+  curl -fsSL -o "$TOOL" "https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-$TOOL_ARCH.AppImage"
+  echo "$SUM  $TOOL" | sha256sum -c -
   chmod +x "$TOOL"
 fi
-# The runtime, the start-up part every AppImage carries, is the reviewed x86_64 build of type2-runtime commit fedfad51
-# (2026-10-19), vendored in eng/linux/appimage-runtime with its manifest: upstream's GitHub asset 657374641 of the
-# mutable "continuous" release, which a later upstream build deletes. Packaging reads no runtime from the network.
-# That commit is the previously reviewed 0700-extraction source plus one reproducibility-only file-prefix-map change.
-# APPIMAGE_RUNTIME may name another copy, but every runtime must have the reviewed bytes. Update the vendored runtime,
-# checksum, digest offset, source bundle, signature review and reviewed notice snapshot together.
+# The runtime, the start-up part every AppImage carries, is vendored in eng/linux/appimage-runtime with its manifest,
+# both built from type2-runtime commit fedfad51 (2026-10-19), the previously reviewed 0700-extraction source plus one
+# reproducibility-only file-prefix-map change. x86_64: the reviewed upstream build, GitHub asset 657374641 of the mutable
+# "continuous" release, which a later upstream build deletes. aarch64: FileCat's own build of the corresponding-source
+# bundle (2026-12-18, owner's decision; its log is in the bundle), as upstream's aarch64 build log is not public.
+# Packaging reads no runtime from the network. APPIMAGE_RUNTIME may name another copy, but every runtime must have the
+# reviewed bytes. Update the vendored runtime, checksum, digest offset, source bundle, build or signature review and
+# reviewed notice snapshot together.
 VENDOR="$ROOT/eng/linux/appimage-runtime"
-RUNTIME_SUM=617aa77314d57c8b8e4fae9c3f0b35af7b30d5529cb69e98f64f92510ed98a46
 # appimagetool writes the AppImage's MD5 into the runtime's 16-byte .digest_md5 section, at this offset of these bytes.
-RUNTIME_DIGEST_OFFSET=932096
-if [ "$APPIMAGE_ARCH" != "x86_64" ]; then
-  echo "No reviewed type2-runtime and source bundle exist for $APPIMAGE_ARCH." >&2
-  exit 2
-fi
+case "$APPIMAGE_ARCH" in
+  x86_64)
+    RUNTIME_SUM=617aa77314d57c8b8e4fae9c3f0b35af7b30d5529cb69e98f64f92510ed98a46
+    RUNTIME_DIGEST_OFFSET=932096
+    RUNTIME_NOTICES="$ROOT/licenses/appimage-runtime" ;;
+  aarch64)
+    RUNTIME_SUM=4d2792fd802176804998cb54ad789ab96e3a367713bb292577b3fee976d64c48
+    RUNTIME_DIGEST_OFFSET=858384
+    RUNTIME_NOTICES="$ROOT/licenses/appimage-runtime-aarch64" ;;
+esac
 RUNTIME="${APPIMAGE_RUNTIME:-$VENDOR/runtime-$APPIMAGE_ARCH}"
 echo "$RUNTIME_SUM  $RUNTIME" | sha256sum -c - || { echo "The selected type2-runtime differs from the reviewed bytes." >&2; exit 2; }
 dotnet run --project "$ROOT/eng/DependencyNotices" -c Release -- --appimage-runtime \
-  "$ROOT/licenses/appimage-runtime" "$RUNTIME" "$APPDIR/usr/lib/filecat/licenses/appimage-runtime"
+  "$RUNTIME_NOTICES" "$RUNTIME" "$APPDIR/usr/lib/filecat/licenses/appimage-runtime"
 APPIMAGE="$OUT/FileCat-$VERSION-$APPIMAGE_ARCH.AppImage"
 SBOM_APPIMAGE="$OUT/sbom-$VERSION-$RID-appimage.spdx.json"
+# A cross-built AppImage is checked through qemu-user; without it nothing is written under the release name.
+if [ "$(uname -m)" != "$APPIMAGE_ARCH" ] && ! command -v "qemu-$APPIMAGE_ARCH-static" > /dev/null; then
+  echo "Checking a cross-built $APPIMAGE_ARCH AppImage needs qemu-$APPIMAGE_ARCH-static (qemu-user-static)." >&2
+  exit 2
+fi
 rm -f "$APPIMAGE" "$APPIMAGE.rejected"
 rm -f "$SBOM_APPIMAGE"
 # Runs without FUSE (CI containers).
@@ -430,7 +519,10 @@ SHIPPED="$OUT/appimage-shipped-$RID"
 rm -rf "$SHIPPED"
 mkdir -p "$SHIPPED"
 head -c "$(wc -c < "$RUNTIME")" "$APPIMAGE" > "$SHIPPED/runtime"
-if ! (cd "$SHIPPED" && "$APPIMAGE" --appimage-extract > /dev/null) \
+# The AppImage extracts itself with its own runtime: natively, or through qemu-user when cross-built (checked above).
+EXTRACT=("$APPIMAGE")
+[ "$(uname -m)" = "$APPIMAGE_ARCH" ] || EXTRACT=("qemu-$APPIMAGE_ARCH-static" "$APPIMAGE")
+if ! (cd "$SHIPPED" && "${EXTRACT[@]}" --appimage-extract > /dev/null) \
   || ! dotnet run --project "$ROOT/eng/ArtifactSbom" -c Release -- \
     "$SHIPPED/squashfs-root" "$ROOT/licenses/dependencies/index.json" "$VERSION" "$RID" appimage "$SOURCE_IDENTITY" "$CREATED_UTC" \
     "$SBOM_APPIMAGE" ".appimage/runtime=$SHIPPED/runtime"; then
@@ -441,17 +533,18 @@ fi
 rm -rf "$SHIPPED"
 
 # 4) The runtime's corresponding source (EXT-04: LGPL-2.1 section 6 for its static libfuse), attached beside the
-# AppImage: the libfuse, squashfuse and type2-runtime sources exactly as published, the upstream producer's package
-# list, a README and rebuild.sh. The archive depends only on those vendored files, so its bytes are pinned as well:
-# sorted entries, fixed time and owner, normalized modes and gzip -n. Update the pin with any of those files.
+# AppImage: the libfuse, squashfuse and type2-runtime sources exactly as published, the package lists of the builds of
+# both runtimes, the aarch64 build's log, a README and rebuild.sh; both RIDs attach the same bytes. The archive depends
+# only on those vendored files, so its bytes are pinned as well: sorted entries, fixed time and owner, normalized modes
+# and gzip -n. Update the pin with any of those files.
 SOURCE_BUNDLE="$OUT/FileCat-$VERSION-$RID-appimage-runtime-source.tar.gz"
-SOURCE_BUNDLE_SUM=be7816ce0e129b0417758f942378bed89350e04fb1700c7bd5caa1005d72e587
+SOURCE_BUNDLE_SUM=0846b4a5f1615e30afdda0f604b48e4a3a0eb0936ee7d7abb48055a395abf2f9
 SOURCE_EPOCH=1792442122 # 2026-10-19T20:35:22Z, the time of type2-runtime commit fedfad51
 STAGE="$OUT/appimage-runtime-source-$RID"
 rm -rf "$STAGE" "$SOURCE_BUNDLE" "$SOURCE_BUNDLE.unreviewed"
 install -d -m 755 "$STAGE/appimage-runtime-source/sources"
-for f in README SHA256SUMS producer-packages.txt sources/fuse-3.15.0.tar.xz sources/squashfuse-0.5.2.tar.gz \
-  sources/type2-runtime-fedfad51acc2860b2916a1eef32ba4a500ff31ef.tar.gz; do
+for f in README SHA256SUMS build-aarch64.log producer-packages-aarch64.txt producer-packages.txt \
+  sources/fuse-3.15.0.tar.xz sources/squashfuse-0.5.2.tar.gz sources/type2-runtime-fedfad51acc2860b2916a1eef32ba4a500ff31ef.tar.gz; do
   install -m 644 "$VENDOR/source-bundle/$f" "$STAGE/appimage-runtime-source/$f"
 done
 install -m 755 "$VENDOR/source-bundle/rebuild.sh" "$STAGE/appimage-runtime-source/rebuild.sh"

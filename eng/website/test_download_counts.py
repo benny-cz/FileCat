@@ -57,10 +57,12 @@ class OfflineCounts(unittest.TestCase):
         cutoff = datetime(2026, 12, 11, 12, 0, 0, tzinfo=timezone.utc)
         sql = live.make_sql(cutoff, {FILE: 2, OTHER: 0})
         self.assertIn("WHERE NOT EXISTS (SELECT 1 FROM filecat_counter_imports", sql)
-        self.assertIn("SET @filecat_import_new = ROW_COUNT()", sql)
+        self.assertNotIn("ROW_COUNT()", sql)
         self.assertIn("SELECT '" + hashlib.sha256(FILE.encode()).hexdigest()[:24] +
-                      "', 2 WHERE @filecat_import_new = 1", sql)
+                      "', 2 WHERE NOT EXISTS (SELECT 1 FROM filecat_counter_imports", sql)
         self.assertEqual(sql.count("ON DUPLICATE KEY UPDATE"), 1)
+        self.assertGreater(sql.index("INSERT INTO filecat_counter_imports"),
+                           sql.index("ON DUPLICATE KEY UPDATE"))
 
     def test_replaying_one_archive_does_not_double_count(self):
         raw = bz2.compress(line() + line(status=206))

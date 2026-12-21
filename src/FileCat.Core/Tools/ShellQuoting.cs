@@ -8,6 +8,19 @@ namespace FileCat.Core.Tools;
 /// </summary>
 public static class ShellQuoting
 {
+    /// <summary>Expand the terminal command once, keeping inserted name spans literal and checking shell context.</summary>
+    public static (string Line, string? Problem) ExpandTerminalCommand(string template, bool windows, string? focused,
+        IReadOnlyList<string> marked, IReadOnlyList<(int Start, int Length)> inserted, int limit)
+        => ExpandTerminalCommand(template, windows, focused, () => marked, inserted, limit);
+
+    /// <summary>Read the visible marks only if the parsed command needs them.</summary>
+    public static (string Line, string? Problem) ExpandTerminalCommand(string template, bool windows, string? focused,
+        Func<IReadOnlyList<string>> getMarked, IReadOnlyList<(int Start, int Length)> inserted, int limit)
+    {
+        var result = ShellCommandTemplate.ExpandTerminal(template, windows, focused, getMarked, inserted, limit);
+        return (result.Line, result.Problem);
+    }
+
     /// <summary>
     /// Characters that make cmd.exe, or a program splitting its command line, read a name as more than one plain word.
     /// '+' and '@' too: COPY reads an unquoted <c>a+b.txt</c> as joining the files a and b.txt, and cmd.exe drops a

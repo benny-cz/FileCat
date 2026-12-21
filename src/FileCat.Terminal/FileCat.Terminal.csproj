@@ -8,6 +8,10 @@
   <PropertyGroup Condition="'$(FileCatHumanCheck)' == 'true'">
     <DefineConstants>$(DefineConstants);FILECAT_HUMAN_CHECK</DefineConstants>
   </PropertyGroup>
+  <!-- The next feature release includes the reviewed Help layout; false remains a release rollback switch. -->
+  <PropertyGroup Condition="'$(FileCatTerminalHelpReadability)' != 'false'">
+    <DefineConstants>$(DefineConstants);FILECAT_TERMINAL_HELP_READABILITY</DefineConstants>
+  </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../FileCat.Application/FileCat.Application.csproj" />
     <!-- Read-only archive browsing and extraction (plan Package 5a): ZIP is in Core, TAR/7z/RAR/ISO and compressed files here. -->

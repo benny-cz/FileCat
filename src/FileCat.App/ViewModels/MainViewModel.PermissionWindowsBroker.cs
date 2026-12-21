@@ -61,7 +61,7 @@ public sealed partial class MainViewModel
             var inspectorCloser = new DialogCloser();
             var view = new PermissionInspectorView([(item.Name, snapshot)], copy, [volumeRoot ? null : refusal], Services.PermissionPrincipalNames,
                 actions, inspectorCloser);
-            var choice = await dialogs.ShowCustomAsync("Authorized permissions and ownership", view, [new("Close", "close", IsDefault: true, IsCancel: true)],
+            var choice = await dialogs.ShowCustomAsync("Authorized permissions and ownership", view, [view.CloseButton()],
                 closer: inspectorCloser, resizable: true,
                 behavior: new DialogBehavior { DismissOnBackdrop = false, PreferredSize = new Avalonia.Size(860, 640), SizeKey = "permissions.authorized" });
             if (choice is string command && command is "owner" or "acl" or "audit" && actions.Any(action => action.Result == command) &&

@@ -24,7 +24,12 @@ internal static class CommandSearch
     internal static IReadOnlyList<Entry> Rank(string? query, IReadOnlyList<Entry> entries, IReadOnlyList<string> recent,
         int max = 40, bool allWhenEmpty = false)
     {
-        var words = Words(query);
+        var typed = Words(query);
+        // Articles between other words ("open with the system") match no command and would refuse them all; the last word
+        // stays, as it may be the start of one still being typed ("a" of archive).
+        var words = typed.Count > 1
+            ? typed.Where((word, index) => index == typed.Count - 1 || word is not ("a" or "an" or "the")).ToList()
+            : typed;
         if (words.Count == 0)
         {
             var listed = recent.Select(id => entries.FirstOrDefault(e => e.Id == id)).OfType<Entry>();

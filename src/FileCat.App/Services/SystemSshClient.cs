@@ -10,6 +10,6 @@ internal static class SystemSshClient
             string windows = Path.Combine(Environment.SystemDirectory, "OpenSSH", "ssh.exe");
             return File.Exists(windows) ? windows : null;
         }
-        return new[] { "/usr/bin/ssh", "/bin/ssh" }.FirstOrDefault(File.Exists);
+        return FileCat.Core.Platform.SystemPrograms.Find("ssh");
     }
 }

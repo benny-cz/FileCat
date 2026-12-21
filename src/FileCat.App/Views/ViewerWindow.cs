@@ -122,6 +122,8 @@ public sealed class ViewerWindow : Window
     private readonly DispatcherTimer _changeTimer;
     private bool _checkingChanges;
     private string _displayName;
+    private string? _viewedPath;
+    private bool _viewedPathIsProvider;
     internal PictureBrowseContext? BrowseContext { get; set; }
     private string? _pictureBrowseFeedback;
     private EncodingGuess _guess = new(new UTF8Encoding(false), 0, "not yet examined", false);
@@ -176,6 +178,17 @@ public sealed class ViewerWindow : Window
     /// <summary>The viewed item's full path or provider path.</summary>
     public string DisplayName => _displayName;
 
+    /// <summary>The current document's location, when it has one; never a temporary content-source path.</summary>
+    internal string? ViewedPath => _viewedPath;
+
+    private void UpdateTitle()
+    {
+        string current = _viewedPath ?? _displayName;
+        Title = _viewedPath is not null && _viewedPathIsProvider
+            ? $"{current} [FileCat path] — FileCat Viewer"
+            : $"{current} — FileCat Viewer";
+    }
+
     /// <summary>
     /// When the reader asked for this viewer (<see cref="Environment.TickCount64"/>: F3, a link); by default, when it was
     /// made. A page it opens on says that it has not finished loading 10 s after that (I648), the wait for the viewer
@@ -187,7 +200,8 @@ public sealed class ViewerWindow : Window
         : this(services, source, displayName, hex, deviceKey, null, null) { }
 
     internal ViewerWindow(AppServices services, IContentSource source, string displayName, bool hex, string? deviceKey,
-        PagedReader? preparedReader, Func<CancellationToken, Task<IContentSource?>>? reopen = null)
+        PagedReader? preparedReader, Func<CancellationToken, Task<IContentSource?>>? reopen = null,
+        string? viewedPath = null, bool viewedPathIsProvider = false)
     {
         _askedAt = Environment.TickCount64;
         _services = services;
@@ -200,6 +214,12 @@ public sealed class ViewerWindow : Window
             _deviceKey = services.Providers.For(location).GetDeviceKey(location);
         }
         _displayName = displayName;
+        // Direct local viewers can use their displayed path. Provider viewers pass their location explicitly so a
+        // temporary extracted file exposed by IContentSource.LocalPath can never masquerade as the viewed document.
+        _viewedPath = viewedPath ?? (source.LocalPath is { } displayLocalPath && Path.IsPathFullyQualified(displayName) &&
+            string.Equals(displayName, displayLocalPath, OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal)
+                ? displayName : null);
+        _viewedPathIsProvider = viewedPath is not null && viewedPathIsProvider;
         // An elevated or root FileCat gives the page view no data folder: the profile's is the ordinary account's (I645).
         _pageView = new PageView(services.Shell.IsElevated ? null : services.Paths.PageViewDataDirectory) { IsVisible = false };
         Closed += (_, _) => s_open.Remove(this);
@@ -207,7 +227,7 @@ public sealed class ViewerWindow : Window
         _reopen = reopen ?? (source.LocalPath is { } localPath
             ? ct => ViewerLauncher.ReopenSourceAsync(services, _deviceKey, () => new FileContentSource(localPath), ct)
             : null);
-        Title = $"{Path.GetFileName(displayName.TrimEnd('\\', '/'))} — FileCat Viewer";
+        UpdateTitle();
         WindowFit.RememberSize(this, DefaultWindowSize, MinimumWindowSize,
             () => (services.Settings.ViewerWidth, services.Settings.ViewerHeight), size =>
             {
@@ -342,7 +362,7 @@ public sealed class ViewerWindow : Window
         ToolTip.SetTip(_copyDisplayed, "Copy the same text range using expanded tabs and visible control symbols. Ctrl+Shift+C. Wrapping and bounded segments do not add line endings.");
         var advanced = new Button { Content = "More…" };
         Avalonia.Automation.AutomationProperties.SetName(advanced, "More viewer actions");
-        ToolTip.SetTip(advanced, new RichTip("More viewer actions", null, "Checksums, source copying and byte editing."));
+        ToolTip.SetTip(advanced, new RichTip("More viewer actions", null, "Checksums, path and source copying, and byte editing."));
         var advancedMenu = new ContextMenu();
         var advancedItems = new List<MenuItem>();
         MenuItem AddAdvanced(string title, Action action)
@@ -357,6 +377,18 @@ public sealed class ViewerWindow : Window
             ? CopyPictureAsync() : CopyContentAsync(displayed: false, explicitVisible: true));
         sourceCopy.InputGesture = new KeyGesture(Key.C, KeyModifiers.Control);
         var displayedCopy = AddAdvanced("Copy displayed text", () => _ = CopyContentAsync(displayed: true, explicitVisible: true));
+        var pathCopy = AddAdvanced("Copy full path", () => _ = CopyFullPathToAsync(Clipboard));
+        void UpdatePathCopyAction()
+        {
+            pathCopy.IsEnabled = _viewedPath is not null && !_refreshing;
+            string pathHelp = _viewedPath is null ? "This view has no document path to copy." : _refreshing
+                ? "Wait for the current document to finish refreshing." : _viewedPathIsProvider
+                    ? "Copy the current FileCat provider path; it is not an operating-system file path."
+                    : "Copy the current document's full local path.";
+            ToolTip.SetTip(pathCopy, pathHelp);
+            Avalonia.Automation.AutomationProperties.SetHelpText(pathCopy, pathHelp);
+        }
+        UpdatePathCopyAction();
         _copyNotice.StopRequested += () => _copyCts?.Cancel();
         if (source.LocalPath is not null && OperatingSystem.IsWindows())
         {
@@ -369,6 +401,7 @@ public sealed class ViewerWindow : Window
             sourceCopy.Header = IsImageMode ? "Copy image" : _copySource.Content;
             sourceCopy.IsEnabled = IsImageMode ? _picture.Picture is not null : !_isPicture && !_isPage;
             displayedCopy.IsEnabled = !_isPicture && !_isPage && (!_isHex || _isInfo);
+            UpdatePathCopyAction();
             advancedMenu.Open(advanced);
         };
         toolbar.Children.Add(advanced);
@@ -1289,7 +1322,7 @@ public sealed class ViewerWindow : Window
 
     /// <summary>Reopens the exact provider item and prepares its visible snapshot before retiring the old source.</summary>
     internal async Task RefreshAsync(Func<CancellationToken, Task<IContentSource?>>? replacementReopen = null,
-        string? replacementName = null)
+        string? replacementName = null, bool replacementIsProviderPath = false)
     {
         var reopen = replacementReopen ?? _reopen;
         if (reopen is null)
@@ -1430,8 +1463,10 @@ public sealed class ViewerWindow : Window
             if (replacementName is not null)
             {
                 _displayName = replacementName;
+                _viewedPath = replacementName;
+                _viewedPathIsProvider = replacementIsProviderPath;
                 _reopen = reopen;
-                Title = $"{Path.GetFileName(replacementName.TrimEnd('\\', '/'))} — FileCat Viewer";
+                UpdateTitle();
             }
             var previousGuess = _guess;
             var chosenEncoding = _text.Encoding.WebName == previousGuess.Encoding.WebName ? guess.Encoding : _text.Encoding;
@@ -1548,7 +1583,7 @@ public sealed class ViewerWindow : Window
             _services, _deviceKey, () => ArchiveReadOperation.OpenContent(provider, next, new ArchiveReadOperation(ct), null, out _), ct);
         var name = next.FileSystemPath ?? _services.Providers.Display(next.Parent).TrimEnd('\\', '/') + "/" + next.Name;
         long previousGeneration = _sourceGeneration;
-        await RefreshAsync(Reopen, name);
+        await RefreshAsync(Reopen, name, replacementIsProviderPath: next.FileSystemPath is null);
         if (!_closing.IsCancellationRequested && previousGeneration == _sourceGeneration)
         {
             _pictureBrowseFeedback = $"Could not show {Formatters.SafeName(next.Name)}. The current picture remains; " +
@@ -2294,6 +2329,47 @@ public sealed class ViewerWindow : Window
 
     private Task CopyAsync() => IsImageMode ? CopyPictureAsync() : CopyContentAsync(displayed: false, explicitVisible: false);
 
+    internal async Task CopyFullPathToAsync(IClipboard? clipboard)
+    {
+        if (_closing.IsCancellationRequested) return;
+        if (_refreshing)
+        {
+            _status.Text = "Wait for the current document to finish refreshing before copying its path.";
+            return;
+        }
+        string? path = _viewedPath;
+        bool providerPath = _viewedPathIsProvider;
+        long generation = _sourceGeneration;
+        if (path is null)
+        {
+            _status.Text = "This view has no document path to copy.";
+            return;
+        }
+        if (clipboard is null)
+        {
+            _status.Text = "The clipboard is unavailable; the document path was not copied.";
+            return;
+        }
+        try
+        {
+            if (generation != _sourceGeneration || _refreshing)
+            {
+                _status.Text = "The viewed document changed; open More… and copy its current path again.";
+                return;
+            }
+            await ClipboardExtensions.SetTextAsync(clipboard, path);
+            if (_closing.IsCancellationRequested) return;
+            _status.Text = generation == _sourceGeneration
+                ? providerPath ? "Copied FileCat path." : "Copied full path."
+                : "The viewed document changed while copying; check the clipboard before using that path.";
+        }
+        catch (Exception ex)
+        {
+            if (!_closing.IsCancellationRequested)
+                _status.Text = "The document path could not be copied: " + Formatters.SafeName(ex.Message);
+        }
+    }
+
     private async Task CopyPictureAsync()
     {
         if (_closing.IsCancellationRequested || Clipboard is not { } clipboard) return;
@@ -2645,7 +2721,8 @@ public static class ViewerLauncher
             if (services.Io.IsStopped) throw new OperationCanceledException("Viewer admission stopped.");
             var provider = services.Providers.For(item.Parent);
             Task<IContentSource?> Reopen(CancellationToken ct) => ReopenProviderAsync(services, provider, item, deviceKey, ct);
-            window = new ViewerWindow(services, source, name, hex, deviceKey, reader, Reopen) { AskedAt = askedAt };
+            window = new ViewerWindow(services, source, name, hex, deviceKey, reader, Reopen,
+                viewedPath: name, viewedPathIsProvider: item.FileSystemPath is null) { AskedAt = askedAt };
             var keptReadLease = readLease;
             window.Closed += (_, _) => keptReadLease?.Dispose();
             if (tab is not null && item.Kind == EntryKind.File && PictureBrowseContext.IsPictureName(item.Name))

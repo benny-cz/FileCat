@@ -10,6 +10,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using FileCat.App.Controls;
@@ -41,6 +42,7 @@ public sealed class OverlayDialogService(Panel host, Func<IInputElement?> fallba
         public required Border Layer;
         public required Control InitialFocus;
         public IInputElement? PreviousFocus;
+        public Func<IInputElement?>? OperationReturnFocus;
         public required Action OnEscape;
         public required Action OnImplicitDismiss;
         public bool DismissOnBackdrop;
@@ -184,8 +186,10 @@ public sealed class OverlayDialogService(Panel host, Func<IInputElement?> fallba
         var session = new Session
         {
             PreviousFocus = focusManager?.GetFocusedElement(),
+            OperationReturnFocus = (OperationsRegion as OperationsView)?.CaptureReturnFocus(focusManager?.GetFocusedElement()),
             InitialFocus = initialFocus ?? card,
-            Layer = new Border
+            // Keeps the card's top still while its content changes (see DialogLayer).
+            Layer = new Controls.DialogLayer
             {
                 Classes = { "backdrop" },
                 Child = card,
@@ -364,7 +368,11 @@ public sealed class OverlayDialogService(Panel host, Func<IInputElement?> fallba
                 if (restore is not Visual visual || !remaining.Layer.IsVisualAncestorOf(visual) || !CanFocus(restore))
                     restore = remaining.InitialFocus;
             }
-            else if (!CanFocus(restore)) restore = fallbackFocus();
+            else
+            {
+                if (s.OperationReturnFocus is { } locate) restore = locate();
+                if (!CanFocus(restore)) restore = fallbackFocus();
+            }
             if (CanFocus(restore))
             {
                 if (restore is Control control) Controls.ListKeys.Focus(control);
@@ -427,18 +435,58 @@ public sealed class OverlayDialogService(Panel host, Func<IInputElement?> fallba
         // Spoken as it appears, and part of the field's description while shown, as the panel filter's message is.
         Avalonia.Automation.AutomationProperties.SetLiveSetting(error, Avalonia.Automation.AutomationLiveSetting.Assertive);
         var check = o.CheckboxText is null ? null : new CheckBox { Content = o.CheckboxText, IsChecked = o.CheckboxValue };
+        var preview = o.Preview is null ? null : new TextBlock { TextWrapping = TextWrapping.Wrap, Classes = { "muted", "small" } };
+        Session? session = null;
         var ok = new Button { Content = o.ConfirmText, Classes = { "primary" }, IsDefault = true };
         var cancel = new Button { Content = "Cancel" };
         var body = new StackPanel { Spacing = 6 };
         if (!string.IsNullOrEmpty(o.Message)) body.Children.Add(new TextBlock { Text = o.Message, TextWrapping = TextWrapping.Wrap });
         body.Children.Add(box);
+        if (o.BrowseForFolder)
+        {
+            var browse = new Button { Content = "Browse folders…" };
+            AutomationProperties.SetHelpText(browse, "Choose a local destination folder; the path remains editable.");
+            browse.Click += async (_, _) =>
+            {
+                if (!IsCurrent(session) || TopLevel.GetTopLevel(host) is not { } top) return;
+                IStorageFolder? start = null;
+                try
+                {
+                    if (Path.IsPathFullyQualified(box.Text ?? string.Empty))
+                        start = await top.StorageProvider.TryGetFolderFromPathAsync(box.Text!);
+                    var picked = await top.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
+                    {
+                        Title = "Choose extraction destination",
+                        AllowMultiple = false,
+                        SuggestedStartLocation = start,
+                    });
+                    try
+                    {
+                        if (IsCurrent(session) && picked.FirstOrDefault()?.TryGetLocalPath() is { } path)
+                        {
+                            box.Text = path;
+                            box.Focus();
+                            box.SelectAll();
+                        }
+                    }
+                    finally { foreach (var folder in picked) folder.Dispose(); }
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)
+                {
+                    error.Text = "The folder picker could not open: " + ex.Message;
+                    error.IsVisible = true;
+                }
+                finally { start?.Dispose(); }
+            };
+            body.Children.Add(browse);
+        }
         body.Children.Add(error);
         if (check is not null) body.Children.Add(check);
+        if (preview is not null) body.Children.Add(preview);
         var hints = new List<string>();
         if (o.Hint is not null) hints.Add(o.Hint);
         if (o.History is { Count: > 0 }) hints.Add("↑↓ history");
         if (hints.Count > 0) body.Children.Add(new TextBlock { Text = string.Join(" · ", hints), Classes = { "muted", "small" } });
-        Session? session = null;
         bool held = false; // the box has held text: emptying it is worth a word
         void Validate()
         {
@@ -451,6 +499,7 @@ public sealed class OverlayDialogService(Panel host, Func<IInputElement?> fallba
             error.IsVisible = msg is not null && !quiet;
             Avalonia.Automation.AutomationProperties.SetHelpText(box, error.IsVisible ? msg : null);
             ok.IsEnabled = msg is null;
+            if (preview is not null) preview.Text = o.Preview?.Invoke(text, check?.IsChecked == true) ?? string.Empty;
         }
         void Finish(PromptResult? r)
         {
@@ -459,6 +508,7 @@ public sealed class OverlayDialogService(Panel host, Func<IInputElement?> fallba
             tcs.TrySetResult(r);
         }
         box.TextChanged += (_, _) => Validate();
+        if (check is not null) check.IsCheckedChanged += (_, _) => Validate();
         int historyIndex = -1;
         box.KeyDown += (_, e) =>
         {

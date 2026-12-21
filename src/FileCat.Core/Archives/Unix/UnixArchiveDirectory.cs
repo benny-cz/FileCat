@@ -152,6 +152,7 @@ internal sealed partial class UnixArchiveDirectory : IDisposable, IArchiveDestin
                 throw new ArchiveWriteException(ArchiveWriteReason.BudgetExceeded, "The Unix archive file exceeds its physical bound.");
             if (expected is { } identity && facts.Identity != identity) throw UnixArchiveNative.Unavailable();
             if (artifact) UnixArchiveNative.RequirePrivate(held, user);
+            if (!Volume.Matches(held)) throw UnixArchiveNative.Unavailable();
             VerifyNamespace(); RequireName(leaf, facts.Identity);
             var file = new UnixArchiveFile(this, held, leaf, facts.Identity, maximumLength, artifact, writable, createdKind); children++; return file;
         }
@@ -160,14 +161,15 @@ internal sealed partial class UnixArchiveDirectory : IDisposable, IArchiveDestin
     internal void VerifyNamespace()
     {
         using var fresh = UnixArchiveNative.PinDirectory(DisplayPath);
-        if (UnixFiles.Stat(fresh)?.Identity != Identity || UnixFiles.Stat(directory)?.Identity != Identity)
+        if (UnixFiles.Stat(fresh)?.Identity != Identity || UnixFiles.Stat(directory)?.Identity != Identity ||
+            !Volume.Matches(fresh))
             throw new ArchiveWriteException(ArchiveWriteReason.NeedsReview, "The archive destination directory changed; retain its artifacts.");
         if (!Volume.Matches(directory)) throw UnixArchiveNative.Unavailable();
     }
     internal void RequireName(string leaf, FileIdentity identity)
     {
         using var named = UnixArchiveNative.Child(directory, leaf);
-        if (UnixFiles.Stat(named)?.Identity != identity)
+        if (UnixFiles.Stat(named)?.Identity != identity || !Volume.Matches(named))
             throw new ArchiveWriteException(ArchiveWriteReason.NeedsReview, "The archive name identifies a different object; retain both objects.");
     }
     internal void CheckPrivate(SafeFileHandle held) => UnixArchiveNative.RequirePrivate(held, user);
@@ -186,7 +188,8 @@ internal sealed partial class UnixArchiveDirectory : IDisposable, IArchiveDestin
             var held = UnixArchiveNative.Duplicate(stage);
             try
             {
-                if (UnixFiles.Stat(held) is not { IsRegular: true } facts || facts.Identity != identity) throw UnixArchiveNative.Unavailable();
+                if (UnixFiles.Stat(held) is not { IsRegular: true } facts || facts.Identity != identity ||
+                    !Volume.Matches(held)) throw UnixArchiveNative.Unavailable();
                 RequireName(leaf, identity);
                 var file = new UnixArchiveFile(this, held, leaf, identity, maximumLength, artifact: false, writable: false); children++; return file;
             }

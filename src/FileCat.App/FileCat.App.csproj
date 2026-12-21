@@ -22,6 +22,24 @@
   <PropertyGroup Condition="'$(FileCatFastNtfsQualification)' == 'true' and ('$(RuntimeIdentifier)' == 'win-x64' or '$(RuntimeIdentifier)' == 'win-arm64')">
     <DefineConstants>$(DefineConstants);FILECAT_FAST_NTFS_QUALIFICATION</DefineConstants>
   </PropertyGroup>
+  <!-- The next feature build includes the reviewed UX slices. Setting a property to false rolls it back;
+       disabling destination review also disables its dependent linked-path explanation. -->
+  <PropertyGroup Condition="'$(FileCatDestinationPanelReview)' != 'false'">
+    <DefineConstants>$(DefineConstants);FILECAT_DESTINATION_PANEL_REVIEW</DefineConstants>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(FileCatLinkedArchiveReview)' != 'false' and '$(FileCatDestinationPanelReview)' != 'false'">
+    <DefineConstants>$(DefineConstants);FILECAT_LINKED_ARCHIVE_REVIEW</DefineConstants>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(FileCatUnixStartupAlert)' != 'false'">
+    <DefineConstants>$(DefineConstants);FILECAT_UNIX_STARTUP_ALERT</DefineConstants>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(FileCatIndexedPathEntry)' != 'false'">
+    <DefineConstants>$(DefineConstants);FILECAT_INDEXED_PATH_ENTRY</DefineConstants>
+  </PropertyGroup>
+  <!-- Development qualification only: no release package defines this property. -->
+  <PropertyGroup Condition="'$(FileCatFlatpakBridgeQualification)' == 'true'">
+    <DefineConstants>$(DefineConstants);FILECAT_FLATPAK_BRIDGE_QUALIFICATION</DefineConstants>
+  </PropertyGroup>
   <ItemGroup>
     <AvaloniaResource Include="Assets\**" />
   </ItemGroup>

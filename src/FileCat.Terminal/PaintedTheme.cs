@@ -291,6 +291,20 @@ internal sealed class PaintedTheme
         _page[TerminalRole.ChangedByte] = changedBackground ? new RoleStyle(TermColor.From(ThemeColor.OnColor(changed)), TermColor.From(changed))
             : plain with { Bold = true };
         _page[TerminalRole.Escape] = On(secondaryColor, underline: true);
+        // Syntax is semantic and uses only colors that read on both panel pages. Custom themes inherit the same
+        // fallbacks when one of their edited tokens cannot meet the text gate.
+        void Syntax(TerminalRole role, string color, bool bold = false)
+        {
+            Rgb ink = Get(color);
+            _page[role] = ReadsOn(ink, Gates.Text) ? On(ink) : On(body, bold: bold);
+        }
+        Syntax(TerminalRole.SyntaxComment, tokens.TextMuted);
+        Syntax(TerminalRole.SyntaxKeyword, tokens.TargetAccent, bold: true);
+        Syntax(TerminalRole.SyntaxString, tokens.Success);
+        Syntax(TerminalRole.SyntaxNumber, tokens.Warning);
+        Syntax(TerminalRole.SyntaxType, tokens.TextLink);
+        Syntax(TerminalRole.SyntaxPunctuation, tokens.TextDim);
+        Syntax(TerminalRole.SyntaxError, tokens.Error, bold: true);
         _page[TerminalRole.Separator] = On(gridLine ? grid : secondaryColor);
         _page[TerminalRole.FormLabelFocused] = accentText ? On(accent, bold: true) : On(body, bold: true);
         _page[TerminalRole.FormLabel] = On(secondaryColor);

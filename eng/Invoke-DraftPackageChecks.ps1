@@ -32,9 +32,9 @@ elseif($Policy.Mode -cne 'prerelease' -or $Reference -cnotmatch "^refs/tags/v$Re
 }
 # A preview's packages carry the preview's own version.
 else{$Version=$Reference.Substring('refs/tags/v'.Length)}
-# The three-platform contract: Windows 16 files (desktop and terminal, x64 and ARM64), Linux 11, macOS 4, and each
-# platform's manifest (Select-ReleaseAssets.ps1 and Assert-DraftReleaseAssets.ps1 name them).
-$AssetCount=34
+# Windows adds two Terminal Setups and their SBOMs for feature candidates; from 1.2.0 Linux adds the Fedora RPMs and the
+# arm64 packages (AppImage included) with their SBOMs (17). Each platform contributes one manifest.
+$AssetCount=$(if($SignedCandidate -and [version]$Version -gt [version]'1.1.1'){38}else{34}) + $(if([version](($Version -split '-')[0]) -ge [version]'1.2.0'){17}else{0})
 $Root=[IO.Path]::GetFullPath($ArtifactDirectory)
 if($Root -match '[\r\n\[\]{}()*?!]'){throw 'Artifact root cannot contain action glob metacharacters or newlines.'}
 $Specifications=@(

@@ -84,14 +84,14 @@ internal static class AppearanceTransferDialog
             try
             {
                 var source = elevated ? services.Settings : services.NormalAppearanceSettings.ReadSaved();
-                ShowCopy(AppearanceTransferV1.Export(source, ThemeManager.Names), "Appearance",
+                ShowCopy(AppearanceTransferV2.Export(source), "Appearance",
                     elevated ? ReviewBackAppearance : UseAppearance);
             }
             catch (FileNotFoundException) { status.Text = "This profile has no saved settings yet. Save them in a normal FileCat window first."; }
             catch (Exception ex) when (IsSettingsError(ex)) { status.Text = ex.Message; }
         }
 
-        async Task ReviewWorkspaceAsync(WorkspaceTransfer transfer, AppearanceTransferV1? appearance = null)
+        async Task ReviewWorkspaceAsync(WorkspaceTransfer transfer, AppearanceTransfer? appearance = null)
         {
             var changes = appearance?.DescribeChanges(services.Settings).ToList() ?? [];
             for (int i = 0; i < transfer.Panels.Length; i++)
@@ -200,7 +200,7 @@ internal static class AppearanceTransferDialog
                 ClearCopy();
                 try
                 {
-                    var appearance = AppearanceTransferV1.Capture(services.NormalAppearanceSettings.ReadSaved(), ThemeManager.Names);
+                    var appearance = AppearanceTransferV2.Capture(services.NormalAppearanceSettings.ReadSaved());
                     var transfer = new CombinedTransfer(appearance, WorkspaceTransfer.Capture(vm.Workspace, services.Columns));
                     ShowCopy(transfer.Encode(), "Appearance and workspace", UseBoth);
                 }
@@ -276,9 +276,9 @@ internal static class AppearanceTransferDialog
             initialFocus: combined, closer: closer, behavior: Modal) is true;
     }
 
-    private static Task<AppearanceTransferV1?> ReadAppearanceAsync(MainViewModel vm, string title, bool copyBack = false) =>
-        ReadTransferAsync(vm, title, "appearance", AppearanceTransferV1.MaxCharacters,
-            text => AppearanceTransferV1.TryParse(text, ThemeManager.Names, out var value) ? value : null,
+    private static Task<AppearanceTransfer?> ReadAppearanceAsync(MainViewModel vm, string title, bool copyBack = false) =>
+        ReadTransferAsync(vm, title, "appearance", AppearanceTransfer.MaxCharacters,
+            text => AppearanceTransfer.TryParse(text, ThemeManager.Names, out var value) ? value : null,
             copyBack ? CopyBackAppearance : CopyAppearance, copyBack ? "administrator" : "normal");
 
     private static async Task<T?> ReadTransferAsync<T>(MainViewModel vm, string title, string kind, int limit,

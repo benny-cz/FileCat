@@ -55,6 +55,7 @@ public sealed class IconProvider
     private static readonly HashSet<string> VideoExt = new(StringComparer.OrdinalIgnoreCase) { "mp4", "mkv", "avi", "mov", "wmv", "webm", "m4v", "mpg", "mpeg" };
 
     private readonly ConcurrentDictionary<(IconKind, string), IImage> _vector = new();
+    private readonly ConcurrentDictionary<(IconKind, string), IImage> _ruleVector = new();
     private readonly ConcurrentDictionary<(GitStatusKind, string), IImage> _gitOverlays = new();
     private readonly ConcurrentDictionary<(Core.Verification.VerificationState, string), IImage?> _verificationOverlays = new();
     private readonly ConcurrentDictionary<(Core.Verification.VerificationState, string), IImage?> _verificationMarks = new();
@@ -162,6 +163,7 @@ public sealed class IconProvider
     public void ClearCache()
     {
         _vector.Clear();
+        _ruleVector.Clear();
         _gitOverlays.Clear();
         _verificationOverlays.Clear();
         _verificationMarks.Clear();
@@ -171,7 +173,13 @@ public sealed class IconProvider
         Cleared?.Invoke();
     }
 
-    private System.Runtime.CompilerServices.ConditionalWeakTable<IImage, IImage> _tinted = new();
+    private System.Runtime.CompilerServices.ConditionalWeakTable<IImage, ConcurrentDictionary<string, IImage>> _tinted = new();
+
+    /// <summary>Apply a presentation-only user rule to a bitmap icon; safety and status overlays stay separate.</summary>
+    internal IImage TintForRule(IImage image, string tint) => Tinted(image, tint);
+
+    internal IImage VectorForRule(IconKind kind, string tint) =>
+        _ruleVector.GetOrAdd((kind, tint), key => VectorIcons.Create(key.Item1, key.Item2));
 
     /// <summary>
     /// A theme's one-color version of a native icon (a phosphor screen): each pixel's brightness in the tint's color,
@@ -181,7 +189,8 @@ public sealed class IconProvider
     {
         var scaled = image as ScaledBitmap;
         if ((scaled?.Pixels ?? image) is not Avalonia.Media.Imaging.WriteableBitmap source) return image;
-        return _tinted.GetValue(image, _ =>
+        return _tinted.GetValue(image, _ => new ConcurrentDictionary<string, IImage>(StringComparer.Ordinal))
+            .GetOrAdd(tint, _ =>
         {
             var color = Color.Parse(tint);
             var size = source.PixelSize;
@@ -200,9 +209,11 @@ public sealed class IconProvider
                     double b = row[x], g = row[x + 1], r = row[x + 2];
                     if (premultiplied) (b, g, r) = (b * 255 / a, g * 255 / a, r * 255 / a);
                     double light = 0.35 + 0.65 * (0.3 * r + 0.59 * g + 0.11 * b) / 255;
-                    row[x] = (byte)(color.B * light * a / 255);
-                    row[x + 1] = (byte)(color.G * light * a / 255);
-                    row[x + 2] = (byte)(color.R * light * a / 255);
+                    int tintedAlpha = a * color.A / 255;
+                    row[x] = (byte)(color.B * light * tintedAlpha / 255);
+                    row[x + 1] = (byte)(color.G * light * tintedAlpha / 255);
+                    row[x + 2] = (byte)(color.R * light * tintedAlpha / 255);
+                    row[x + 3] = (byte)tintedAlpha;
                 }
                 System.Runtime.InteropServices.Marshal.Copy(row, 0, to.Address + y * to.RowBytes, row.Length);
             }
@@ -283,7 +294,7 @@ public static class VectorIcons
     private const string NetworkPath = "M1.5,1.5 L7.5,1.5 L7.5,6 L1.5,6 Z M8.5,9 L14.5,9 L14.5,13.5 L8.5,13.5 Z";
     private const string BinPath = "M3.5,4.5 L12.5,4.5 L11.5,14.5 L4.5,14.5 Z";
 
-    public static IImage Create(IconKind kind)
+    public static IImage Create(IconKind kind, string? colorOverride = null)
     {
         var (path, colorKey, overlay) = kind switch
         {
@@ -310,7 +321,7 @@ public static class VectorIcons
             IconKind.RecycleBinFull => (BinPath, "FcDriveIcon", "M2,3 L14,3 M6.5,3 L6.5,1.5 L9.5,1.5 L9.5,3 M5.5,8 L10.5,8 M5.5,10 L10.5,10 M5.5,12 L10.5,12"),
             _ => (FilePath, "FcFileIcon", null),
         };
-        var color = Resolve(colorKey);
+        var color = colorOverride is null ? Resolve(colorKey) : Color.Parse(colorOverride);
         var group = new DrawingGroup();
         var fill = new SolidColorBrush(color, kind is IconKind.Folder or IconKind.Parent or IconKind.RegistryKey ? 1.0 : 0.16);
         var stroke = new Pen(new SolidColorBrush(color), 1.1, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round);

@@ -21,8 +21,8 @@ public static partial class LinuxAnonymousScratch
             facts.Owner != UnixPermissions.CurrentUserId || (facts.Mode & 0x3f) != 0 ||
             (facts.Mode & 0x1c0) != 0x1c0 || named?.Identity != facts.Identity ||
             mount is null || UnixFiles.LinuxMountId(directory) != mount ||
-            !JournalRecovery.IsLocalExt4(directory, parent))
-            throw new IOException("The source-evidence scratch is not a stable private Linux ext4 directory.");
+            !LinuxGuardedStateVolume.Matches(directory, parent))
+            throw new IOException("The source-evidence scratch is not a stable private Linux ext4 or Btrfs directory.");
         int flags = 0x400000 /* __O_TMPFILE */ | LinuxOpenFlags.Current.Directory |
             2 /* O_RDWR */ | LinuxOpenFlags.CloseOnExec;
         int fd = OpenAt(checked((int)parent.DangerousGetHandle()), ".", flags, 0x180 /* 0600 */);
@@ -31,7 +31,12 @@ public static partial class LinuxAnonymousScratch
         try
         {
             if (UnixFiles.Stat(file) is not { IsRegular: true, LinkCount: 0 } created ||
-                created.Owner != facts.Owner || UnixFiles.LinuxMountId(file) != mount)
+                created.Owner != facts.Owner || UnixFiles.LinuxMountId(file) != mount ||
+                UnixFiles.BtrfsBinding(parent) is { } parentBinding &&
+                (UnixFiles.BtrfsBinding(file) is not { } fileBinding ||
+                 fileBinding.MountId != parentBinding.MountId ||
+                 fileBinding.SubvolumeId != parentBinding.SubvolumeId ||
+                 fileBinding.Device != parentBinding.Device))
                 throw new IOException("The unnamed source-evidence file could not be identified.");
             return file;
         }

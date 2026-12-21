@@ -360,7 +360,7 @@ public sealed partial class MainViewModel
             }
             // A check that took a while may end while the user does something else: keys pressed for that do not close it, and
             // while they type (a rename, a path) the results wait: a dialog would take the keyboard and end what they type.
-            bool unexpected = DateTime.UtcNow - group.Jobs.Min(j => j.CreatedUtc) > VerifyKeysGuardedAfter;
+            bool unexpected = System.Diagnostics.Stopwatch.GetElapsedTime(group.Jobs.Min(j => j.CreatedTimestamp)) > VerifyKeysGuardedAfter;
             if (unexpected && Typing())
             {
                 Notify("The check has ended: its results open once you are done typing (Results in the operations strip shows them now).");

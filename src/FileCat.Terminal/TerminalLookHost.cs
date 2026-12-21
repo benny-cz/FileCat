@@ -65,7 +65,8 @@ internal static class TerminalLookHost
         ThemeFile = TerminalThemes.Load(ThemeFilePath, out string? problem);
         ThemeFileProblem = problem;
         string? settingsFolder = paths.KeyOverridesPath is { } keys ? Path.GetDirectoryName(keys) : null;
-        var choice = TerminalThemes.Choose(ThemeOption, env, ThemeFile, () => TerminalThemes.DesktopTheme(settingsFolder));
+        var choice = paths.ElevatedReadOnly ? ThemeChoice.Ansi :
+            TerminalThemes.Choose(ThemeOption, env, ThemeFile, () => TerminalThemes.DesktopTheme(settingsFolder));
         if (TerminalText.CharsetOption is { } charset && TerminalText.CharsetOverride(charset, null) is null)
             try { Console.Error.WriteLine("filecat-tui: --charset takes utf-8 or ascii; " + TerminalText.Evidence(charset) + " is ignored."); }
             catch (IOException) { }
@@ -103,7 +104,7 @@ internal static class TerminalLookHost
             light = measured.IsLight;
             background = BackgroundSource.ConsoleTable;
         }
-        var ls = ThemeFile.LsColors.Equals("off", StringComparison.OrdinalIgnoreCase) || Depth.Depth == TerminalColorDepth.Monochrome
+        var ls = paths.ElevatedReadOnly || ThemeFile.LsColors.Equals("off", StringComparison.OrdinalIgnoreCase) || Depth.Depth == TerminalColorDepth.Monochrome
             ? null : LsColors.FromEnvironment(env, OperatingSystem.IsMacOS());
         Rebuild(new LookInputs
         {

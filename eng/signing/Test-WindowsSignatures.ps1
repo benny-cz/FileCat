@@ -24,6 +24,7 @@ param(
     [string]$TrustedRootFile,
     [string[]]$VendorSigner = @('Microsoft Corporation', '.NET', '.NET DAC', "AvaloniaUI O$([char]0xDC)"),
     [string]$Installer,
+    [string]$InstallerSbom,
     [switch]$AllowInstallOnThisMachine,
     [switch]$CheckRevocation,
     [switch]$PrivateIdentity,
@@ -179,12 +180,17 @@ try {
         if ($env:GITHUB_ACTIONS -ne 'true' -and -not $AllowInstallOnThisMachine) { throw 'The installer round trip runs only on a disposable CI runner (or with -AllowInstallOnThisMachine).' }
         if (-not [Environment]::IsPrivilegedProcess) { throw 'The installer round trip needs an elevated process.' }
         $setup = (Resolve-Path -LiteralPath $Installer).Path
+        $checkedSetup = @(Test-SignedFile $setup (Split-Path -Leaf $setup))
+        if ($checkedSetup.Count -ne 1 -or -not $checkedSetup[0].Pass) { throw 'The Setup did not pass signature verification.' }
         $installDir = Join-Path $scratch 'installed'
         $log = Join-Path $scratch 'install.log'
         $install = Start-Process -FilePath $setup -ArgumentList @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-', "/DIR=`"$installDir`"", "/LOG=`"$log`"") -Wait -PassThru
         if ($install.ExitCode -ne 0) { throw "Silent installation failed with exit code $($install.ExitCode)." }
         $before = $results.Count
         Add-Tree $installDir 'installed'
+        $payloadCheck = if ($InstallerSbom) {
+            & (Join-Path $PSScriptRoot '../Assert-SetupPayloadMatchesSbom.ps1') -Payload $installDir -Sbom $InstallerSbom -Installed
+        }
         $uninstaller = @(Get-ChildItem -LiteralPath $installDir -File -Filter 'unins*.exe')
         if ($uninstaller.Count -ne 1) { throw "Expected one uninstaller in the installed folder; found $($uninstaller.Count)." }
         $uninstall = Start-Process -FilePath $uninstaller[0].FullName -ArgumentList @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART') -Wait -PassThru
@@ -193,8 +199,11 @@ try {
         while ((Test-Path -LiteralPath $installDir) -and [DateTime]::UtcNow -lt $deadline) { Start-Sleep -Seconds 2 }
         $installation = [pscustomobject]@{
             Installer = Split-Path -Leaf $setup
+            SetupSHA256 = (Get-FileHash -LiteralPath $setup).Hash.ToLowerInvariant()
+            HostArchitecture = [Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString()
             InstallExitCode = $install.ExitCode
             InstalledPeFiles = $results.Count - $before
+            PayloadFilesMatchedSbom = if ($payloadCheck) { $payloadCheck.Files }
             Uninstaller = $uninstaller[0].Name
             UninstallExitCode = $uninstall.ExitCode
             FolderRemoved = -not (Test-Path -LiteralPath $installDir)

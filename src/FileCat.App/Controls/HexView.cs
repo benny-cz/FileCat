@@ -33,6 +33,7 @@ public sealed class HexView : Control
     private long _anchor = -1;
     private IPointer? _selectionPointer;
     private Typeface _typeface = new(new FontFamily("Cascadia Mono,Consolas,Menlo,DejaVu Sans Mono,monospace"));
+    private string? _contentFontName;
     private double _fontSize = 13;
     private double _charWidth = 8;
     private double _rowHeight = 18;
@@ -255,6 +256,18 @@ public sealed class HexView : Control
 
     public void ResolveBrushes()
     {
+        var family = ThemeManager.ContentFontFamily;
+        if (_contentFontName != family.Name)
+        {
+            _contentFontName = family.Name;
+            _typeface = new Typeface(family);
+            _wheelRows.Reset();
+            Measure();
+            ReflowRows();
+            EnsureHorizontalVisible();
+            UpdateScroll();
+            RefreshSemanticState();
+        }
         IBrush B(string k, IBrush f) => this.TryFindResource(k, ActualThemeVariant, out var v) && v is IBrush b ? b : f;
         _text = B("FcText", Brushes.Black);
         _muted = B("FcTextMuted", Brushes.Gray);

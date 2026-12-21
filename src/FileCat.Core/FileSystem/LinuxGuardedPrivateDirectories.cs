@@ -60,11 +60,13 @@ internal static partial class LinuxGuardedPrivateDirectories
                 throw new IOException("The Linux state folder could not be made private.", Marshal.GetLastPInvokeError());
             if (UnixFiles.Stat(current) is not { Mode: 0x1c0 })
                 throw new IOException("The Linux state folder did not retain private permissions.");
-            if (!JournalRecovery.IsLocalExt4(path, current))
-                throw new IOException("The guarded Linux state folder must be on local ext4 storage.");
+            if (!LinuxGuardedStateVolume.Matches(path, current))
+                throw new IOException("The guarded Linux state folder requires local ext4 or Btrfs storage.");
             // A moved parent can still be used safely by its descriptor, but no later path writer may use its old name.
             using var named = UnixArchiveNative.PinDirectory(path);
-            if (UnixFiles.Stat(named)?.Identity != held.Identity)
+            if (UnixFiles.Stat(named)?.Identity != held.Identity ||
+                !LinuxGuardedStateVolume.Matches(path, current) ||
+                !LinuxGuardedStateVolume.Matches(path, named))
                 throw new IOException("The Linux state folder moved during startup.");
         }
         finally { if (!ReferenceEquals(current, root)) current.Dispose(); }

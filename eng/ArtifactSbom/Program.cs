@@ -22,8 +22,8 @@ try
     string sourceCommit = args[5];
     string output = Path.GetFullPath(args[7]);
     var supportedRids = new HashSet<string>(["win-x64", "win-arm64", "linux-x64", "linux-arm64", "osx-arm64"], StringComparer.Ordinal);
-    var supportedKinds = new HashSet<string>(["setup-payload", "portable", "fdd", "tar", "deb", "appimage", "macos-app",
-        "terminal-tar", "terminal-deb", "terminal-zip"], StringComparer.Ordinal);
+    var supportedKinds = new HashSet<string>(["setup-payload", "portable", "fdd", "tar", "deb", "rpm", "appimage", "macos-app",
+        "terminal-tar", "terminal-deb", "terminal-rpm", "terminal-zip", "terminal-setup-payload"], StringComparer.Ordinal);
     if (!Directory.Exists(payload) || (new DirectoryInfo(payload).Attributes & FileAttributes.ReparsePoint) != 0)
         throw new InvalidDataException("Payload must be an existing non-linked directory.");
     if (!File.Exists(noticeIndexPath) || (File.GetAttributes(noticeIndexPath) & FileAttributes.ReparsePoint) != 0)
@@ -354,7 +354,7 @@ try
     FileRecord? appImageRuntime = kind == "appimage" ? files.FirstOrDefault(file => file.Path == ".appimage/runtime") : null;
     // The installer adds Inno Setup's license text to the installed tree; with it come Inno Setup's loader (the setup
     // executable) and the uninstaller it installs, which are Inno Setup's work and under its license, not FileCat's.
-    FileRecord? innoLicense = kind == "setup-payload"
+    FileRecord? innoLicense = kind is "setup-payload" or "terminal-setup-payload"
         ? files.FirstOrDefault(file => file.Path.StartsWith("licenses/InnoSetup-", StringComparison.Ordinal) && file.Path.EndsWith(".txt", StringComparison.Ordinal))
         : null;
     List<FileRecord> ownFiles = files.Where(file => !ReferenceEquals(file, appImageRuntime) && !ReferenceEquals(file, innoLicense)).ToList();
@@ -550,8 +550,9 @@ try
     });
     if (appImageRuntime is not null)
     {
-        // Its version comes from the reviewed runtime snapshot beside the dependency index, when there is one.
-        string runtimeIndex = Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(noticeIndexPath)) ?? "", "appimage-runtime", "index.json");
+        // Its version comes from the reviewed runtime snapshot of its architecture beside the dependency index, when there is one.
+        string runtimeIndex = Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(noticeIndexPath)) ?? "",
+            rid == "linux-arm64" ? "appimage-runtime-aarch64" : "appimage-runtime", "index.json");
         string runtimeVersion = "NOASSERTION";
         if (File.Exists(runtimeIndex))
         {

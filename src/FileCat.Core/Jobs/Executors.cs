@@ -835,7 +835,7 @@ internal sealed class TransferExecutor(Job job, IFileSystemOperations fs, JobJou
             Issue(IssueSeverity.Error, src, "The item no longer exists; nothing was copied.", StepOutcome.Failed);
             return Result.Failed;
         }
-        var name = Job.Request.Sources.Count == 1 && !string.IsNullOrEmpty(Job.Request.NewName) ? Job.Request.NewName! : root.Name;
+        var name = Job.Request.TransferTargetName(root);
         string targetDir;
         try { targetDir = TargetDirectoryFor(root, destDir); }
         catch (Exception ex) when (ex is ArgumentException or IOException or UnauthorizedAccessException)
@@ -846,13 +846,22 @@ internal sealed class TransferExecutor(Job job, IFileSystemOperations fs, JobJou
         }
         var dst = Path.Combine(targetDir, name);
         CheckAdministratorPaths(src, dst);
-        if (info.IsDirectory && !info.IsLink && InsideItself(dst, src))
+        if (Job.Request.ReviewedIncomingNames?.ContainsKey(root) == true && Fs.TryGetInfo(dst) is not null)
+        {
+            Job.ItemSkipped();
+            Issue(IssueSeverity.Warning, dst, "The reviewed Keep both name is now occupied. Review the copy again.", StepOutcome.CanceledBeforeChange);
+            return Result.Skipped;
+        }
+        string srcText = PathUtil.NormalizeForCompare(src), dstText = PathUtil.NormalizeForCompare(dst);
+        bool reviewedCaseChange = Move && Job.Request.NewName is not null && ReviewedMoveIdentity(src) is not null &&
+            string.Equals(srcText, dstText, StringComparison.OrdinalIgnoreCase) &&
+            !string.Equals(Path.GetFileName(srcText), Path.GetFileName(dstText), StringComparison.Ordinal);
+        if (info.IsDirectory && !info.IsLink && !reviewedCaseChange && InsideItself(dst, src))
         {
             Job.ItemFailed();
             Issue(IssueSeverity.Error, src, "A folder cannot be copied or moved into itself (the destination leads into it, perhaps through a link or a mount).", StepOutcome.Failed);
             return Result.Failed;
         }
-        string srcText = PathUtil.NormalizeForCompare(src), dstText = PathUtil.NormalizeForCompare(dst);
         // The same text, or (other than in letter case, which is a rename) the same item reached through a link.
         if (Move && (string.Equals(srcText, dstText, StringComparison.Ordinal) ||
                      !string.Equals(srcText, dstText, StringComparison.OrdinalIgnoreCase) && SameItem(src, dst)))
@@ -1037,9 +1046,14 @@ internal sealed class TransferExecutor(Job job, IFileSystemOperations fs, JobJou
     /// or symbolic link on the way, a mapped drive, a hard link). Replacing an item with itself, or deleting a moved
     /// source that is its own destination, would lose it.
     /// </summary>
-    private bool SameItem(string a, string b) =>
-        string.Equals(PathUtil.NormalizeForCompare(a), PathUtil.NormalizeForCompare(b), PathUtil.SafetyComparison) ||
-        Fs.GetFileIdentity(a) is { } x && x == Fs.GetFileIdentity(b);
+    private bool SameItem(string a, string b)
+    {
+        string source = PathUtil.NormalizeForCompare(a), destination = PathUtil.NormalizeForCompare(b);
+        if (string.Equals(source, destination, StringComparison.Ordinal)) return true;
+        if (Fs.GetFileIdentity(a) is { } sourceId && Fs.GetFileIdentity(b) is { } destinationId)
+            return sourceId == destinationId;
+        return string.Equals(source, destination, PathUtil.SafetyComparison);
+    }
 
     /// <summary>
     /// Whether <paramref name="dst"/> lies in the folder <paramref name="src"/>, also when a link on the way leads there:
@@ -1092,7 +1106,8 @@ internal sealed class TransferExecutor(Job job, IFileSystemOperations fs, JobJou
         var target = dst;
         if (existing is not null)
         {
-            bool caseOnly = string.Equals(src, dst, StringComparison.OrdinalIgnoreCase) && !string.Equals(src, dst, StringComparison.Ordinal);
+            bool caseOnly = string.Equals(src, dst, StringComparison.OrdinalIgnoreCase) &&
+                !string.Equals(src, dst, StringComparison.Ordinal) && SameItem(src, dst);
             if (!caseOnly)
             {
                 if (info.IsDirectory && !info.IsLink && existing.IsDirectory && !existing.IsLink && reviewedIdentity is not null)
@@ -1785,6 +1800,13 @@ internal sealed class TransferExecutor(Job job, IFileSystemOperations fs, JobJou
         QuestionReview? atQuestion = null;
         if (existing is not null)
         {
+            if (_reviewedRoot is { } reviewed && reviewed.FileSystemPath == src &&
+                Job.Request.ReviewedIncomingNames?.ContainsKey(reviewed) == true)
+            {
+                Job.ItemSkipped();
+                Issue(IssueSeverity.Warning, dst, "The reviewed Keep both name is now occupied. Review the copy again.", StepOutcome.CanceledBeforeChange);
+                return Result.Skipped;
+            }
             // A real folder is never replaced by a file or a link: that question offers skipping or keeping both.
             // A Linux reviewed copy offers Replace only on its qualified native filesystem; other file systems
             // retain the platform adapter's replacement policy.

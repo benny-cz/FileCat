@@ -9,8 +9,11 @@ namespace FileCat.Terminal;
 /// the cursor, Ctrl+K to the end and Ctrl+U to clear. Typing replaces a selection. The text is literal, never interpreted;
 /// it is displayed through the shared evidence renderer one grapheme at a time, so the cursor never splits a character.
 /// </summary>
-internal sealed class TerminalTextField
+internal sealed class TerminalTextField(Action<int, int, int>? replaced = null)
 {
+    /// <summary>A shell command field: <c>'\'</c> shows as itself (see <see cref="TerminalText.FieldElementEvidence"/>).</summary>
+    internal bool LiteralBackslash { get; init; }
+
     private string _text = "";
     private int _cursor;
     private int _anchor = -1;
@@ -108,6 +111,7 @@ internal sealed class TerminalTextField
     {
         if (length == 0 && value.Length == 0) return Move(_cursor);
         _text = string.Concat(_text.AsSpan(0, start), value, _text.AsSpan(start + length));
+        replaced?.Invoke(start, length, value.Length);
         _cursor = start + value.Length;
         _anchor = -1;
         return Result.Changed;
@@ -176,7 +180,7 @@ internal sealed class TerminalTextField
         for (int i = 0; i + 1 < boundaries.Count; i++)
         {
             string shown = TerminalText.FieldElementEvidence(Element(i), i > 0 ? Element(i - 1) : null,
-                i + 2 < boundaries.Count ? Element(i + 1) : null);
+                i + 2 < boundaries.Count ? Element(i + 1) : null, LiteralBackslash);
             int cells = TerminalText.Width(shown);
             elements.Add((boundaries[i], boundaries[i + 1], shown, cells, total));
             total += cells;

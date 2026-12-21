@@ -45,6 +45,15 @@ public sealed class SelectionSnapshot : IReadOnlyList<ItemRef>
         return new SelectionSnapshot(_provider, _location, Store, _indices, count);
     }
 
+    /// <summary>Retains the offered positions, in review order, with an independent store lease.</summary>
+    public SelectionSnapshot RetainPositions(IReadOnlyList<int> positions)
+    {
+        ObjectDisposedException.ThrowIf(Volatile.Read(ref _lease) is null, this);
+        var indices = new int[positions.Count];
+        for (int i = 0; i < indices.Length; i++) indices[i] = GetStoreIndex(positions[i]);
+        return new SelectionSnapshot(_provider, _location, Store, indices);
+    }
+
     /// <summary>The one parent every item has, when known without enumerating (a plain folder listing).</summary>
     public Location? CommonParent => _provider.ItemsShareListingParent ? _location : null;
 

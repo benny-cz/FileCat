@@ -1336,6 +1336,7 @@ public partial class PanelView : UserControl
         IReadOnlyList<string>? markedAnalysisRoots = null;
         var permissionSelection = Panel?.ActiveTab is { Location: not null } permissionsTab ? MainViewModel.CapturePermissionsSelection(permissionsTab) : null;
         var openWithTarget = vm.SupportsOpenWith ? MainViewModel.OpenWithTarget(Panel?.ActiveTab, invokedStoreIndex) : null;
+        var extractSelection = vm.CaptureExtractContextSelection(Panel?.ActiveTab, invokedStoreIndex);
         if (!Environment.IsPrivilegedProcess && Panel?.ActiveTab is { } source)
         {
             if (invokedStoreIndex is { } invoked)
@@ -1419,7 +1420,7 @@ public partial class PanelView : UserControl
             }
         }
         if (request != _menuRequest) return;
-        var menu = ContextMenuFactory.Build(vm, invokedAnalysisRoot, markedAnalysisRoots, permissionSelection, openWithTarget);
+        var menu = ContextMenuFactory.Build(vm, invokedAnalysisRoot, markedAnalysisRoots, permissionSelection, openWithTarget, extractSelection);
         AppendInspectionItem(menu);
         if (atFocus && List.FocusedRowBounds() is { } row)
         {

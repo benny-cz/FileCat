@@ -310,7 +310,7 @@ public sealed partial class MainViewModel
     }
 
     internal async Task<bool> UseTransferredWorkspaceAsync(WorkspaceTransfer transfer, bool remember,
-        AppearanceTransferV1? appearance = null)
+        AppearanceTransfer? appearance = null)
     {
         if (!WindowsTokenAuthority.IsHighIntegrity) return false;
         var previous = Workspace.ToState(LastPlacement);
@@ -323,6 +323,8 @@ public sealed partial class MainViewModel
         WorkspaceTransfer.Prepared? prepared = null;
         bool applying = false;
         AppearanceTransferV1? previousAppearance = null;
+        AppearanceCustomization? previousCustomization = null;
+        string? previousInterfaceFont = null;
         List<ColumnProfile>? previousColumns = null;
         string[] withheld = [];
         try
@@ -342,6 +344,10 @@ public sealed partial class MainViewModel
             {
                 // Elevated appearance consists of the same allowlisted values.
                 previousAppearance = AppearanceTransferV1.Capture(Services.Settings, ThemeManager.Names);
+                previousCustomization = JsonSerializer.Deserialize(
+                    JsonSerializer.SerializeToUtf8Bytes(Services.Settings.Appearance, StateJsonContext.Default.AppearanceCustomization),
+                    StateJsonContext.Default.AppearanceCustomization)!;
+                previousInterfaceFont = Services.Settings.FontFamily;
                 appearance.ApplyTo(Services.Settings);
                 RefreshAppearance();
             }
@@ -384,6 +390,8 @@ public sealed partial class MainViewModel
             if (previousAppearance is not null)
             {
                 previousAppearance.ApplyTo(Services.Settings);
+                if (previousCustomization is not null) Services.Settings.Appearance = previousCustomization;
+                if (previousInterfaceFont is not null) Services.Settings.FontFamily = previousInterfaceFont;
                 try { RefreshAppearance(); } catch (Exception) { }
             }
             Notify("Could not apply the copied transfer. " + Formatters.SafeName(ex.Message), true);

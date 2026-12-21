@@ -34,6 +34,8 @@ internal static class HumanCheckEntry
             Console.Error.WriteLine("usage: " + Usage);
             return 2;
         }
+        if (options.Elevated)
+        { Console.Error.WriteLine("filecat-tui: the human-check build has no elevated route."); return 65; }
         if (!OperatingSystem.IsLinux() && !OperatingSystem.IsMacOS())
         { Console.Error.WriteLine("filecat-tui: the human-check build supports Linux and macOS only."); return 65; }
         if (Console.IsInputRedirected || Console.IsOutputRedirected)
@@ -170,7 +172,7 @@ internal static class HumanCheckEntry
     /// </summary>
     internal static int RunWindows(string[] args, WindowsTerminalServices services, Action<ITerminalSessionPaths> run)
     {
-        if (!InstalledTerminalEntry.TryParse(args, out var options) || options.Data is null)
+        if (!InstalledTerminalEntry.TryParse(args, out var options) || options.Data is null || options.Elevated)
         {
             Console.Error.WriteLine("usage: " + WindowsUsage);
             return 2;

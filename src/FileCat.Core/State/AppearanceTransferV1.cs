@@ -5,9 +5,9 @@ using System.Text.Json.Nodes;
 namespace FileCat.Core.State;
 
 /// <summary>Only these display values may cross the Windows integrity boundary.</summary>
-public sealed class AppearanceTransferV1
+public sealed class AppearanceTransferV1 : AppearanceTransfer
 {
-    public const int MaxCharacters = 1024;
+    public new const int MaxCharacters = 1024;
     private const string Header = "FileCat-Appearance-";
     private const string Prefix = Header + "1 ";
 
@@ -70,7 +70,7 @@ public sealed class AppearanceTransferV1
     private readonly JsonObject _values;
     private AppearanceTransferV1(JsonObject values) => _values = values;
 
-    public string Encode() => Prefix + _values.ToJsonString();
+    public override string Encode() => Prefix + _values.ToJsonString();
 
     public static string Export(AppSettings settings, IReadOnlyList<string> themes) => Capture(settings, themes).Encode();
 
@@ -114,13 +114,13 @@ public sealed class AppearanceTransferV1
         catch (JsonException) { return false; }
     }
 
-    public void ApplyTo(AppSettings settings)
+    public override void ApplyTo(AppSettings settings)
     {
         foreach (var field in Fields)
             if (_values.TryGetPropertyValue(field.Name, out var value)) field.Set(settings, value);
     }
 
-    internal void Patch(JsonObject settings)
+    internal override void Patch(JsonObject settings)
     {
         foreach (var entry in _values) settings[entry.Key] = entry.Value?.DeepClone();
     }
@@ -143,7 +143,7 @@ public sealed class AppearanceTransferV1
         }
     }
 
-    public IReadOnlyList<string> DescribeChanges(AppSettings before)
+    public override IReadOnlyList<string> DescribeChanges(AppSettings before)
     {
         var after = new AppSettings();
         ApplyTo(after);

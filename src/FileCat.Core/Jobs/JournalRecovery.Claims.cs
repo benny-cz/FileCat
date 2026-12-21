@@ -34,7 +34,7 @@ public static partial class JournalRecovery
                 heldDirectory.VerifyFile(leaf, held.SafeFileHandle, heldIdentity);
             }
             else held = new FileStream(job.JournalPath, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
-            if (!VerifyOrdinaryClaim(job.JournalPath, held)) return null;
+            if (!VerifyOrdinaryClaim(job.JournalPath, held, guardedBtrfs: heldDirectory is not null)) return null;
             var records = JobJournal.ReadHeldRecords(held, out bool damaged);
             if (damaged || records.Count(record => record.Type == "begin") != 1 ||
                 records.Any(record => record.Type == "end" || record.Type.StartsWith("continuation-", StringComparison.Ordinal) ||
@@ -57,7 +57,7 @@ public static partial class JournalRecovery
                     ? new FileStream(manifestPath, FileMode.Open, FileAccess.Read, FileShare.None)
                     : heldDirectory.OpenExisting(Path.GetFileName(manifestPath), out manifestIdentity);
                 if (manifestHeld.Length is <= 0 or > 16L * 1024 * 1024 ||
-                    !VerifyOrdinaryClaim(manifestPath, manifestHeld)) return null;
+                    !VerifyOrdinaryClaim(manifestPath, manifestHeld, guardedBtrfs: heldDirectory is not null)) return null;
                 if (heldDirectory is not null)
                     heldDirectory.VerifyFile(Path.GetFileName(manifestPath), manifestHeld.SafeFileHandle,
                         manifestIdentity!);
@@ -67,7 +67,8 @@ public static partial class JournalRecovery
                 verifiedSources.Any(path => !RecoverableTransferIntent.ValidPath(path)) ||
                 !verifiedSources.Take(job.Sources.Count)
                     .SequenceEqual(job.Sources, StringComparer.Ordinal) ||
-                manifestHeld is not null && !VerifyOrdinaryClaim(manifestPath!, manifestHeld)) return null;
+                manifestHeld is not null && !VerifyOrdinaryClaim(manifestPath!, manifestHeld,
+                    guardedBtrfs: heldDirectory is not null)) return null;
             if (heldDirectory is not null) heldDirectory.VerifyFile(leaf, held.SafeFileHandle, heldIdentity!);
             if (heldDirectory is not null && manifestHeld is not null)
                 heldDirectory.VerifyFile(Path.GetFileName(manifestPath!), manifestHeld.SafeFileHandle,
@@ -111,13 +112,14 @@ public static partial class JournalRecovery
                 ObjectDisposedException.ThrowIf(_disposed, this);
                 if (OperatingSystem.IsWindows())
                     PathUtil.RequireOrdinaryWindowsPath(_job.JournalPath, allowMissing: false);
-                if (!VerifyOrdinaryClaim(_job.JournalPath, _held))
+                if (!VerifyOrdinaryClaim(_job.JournalPath, _held, guardedBtrfs: _heldDirectory is not null))
                     throw new IOException("The reviewed copy journal lost its exclusive local claim.");
                 if (_manifestHeld is not null)
                 {
                     if (OperatingSystem.IsWindows())
                         PathUtil.RequireOrdinaryWindowsPath(_manifestPath!, allowMissing: false);
-                    if (!VerifyOrdinaryClaim(_manifestPath!, _manifestHeld))
+                    if (!VerifyOrdinaryClaim(_manifestPath!, _manifestHeld,
+                        guardedBtrfs: _heldDirectory is not null))
                         throw new IOException("The reviewed copy source manifest lost its exclusive local claim.");
                     _heldDirectory?.VerifyFile(Path.GetFileName(_manifestPath!), _manifestHeld.SafeFileHandle,
                         _manifestIdentity!);
@@ -132,7 +134,8 @@ public static partial class JournalRecovery
             lock (_gate)
             {
                 Verify();
-                var review = ReviewDirectCopyCleanup(_job, receipt, _verifiedSources);
+                var review = ReviewDirectCopyCleanup(_job, receipt, _verifiedSources,
+                    guardedBtrfs: _heldDirectory is not null);
                 Verify();
                 return review;
             }
@@ -143,7 +146,8 @@ public static partial class JournalRecovery
             lock (_gate)
             {
                 Verify();
-                var review = ReviewPendingDirectCopyCleanup(_job, receipt, _verifiedSources);
+                var review = ReviewPendingDirectCopyCleanup(_job, receipt, _verifiedSources,
+                    guardedBtrfs: _heldDirectory is not null);
                 Verify();
                 return review;
             }
@@ -155,7 +159,8 @@ public static partial class JournalRecovery
             {
                 Verify();
                 var result = DeleteReviewedDirectCopyCore(_job, review, _held,
-                    windowsRetirement: _windowsRetirement, verifiedSources: _verifiedSources);
+                    windowsRetirement: _windowsRetirement, verifiedSources: _verifiedSources,
+                    guardedBtrfs: _heldDirectory is not null);
                 Verify();
                 return result;
             }
@@ -167,7 +172,7 @@ public static partial class JournalRecovery
             {
                 Verify();
                 var result = FinishPendingDirectCopyCleanupCore(_job, review, _held,
-                    _windowsRetirement, _verifiedSources);
+                    _windowsRetirement, _verifiedSources, guardedBtrfs: _heldDirectory is not null);
                 Verify();
                 return result;
             }

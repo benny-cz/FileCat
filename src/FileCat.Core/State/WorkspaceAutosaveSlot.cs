@@ -18,9 +18,11 @@ public sealed partial class WorkspaceAutosaveSlot : IDisposable, IAccountOwnerHo
     private readonly FileIdentity? _workspaceDirectoryIdentity;
     private readonly FileIdentity? _lockIdentity;
     private readonly ulong? _mount;
+    private readonly LinuxEcryptfsStateBinding? _ecryptfs;
     private bool _disposed;
 
-    private WorkspaceAutosaveSlot(string root, string lockPath, string workspacePath, SafeFileHandle held)
+    private WorkspaceAutosaveSlot(string root, string lockPath, string workspacePath, SafeFileHandle held,
+        bool permitEcryptfs = false)
     {
         _root = root;
         _lockPath = lockPath;
@@ -33,7 +35,9 @@ public sealed partial class WorkspaceAutosaveSlot : IDisposable, IAccountOwnerHo
             _lockIdentity = UnixFiles.Stat(held)?.Identity;
             _mount = OperatingSystem.IsLinux() ? UnixFiles.LinuxMountId(held) : null;
         }
-        Verify();
+        _ecryptfs = permitEcryptfs && EcryptfsQualificationEnabled ? LinuxEcryptfsStateBinding.TryOpen(root) : null;
+        try { Verify(); }
+        catch { _ecryptfs?.Dispose(); throw; }
     }
 
     public string WorkspacePath { get; }
@@ -44,12 +48,12 @@ public sealed partial class WorkspaceAutosaveSlot : IDisposable, IAccountOwnerHo
     {
         ArgumentNullException.ThrowIfNull(work);
         string root = Path.GetDirectoryName(statePath) ?? throw new IOException("A shared state path needs a parent.");
-        VerifyLocalPrivateDirectory(root);
+        VerifyLocalPrivateDirectory(root, permitEcryptfs: true);
         string lockPath = statePath + ".writer.lock";
         SafeFileHandle? held = TryOpenLockBriefly(lockPath);
         if (held is null) throw new IOException("Another FileCat session is saving this state. Try again.");
         WorkspaceAutosaveSlot claim;
-        try { claim = new WorkspaceAutosaveSlot(root, lockPath, statePath, held); }
+        try { claim = new WorkspaceAutosaveSlot(root, lockPath, statePath, held, permitEcryptfs: true); }
         catch { held.Dispose(); throw; }
         using (claim)
         {
@@ -74,12 +78,12 @@ public sealed partial class WorkspaceAutosaveSlot : IDisposable, IAccountOwnerHo
     {
         ArgumentNullException.ThrowIfNull(paths);
         string root = paths.SettingsDirectory;
-        VerifyLocalPrivateDirectory(root);
-        VerifyLocalPrivateDirectory(paths.WorkspacesDirectory);
+        VerifyLocalPrivateDirectory(root, permitEcryptfs: true);
+        VerifyLocalPrivateDirectory(paths.WorkspacesDirectory, permitEcryptfs: true);
         string primaryLock = Path.Combine(root, ".workspace-autosave.lock");
         if (TryOpenLock(primaryLock) is { } primary)
         {
-            try { return new WorkspaceAutosaveSlot(root, primaryLock, paths.WorkspaceFile, primary) { IsPrimary = true }; }
+            try { return new WorkspaceAutosaveSlot(root, primaryLock, paths.WorkspaceFile, primary, permitEcryptfs: true) { IsPrimary = true }; }
             catch { primary.Dispose(); throw; }
         }
         for (int attempt = 0; attempt < 4; attempt++)
@@ -91,7 +95,7 @@ public sealed partial class WorkspaceAutosaveSlot : IDisposable, IAccountOwnerHo
             {
                 string name = $"Session {DateTime.UtcNow:yyyyMMdd-HHmmss} {id[..8]}";
                 return new WorkspaceAutosaveSlot(root, lockPath,
-                    Path.Combine(paths.WorkspacesDirectory, name + ".json"), held);
+                    Path.Combine(paths.WorkspacesDirectory, name + ".json"), held, permitEcryptfs: true);
             }
             catch { held.Dispose(); throw; }
         }
@@ -102,9 +106,10 @@ public sealed partial class WorkspaceAutosaveSlot : IDisposable, IAccountOwnerHo
     public void Verify()
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
-        VerifyLocalPrivateDirectory(_root);
+        VerifyLocalPrivateDirectory(_root, permitEcryptfs: _ecryptfs is not null);
         string destinationDirectory = Path.GetDirectoryName(WorkspacePath)!;
-        VerifyLocalPrivateDirectory(destinationDirectory);
+        VerifyLocalPrivateDirectory(destinationDirectory, permitEcryptfs: _ecryptfs is not null);
+        _ecryptfs?.Verify(_root, destinationDirectory);
         if (OperatingSystem.IsWindows())
         {
             if ((File.GetAttributes(_lockPath) & FileAttributes.ReparsePoint) != 0)
@@ -122,11 +127,12 @@ public sealed partial class WorkspaceAutosaveSlot : IDisposable, IAccountOwnerHo
             named.Value.Identity != _lockIdentity || held.Value.Identity != _lockIdentity ||
             named.Value.Owner != root.Value.Owner || (named.Value.Mode & 0x12) != 0 ||
             OperatingSystem.IsLinux() && (_mount is null ||
+                UnixFiles.LinuxMountId(_root) != _mount || UnixFiles.LinuxMountId(destinationDirectory) != _mount ||
                 UnixFiles.LinuxMountId(_lockPath) != _mount || UnixFiles.LinuxMountId(_lock) != _mount))
             throw new IOException("The workspace autosave lock changed or lost its private local binding.");
     }
 
-    private static void VerifyLocalPrivateDirectory(string root)
+    private static void VerifyLocalPrivateDirectory(string root, bool permitEcryptfs = false)
     {
         if (!Path.IsPathFullyQualified(root)) throw new IOException("The workspace state directory is not absolute.");
         if (OperatingSystem.IsWindows())
@@ -142,9 +148,25 @@ public sealed partial class WorkspaceAutosaveSlot : IDisposable, IAccountOwnerHo
             (facts.Value.Mode & 0x3f) != 0)
             throw new IOException("Workspace autosave needs a private, owned state directory.");
         if (OperatingSystem.IsMacOS() && !SystemPrompts.IsLocalMacVolume(root) ||
-            OperatingSystem.IsLinux() && !IsLocalLinuxVolume(root))
+            OperatingSystem.IsLinux() && !IsLocalLinuxVolume(root) &&
+                !(permitEcryptfs && EcryptfsQualificationEnabled && LinuxEcryptfsStateBinding.IsEcryptfs(root)))
             throw new IOException("Workspace autosave needs a verified local state volume.");
     }
+
+    /// <summary>
+    /// A cheap type-only hint for retrying a state write after the Linux volume check refused it. True is not
+    /// admission: the writer still opens and verifies its private directory and held lock before publication.
+    /// </summary>
+    public static bool LinuxStateVolumeTypeMayPermitRetry(string path) =>
+        OperatingSystem.IsLinux() && (IsLocalLinuxVolume(path) ||
+            EcryptfsQualificationEnabled && LinuxEcryptfsStateBinding.IsEcryptfs(path));
+
+    private static bool EcryptfsQualificationEnabled =>
+#if FILECAT_ECRYPTFS_STATE_QUALIFICATION
+        Environment.GetEnvironmentVariable("FILECAT_QUALIFY_LINUX_ECRYPTFS_STATE") == "1";
+#else
+        false;
+#endif
 
     private static unsafe bool IsLocalLinuxVolume(string path)
     {
@@ -227,6 +249,7 @@ public sealed partial class WorkspaceAutosaveSlot : IDisposable, IAccountOwnerHo
         if (_disposed) return;
         _disposed = true;
         _lock.Dispose();
+        _ecryptfs?.Dispose();
     }
 
     [LibraryImport("libc", EntryPoint = "geteuid")]

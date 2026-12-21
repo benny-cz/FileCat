@@ -47,6 +47,7 @@ public partial class App : Application
             services.Providers.Register(new SyntheticListingProvider(services.Providers.Get(Core.Resources.Schemes.FileSystem), syntheticRoot, StartupOptions.BenchmarkCount));
         }
         AppLog.Info($"FileCat starting on {services.Platform.Name}, profile {services.Paths.ProfileName}{(services.Paths.IsPortable ? " (portable)" : "")}");
+        ThemeManager.ConfigureAppearance(services.Settings.Appearance, services.Settings.FontFamily);
         ThemeManager.Apply(services.Settings.Theme);
         ThemeAnimation.SetAllowed(services.Settings.ThemeAnimations);
         Controls.AtSpiLayoutNames.Install(this);
@@ -70,7 +71,8 @@ public partial class App : Application
         {
             try { workspaceSlot = WorkspaceAutosaveSlot.Open(services.Paths); }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)
-            { workspaceSlotWarning = "Workspace autosave is paused because its private local slot could not be claimed: " + Formatters.SafeName(ex.Message); }
+            { workspaceSlotWarning = "Workspace autosave is paused because its private local slot could not be claimed: " +
+                Formatters.SafeName(ex.Message) + AppServices.LocalStateVolumeRepairAdvice(services.Paths, ex); }
         }
         vm.ConfigureWorkspaceAutosave(workspaceSlot, requireWorkspaceSlot);
         // A newer FileCat's layout is neither used nor saved over, even when the user resets the layout (plan §19.1).
@@ -140,7 +142,7 @@ public partial class App : Application
                 // Sign-out or a forced exit: running jobs stop at their next safe boundary and journal the rest.
                 vm.StopJobsForExit(TimeSpan.FromSeconds(3));
                 services.Dispose();
-                workspaceSlot?.Dispose();
+                vm.DisposeWorkspaceAutosaveSlot();
                 if (benchmarkRoot is not null)
                 {
                     try { Directory.Delete(benchmarkRoot, recursive: true); }

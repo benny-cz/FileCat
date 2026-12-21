@@ -3,6 +3,7 @@ Native Windows programs that FileCat builds with the Visual Studio C++ tools:
   PrivilegedHost                the administrator helper's entry point, which runs before any CLR-selected code (I155)
   AdministratorLauncher         FileCat.AdminLauncher.exe, beside FileCat.exe in every Windows build and package: it starts
                                 the administrator window without the account's .NET runtime settings (I644)
+  TerminalAdministratorLauncher filecat-tui-admin.exe, a console entry for read-only administrator inspection (D-60)
   AdministratorLauncherStandIn  the launcher tests' stand-in for FileCat.exe; it ships in no package
 #>
 param(
@@ -12,7 +13,7 @@ param(
     [string]$Runtime = 'win-x64',
     [string]$Version = '0.1.0-preview',
     [string]$SourceRevisionId = '',
-    [ValidateSet('PrivilegedHost', 'AdministratorLauncher', 'AdministratorLauncherStandIn')][string]$Component = 'PrivilegedHost'
+    [ValidateSet('PrivilegedHost', 'AdministratorLauncher', 'AdministratorLauncherStandIn', 'TerminalAdministratorLauncher')][string]$Component = 'PrivilegedHost'
 )
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
@@ -45,6 +46,11 @@ $Specification = @{
         # A windowless program whose arguments the C runtime parses as FileCat.exe's .NET host parses its own.
         Entry = 'wmainCRTStartup'; Libraries = 'user32.lib'; Receipt = 'stand-in-build.json'
     }
+    TerminalAdministratorLauncher = @{
+        Stem = 'TerminalAdministratorLauncher'; Manifest = 'TerminalAdministratorLauncher.manifest'; Output = 'filecat-tui-admin.exe'
+        InternalName = 'FileCat.TerminalAdministratorLauncher'; Description = 'FileCat terminal administrator inspection'
+        Entry = 'wmainCRTStartup'; Libraries = 'kernel32.lib shell32.lib ole32.lib advapi32.lib'; Receipt = 'terminal-admin-launcher-build.json'
+    }
 }[$Component]
 if ($Runtime -notin @('win-x64','win-arm64')) { throw 'FileCat''s native Windows programs support Windows x64 and ARM64.' }
 if ($Version -notmatch '^\d+\.\d+\.\d+(\.\d+)?(-[0-9A-Za-z.-]+)?$' -or $SourceRevisionId -notmatch '^([0-9a-fA-F]{40})?$') { throw 'Invalid build version or revision.' }
@@ -53,6 +59,7 @@ $OutputFile = [IO.Path]::GetFullPath($OutputFile)
 $IntermediateDirectory = [IO.Path]::GetFullPath($IntermediateDirectory)
 if ([IO.Path]::GetFileName($OutputFile) -cne $Specification.Output) { throw 'Unexpected bootstrap output name.' }
 $Stem = $Specification.Stem
+$Subsystem = if ($Component -eq 'TerminalAdministratorLauncher') { 'CONSOLE' } else { 'WINDOWS' }
 $Source = Join-Path $ProjectDirectory ($Stem + '.cpp')
 $Manifest = Join-Path $ProjectDirectory $Specification.Manifest
 $Icon = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../src/FileCat.App/Assets/filecat.ico'))
@@ -144,7 +151,7 @@ if errorlevel 1 exit /b 1
 set VSLANG=1033
 rc.exe /nologo /fo"$ResourceObject" "$Resource"
 if errorlevel 1 exit /b 1
-cl.exe /nologo /Bv /sourceDependencies "$Dependencies" /std:c++17 /utf-8 /EHsc /MT /O1 /W4 /WX /DUNICODE /D_UNICODE /Fo"$CompilerObject" "$CompileSource" /link /VERBOSE:LIB /INCREMENTAL:NO /Brepro /MAP:"$LinkMap" /SUBSYSTEM:WINDOWS /ENTRY:$($Specification.Entry) /MANIFEST:EMBED /MANIFESTINPUT:"$CompileManifest" /MANIFESTUAC:NO /OUT:"$NativeOutput" "$ResourceObject" $($Specification.Libraries)
+cl.exe /nologo /Bv /sourceDependencies "$Dependencies" /std:c++17 /utf-8 /EHsc /MT /O1 /W4 /WX /DUNICODE /D_UNICODE /Fo"$CompilerObject" "$CompileSource" /link /VERBOSE:LIB /INCREMENTAL:NO /Brepro /MAP:"$LinkMap" /SUBSYSTEM:$Subsystem /ENTRY:$($Specification.Entry) /MANIFEST:EMBED /MANIFESTINPUT:"$CompileManifest" /MANIFESTUAC:NO /OUT:"$NativeOutput" "$ResourceObject" $($Specification.Libraries)
 if errorlevel 1 exit /b 1
 "@
 [IO.File]::WriteAllText($Batch,($BatchText -replace "`r?`n","`r`n"),[Text.Encoding]::Default)

@@ -37,12 +37,8 @@ public partial class OperationsView : UserControl
     public OperationsView()
     {
         InitializeComponent();
+        WireKeyboard();
         ReviewedReports.AddHandler(KeyDownEvent, OnReviewedRecoveryKeyDown, RoutingStrategies.Tunnel);
-        // The details and actions under the interrupted list belong to the chosen operation, so the row with the keyboard is
-        // the chosen one. The list chooses a row only when its own arrow handling moves both; focus that reached a row any
-        // other way (Tab, a restored or realized row, programmatic focus) left one operation's actions under another's
-        // focus, as the Windows VM showed when Down moved the keyboard on and left the choice behind.
-        InterruptedChoices.AddHandler(GotFocusEvent, OnInterruptedChoiceFocused, RoutingStrategies.Bubble, handledEventsToo: true);
         DataContextChanged += (_, _) => ObserveCenter(Center);
         // While the selected recovery action can be stopped, Stop is kept in view when the recovery area's content or size
         // changes: the action starting, a status line wrapping, the window settling around the drawer.
@@ -237,7 +233,10 @@ public partial class OperationsView : UserControl
             .Sum(child => child.Bounds.Height) + Math.Min(center.SelectedIssues.Count, 4) * 48;
         double recovery = center.HasInterrupted || center.HasReviewedRecovery ?
             Math.Max(300, RecoveryScroll.Bounds.Height + Math.Max(history, details) + 8) : 0;
-        return Math.Max(recovery, Math.Max(history, details) + 12);
+        // History, recovery and details all scroll. Keep the ordinary automatic drawer
+        // compact; an expanded speed graph gets enough room to become visible at once.
+        double requested = Math.Max(recovery, Math.Max(history, details) + 12);
+        return SpeedHistoryGraph.IsEffectivelyVisible ? requested : Math.Min(324, requested);
     }
 
     private void ApplyDrawerHeight(double height)
@@ -306,6 +305,7 @@ public partial class OperationsView : UserControl
     /// </summary>
     internal bool FocusForKeyboard(bool prioritizeStorageReview = true)
     {
+        _decisionReturnPanel = null; // the user chose Operations: a review opened from here returns here
         if (Center is not { } center) return false;
         if (center.Jobs.FirstOrDefault(job => job.NeedsDecision) is { } waiting)
         {
@@ -322,6 +322,9 @@ public partial class OperationsView : UserControl
             return true;
         }
         if (HistoryList is { IsEffectivelyVisible: true, ItemCount: > 0 } list && Controls.ListKeys.Focus(list)) return true;
+        // No operations yet: the history list itself, whose description says so, not the first focusable part of the
+        // view (the drawer's resize grip, of which Orca said only its instructions; RC test, 18 December 2026).
+        if (HistoryList is { IsEffectivelyVisible: true, ItemCount: 0 } empty && empty.Focus(NavigationMethod.Tab)) return true;
         return this.GetVisualDescendants().OfType<InputElement>()
             .FirstOrDefault(element => element.Focusable && element.IsEffectivelyVisible && element.IsEffectivelyEnabled) is { } first &&
             first.Focus(NavigationMethod.Tab);
@@ -331,15 +334,35 @@ public partial class OperationsView : UserControl
 
     private static JobViewModel? JobOf(object? sender) => (sender as Control)?.DataContext as JobViewModel;
 
-    private void OnPause(object? sender, RoutedEventArgs e) => JobOf(sender)?.Job.Pause();
+    private void OnPause(object? sender, RoutedEventArgs e)
+    {
+        var restore = CaptureReturnFocus(sender as Control);
+        var job = JobOf(sender);
+        job?.Job.Pause();
+        job?.Refresh();
+        RestoreRetiredAction(sender, restore);
+    }
 
     private void OnResume(object? sender, RoutedEventArgs e)
     {
-        JobOf(sender)?.Job.Resume();
+        var restore = CaptureReturnFocus(sender as Control);
+        var job = JobOf(sender);
+        job?.Job.Resume();
+        job?.Refresh();
         Center?.Manager.Schedule();
+        RestoreRetiredAction(sender, restore);
     }
 
-    private void OnCancel(object? sender, RoutedEventArgs e) => JobOf(sender)?.Job.Cancel();
+    private void OnCancel(object? sender, RoutedEventArgs e)
+    {
+        // A running job remains "Stopping" until its worker retires. Move focus to its row
+        // now, before the still-visible Cancel button disappears on the later state change.
+        var restore = CaptureReturnFocus(sender as Control, preferHistoryRow: true);
+        var job = JobOf(sender);
+        job?.Job.Cancel();
+        job?.Refresh();
+        RestoreRetiredAction(sender, restore);
+    }
 
     private static SyncGroup? SyncGroupOf(object? sender) => ((sender as Button)?.Tag as SyncGroupViewModel)?.Group;
 
@@ -727,15 +750,6 @@ public partial class OperationsView : UserControl
     private async void OnReviewedRecoveryReport(object? sender, RoutedEventArgs e)
     {
         if ((sender as Button)?.Tag is RecoveryReviewRecord record) await OpenReviewedRecoveryReportAsync(record);
-    }
-
-    private void OnInterruptedChoiceFocused(object? sender, FocusChangedEventArgs e)
-    {
-        if (Center is not { } center || e.Source is not Visual source) return;
-        var row = source as ListBoxItem ?? source.FindAncestorOfType<ListBoxItem>();
-        if (row?.DataContext is InterruptedJobViewModel item && !ReferenceEquals(center.SelectedInterrupted, item) &&
-            center.Interrupted.Contains(item))
-            center.SelectedInterrupted = item;
     }
 
     private async void OnReviewedRecoveryKeyDown(object? sender, KeyEventArgs e)

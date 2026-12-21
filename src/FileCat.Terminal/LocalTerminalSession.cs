@@ -23,8 +23,9 @@ internal enum TerminalMouseAction { Focus, ToggleMark, WheelUp, WheelDown, Open 
 
 internal sealed partial class LocalTerminalSession : IDisposable
 {
-    private enum Page { Panels, Properties, HiddenData, PermissionInspect, PermissionGrantForm, PermissionGrantReview, PosixAclInspect, PosixAclGrantForm, PosixAclGrantReview, DarwinAclInspect, PermissionModeEdit, PermissionModeReview, RegistryEvidence, RegistryCreateForm, RegistryCreateReview, RegistryDeleteValueReview, RegistryDeleteKeyReview, RegistryNewValueName, RegistryNewValueData, RegistryNewValueReview, RegistryEditValueData, RegistryEditValueReview, RegistryRenameValueName, RegistryRenameValueReview, RegistryRenameKeyName, RegistryRenameKeyReview, RegistryCopyValueReview, RegistryCopyKeyReview, Actions, Filter, MarkMask, PanelFind, Location, Sort, CreateItem, MtpCreateReview, MtpUploadReview, MtpRenameReview, MtpDeleteReview, Capturing, Review, Operations, OperationDetail, Decision, Interrupted, CleanupConfirm, ArchiveRecovery, Viewer, ViewerSearch, ViewerGoTo, RecoveryEvidence, RecoverySearch, DeviceScanReview, HexEdit, HexValue, HexValueReview, HexGoTo, HexSaveReview, HexSaveAs, HexSaveAsReview, HexSaving, HexInterrupted, HexExitReview, HexRecoveryList, HexRecoveryDetail, HexRecoveryApplying, Help, Quit, DeleteReview, UndoReview, KeyCapture, SearchForm, SearchResults, WorkingSets, Checksums, CompareForm, Comparing, FileDiff, BulkRename, ExtractReview, PackReview, SyncReview, DiskUsage, DiskUsageExportPath, DiskUsageExportReview, DiskUsageExporting, ArchiveOpening, ArchivePassword, ArchiveEdit, ArchiveFolder, ArchiveDelete, ArchiveAdd, RemotePrompt, RemoteMutationReview, RemoteTransferReview, RemoteEdit, RetainedEdits, FullNames, ThemePicker, Hotlist, LinkReview }
+    private enum Page { Panels, Properties, HiddenData, PermissionInspect, PermissionGrantForm, PermissionGrantReview, PosixAclInspect, PosixAclGrantForm, PosixAclGrantReview, DarwinAclInspect, PermissionModeEdit, PermissionModeReview, RegistryEvidence, RegistryCreateForm, RegistryCreateReview, RegistryDeleteValueReview, RegistryDeleteKeyReview, RegistryNewValueName, RegistryNewValueData, RegistryNewValueReview, RegistryEditValueData, RegistryEditValueReview, RegistryRenameValueName, RegistryRenameValueReview, RegistryRenameKeyName, RegistryRenameKeyReview, RegistryCopyValueReview, RegistryCopyKeyReview, Actions, Filter, MarkMask, PanelFind, Location, Sort, CreateItem, MtpCreateReview, MtpUploadReview, MtpRenameReview, MtpDeleteReview, Capturing, Review, Operations, OperationDetail, Decision, Interrupted, CleanupConfirm, ArchiveRecovery, Viewer, ViewerSearch, ViewerGoTo, RecoveryEvidence, RecoverySearch, DeviceScanReview, HexEdit, HexValue, HexValueReview, HexGoTo, HexSaveReview, HexSaveAs, HexSaveAsReview, HexSaving, HexInterrupted, HexExitReview, HexRecoveryList, HexRecoveryDetail, HexRecoveryApplying, Help, Quit, DeleteReview, UndoReview, KeyCapture, SearchForm, SearchResults, WorkingSets, Checksums, CompareForm, Comparing, FileDiff, BulkRename, ExtractReview, PackReview, SyncReview, DiskUsage, DiskUsageExportPath, DiskUsageExportReview, DiskUsageExporting, ArchiveOpening, ArchivePassword, ArchiveEdit, ArchiveFolder, ArchiveDelete, ArchiveAdd, RemotePrompt, RemoteMutationReview, RemoteTransferReview, RemoteEdit, RetainedEdits, FullNames, ThemePicker, Hotlist, LinkReview, CommandLine, OpenerReview }
     private readonly ITerminalSessionPaths _paths;
+    private readonly bool _elevatedReadOnly;
     private readonly TerminalPromptHistory _history;
     private readonly OwnerDispatcher _owner;
     private readonly DeviceIoScheduler _io = new();
@@ -247,6 +248,7 @@ internal sealed partial class LocalTerminalSession : IDisposable
         Func<IFileSystemOperations, ProviderRegistry, JobManager>? jobFactory = null)
     {
         _paths = paths;
+        _elevatedReadOnly = paths.ElevatedReadOnly;
         _owner = owner;
         _history = new TerminalPromptHistory(paths.PromptHistoryPath);
         _history.SaveFailed += problem => _owner.TryPost(() =>
@@ -254,6 +256,9 @@ internal sealed partial class LocalTerminalSession : IDisposable
         _indexBudget = new(paths.ListingIndexBudgetBytes ?? 512L * 1024 * 1024);
         _providers = new ProviderRegistry();
         var jobFiles = files ?? paths.FileOperations ?? new UnixFileOperations();
+        _commandFiles = jobFiles;
+        _commandSettingsPath = TerminalCommandSettings.PathBeside(paths.KeyOverridesPath);
+        _commandSettings = TerminalCommandSettings.Read(_commandSettingsPath, out string? commandNotice);
         var local = paths.LocalProvider ?? new PortableFileSystemProvider();
         _providers.Register(local);
         if (OperatingSystem.IsWindows())
@@ -328,7 +333,7 @@ internal sealed partial class LocalTerminalSession : IDisposable
         string? keyNotice = _keyProblem ?? (conflicts > 0
             ? $"{Many(conflicts, "key binding conflict")}; F1 then K shows " + (conflicts == 1 ? "it." : "them.") : null);
         // Both are evidence already: a start folder's note names its paths as evidence, a key file's problem its parts.
-        StatusEvidence(string.Join(" ", new[] { paths.StartupNotice, keyNotice }.Where(part => !string.IsNullOrEmpty(part))));
+        StatusEvidence(string.Join(" ", new[] { paths.StartupNotice, keyNotice, commandNotice }.Where(part => !string.IsNullOrEmpty(part))));
         NoticeEndedWork();
         _panels[0].Load(Location.FileSystem(paths.Left));
         _panels[1].Load(Location.FileSystem(paths.Right));
@@ -456,6 +461,12 @@ internal sealed partial class LocalTerminalSession : IDisposable
     private void OnKeyCore(KeyChord key, string? text)
     {
         if (_disposed) return;
+        if (_elevatedReadOnly)
+        {
+            ElevatedReadOnlyKey(key, text);
+            Changed?.Invoke();
+            return;
+        }
         // Any key replaces a review that waits for its listing.
         _openWhenListed = null;
         // Key capture and the theme picker take keys before vi keys and letter case change them. While the terminal is too
@@ -619,6 +630,8 @@ internal sealed partial class LocalTerminalSession : IDisposable
             Page.Properties or Page.DiskUsage or Page.PosixAclInspect or Page.PermissionInspect or Page.DarwinAclInspect or
             Page.Hotlist => true,
         Page.Decision => !_decisionAsking,
+        Page.OpenerReview => true,
+        Page.CommandLine => _command?.Prepared is not null,
         _ => SubmitsWithLetter(page),
     };
 
@@ -628,6 +641,8 @@ internal sealed partial class LocalTerminalSession : IDisposable
         switch (VisiblePage)
         {
             case Page.Panels: PanelKey(key, text); break;
+            case Page.CommandLine: CommandLineKey(key, text); break;
+            case Page.OpenerReview: OpenerReviewKey(key); break;
             case Page.Properties: PropertiesKey(key); break;
             case Page.HiddenData: HiddenDataKey(key); break;
             case Page.PermissionInspect: WindowsPermissionInspectKey(key); break;
@@ -750,6 +765,7 @@ internal sealed partial class LocalTerminalSession : IDisposable
 
     internal void OnPaste(string value)
     {
+        if (_elevatedReadOnly) return;
         // A page first seen ready here (its check landed before any frame or key) clears a word typed before it: the paste
         // must not slip past that (C-01; review round 3, L10).
         NoteReadiness();
@@ -773,6 +789,8 @@ internal sealed partial class LocalTerminalSession : IDisposable
         if (VisiblePage == Page.RemotePrompt) { PasteRemotePrompt(value); return; }
         // Help, Quit, the Actions menu and Operations take no paste; the page under them keeps its field as it was.
         if (Covered) return;
+        if (_page == Page.CommandLine) { PasteCommand(value); Changed?.Invoke(); return; }
+        if (_page == Page.OpenerReview) return;
         if (_page is Page.HexValue or Page.HexGoTo or Page.HexSaveAs)
         {
             if (_field.PasteLine(value) is { } hexPasteProblem && _hex is { } hex) hex.Message = hexPasteProblem;
@@ -881,6 +899,7 @@ internal sealed partial class LocalTerminalSession : IDisposable
     /// </summary>
     internal bool OnMouse(int x, int y, TerminalMouseAction action)
     {
+        if (_elevatedReadOnly) return false;
         if (VisiblePage != Page.RemotePrompt) _inputSerial++;
         _pendingRemoteWait = null;
         _movePending = null;
@@ -1062,6 +1081,8 @@ internal sealed partial class LocalTerminalSession : IDisposable
             return;
         }
         // Plain-key commands match the character typed, with Shift or AltGr as the layout needs (H-15).
+        if (TerminalInput.Produces(key, text, ";")) { OpenCommandLine(); return; }
+        if (TerminalInput.Produces(key, text, "!")) { OpenCommandLine(oneShot: true); return; }
         if (TerminalInput.IsTypedText(key, text) && text is "," or ".")
         { StepTab(text == "." ? 1 : -1); return; }
         if (TerminalInput.IsTypedText(key, text) && text is "[" or "]")
@@ -1307,6 +1328,7 @@ internal sealed partial class LocalTerminalSession : IDisposable
                 else if (Active.Location is { Scheme: Schemes.Mtp } && Active.TryGetFocused(out var deviceFile) &&
                          deviceFile.Kind == EntryKind.File)
                     _status = "F3 views this device file; F5 reviews a copy to a local TARGET folder.";
+                else if (TryReviewOpener()) break;
                 else if (Active.TryGetFocused(out var file) && file.Kind == EntryKind.File)
                     // A FIFO, socket or device is not a file F3 or F4 can open (the third review): say what it is instead.
                     _status = Active.Location is { Scheme: Schemes.Sftp } && file.Has(EntryFlags.Link)
@@ -2050,6 +2072,11 @@ internal sealed partial class LocalTerminalSession : IDisposable
     private void ViewerKey(KeyChord key, string? text)
     {
         if (_viewerInspectMode) { ViewerInspectKey(key); return; }
+        if (HelpReadabilityEnabled && !_viewerDash && TerminalInput.TypesLetter(key, text, 'H'))
+        {
+            OpenHelpPage();
+            return;
+        }
         if (_viewerSearchStop is not null)
         {
             if (key == new KeyChord("Escape", KeyMods.None) || key == new KeyChord("C", KeyMods.Ctrl))
@@ -2159,6 +2186,15 @@ internal sealed partial class LocalTerminalSession : IDisposable
                 case "F8": viewer.CycleEncoding(); ResetViewerSearch(); break;
                 // Tab markers on or off (H-08).
                 case "C" when !viewer.Hex: viewer.ShowControls = !viewer.ShowControls; break;
+                case "S" when !viewer.Hex:
+                    if (!viewer.SyntaxAvailable) _viewerMessage = "Syntax colors need versioned, seekable C#, JSON, XML, Markdown, shell, Python or PowerShell content.";
+                    else if (TerminalLook.Current.Kind == LookKind.Monochrome) _viewerMessage = "Syntax colors are unavailable in monochrome; the text stays plain.";
+                    else
+                    {
+                        viewer.SyntaxEnabled = !viewer.SyntaxEnabled;
+                        _viewerMessage = viewer.SyntaxEnabled ? "Syntax colors on; uncertain or oversized lines stay plain." : "Syntax colors off.";
+                    }
+                    break;
                 case "I": OpenViewerInspect(viewer); return;
                 case "R":
                     if (_viewerPolling) { _viewerMessage = $"Checking the {_viewerSubject}…"; break; }
@@ -3275,6 +3311,16 @@ internal sealed partial class LocalTerminalSession : IDisposable
     /// After a session that ended by a signal (its jobs canceled cleanly) or was killed (its jobs left interrupted), the next
     /// one says so on its first screen instead of nothing (the third review), read-only and in the background.
     /// </summary>
+    /// <summary>
+    /// The first screen's word on earlier work. A journal's end does not say who canceled a job: a session that ended by
+    /// a signal and an explicit Cancel both leave Canceled with "Stopping", so a job canceled in Operations was reported as
+    /// stopped by an earlier session's end (RC rehearsal, 18 December 2026).
+    /// </summary>
+    internal static string EndedWorkNotice(int interrupted, int canceled) =>
+        (interrupted > 0 ? $"{UiCount(interrupted)} interrupted job{(interrupted == 1 ? "" : "s")} found. " : "") +
+        (canceled > 0 ? $"{UiCount(canceled)} job{(canceled == 1 ? " was" : "s were")} canceled in the last hour, by Cancel or as a session ended. " : "") +
+        "F12 then I shows them.";
+
     private void NoticeEndedWork()
     {
         string journals = _paths.Journals;
@@ -3295,9 +3341,7 @@ internal sealed partial class LocalTerminalSession : IDisposable
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or
                 InvalidOperationException or System.Text.Json.JsonException) { return; }
             if (interrupted == 0 && canceled == 0) return;
-            string notice = (interrupted > 0 ? $"{UiCount(interrupted)} interrupted job{(interrupted == 1 ? "" : "s")} found. " : "") +
-                (canceled > 0 ? $"{UiCount(canceled)} job{(canceled == 1 ? " was" : "s were")} stopped when an earlier session ended. " : "") +
-                "F12 then I shows them.";
+            string notice = EndedWorkNotice(interrupted, canceled);
             _owner.TryPost(() =>
             {
                 if (_disposed) return;
@@ -3690,6 +3734,21 @@ internal sealed partial class LocalTerminalSession : IDisposable
         // Help's command letters, K and T, take either case (L-31); n and N keep theirs.
         if (key.Mods == KeyMods.Shift && key.Key is "K" or "T") key = new KeyChord(key.Key, KeyMods.None);
         if (key.Mods != KeyMods.None) return;
+        if (HelpReadabilityEnabled && (key.Key switch
+            {
+                "1" => "PANELS",
+                "2" => "REVIEWED TRANSFERS",
+                "3" => "VIEWER",
+                "4" => "INSPECT & ACT",
+                "5" => "OPERATIONS & RECOVERY",
+                _ => null,
+            }) is { } topic)
+        {
+            _helpOpenAt = topic;
+            _helpMessage = null;
+            _helpFoundLine = -1;
+            return;
+        }
         // Scrolling gives the position line back to the search's message.
         if (key.Key is "Up" or "Down" or "PageUp" or "PageDown" or "Left" or "Right" or "Home" or "End") _helpMessage = null;
         switch (key.Key)

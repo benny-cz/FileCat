@@ -52,7 +52,8 @@ internal static class ArchiveUnixUpdateMetadata
         ArgumentNullException.ThrowIfNull(original); ArgumentNullException.ThrowIfNull(candidate); ArgumentNullException.ThrowIfNull(requiredOrigin);
         var o = original.Native; var c = candidate.Native; uint keep = Preservable(o.Format);
         string originName = o.Format == ArchiveUnixOuterMetadata.NativeFormat.Mac ? "com.apple.quarantine" : "user.xdg.origin.url";
-        if (c.Format != o.Format || c.Owner != o.Owner || c.Group != o.Group || (c.Mode & 0xfff) != (o.Mode & 0xfff) ||
+        if (c.Format != o.Format || c.SubvolumeId != o.SubvolumeId || c.Owner != o.Owner || c.Group != o.Group ||
+            (c.Mode & 0xfff) != (o.Mode & 0xfff) ||
             (c.Flags & keep) != (o.Flags & keep) || (c.Flags & ~(keep | Intrinsic(c.Format))) != 0 ||
             c.Format == ArchiveUnixOuterMetadata.NativeFormat.Linux && (c.Attributes & c.AttributeMask & ~LinuxAttributeNoDump) != 0 ||
             c.Format == ArchiveUnixOuterMetadata.NativeFormat.Mac && c.Created != o.Created ||
@@ -69,7 +70,10 @@ internal static class ArchiveUnixUpdateMetadata
         ArgumentNullException.ThrowIfNull(metadata); ArgumentNullException.ThrowIfNull(origin);
         var f = metadata.Native; uint keep = Preservable(f.Format);
         using var bytes = new MemoryStream(); using var writer = new BinaryWriter(bytes);
-        writer.Write("FCUUPM1\0"u8); writer.Write((int)f.Format); writer.Write(f.Owner); writer.Write(f.Group); writer.Write(f.Mode & 0xfff);
+        writer.Write(f.SubvolumeId.HasValue ? "FCUUPM2\0"u8 : "FCUUPM1\0"u8);
+        writer.Write((int)f.Format);
+        if (f.SubvolumeId is { } subvolume) writer.Write(subvolume);
+        writer.Write(f.Owner); writer.Write(f.Group); writer.Write(f.Mode & 0xfff);
         writer.Write(f.Flags & keep); writer.Write(f.Format == ArchiveUnixOuterMetadata.NativeFormat.Mac && f.Created.HasValue);
         if (f.Format == ArchiveUnixOuterMetadata.NativeFormat.Mac && f.Created is { } created) { writer.Write(created.Seconds); writer.Write(created.Nanoseconds); }
         writer.Write(metadata.AclPresent); writer.Write(metadata.AclBytes.Length); writer.Write(metadata.AclBytes);

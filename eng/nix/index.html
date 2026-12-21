@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Install the FileCat desktop preview on x86_64 NixOS with the official flake.">
+  <title>FileCat on NixOS</title>
+  <link rel="canonical" href="https://www.filecat.eu/nix/">
+  <link rel="stylesheet" href="/site.css">
+</head>
+<body>
+  <main class="inner">
+    <h1>FileCat on NixOS</h1>
+    <time class="site-updated" datetime="@UPDATED_AT@">Updated @UPDATED_DISPLAY@</time>
+    <p>FileCat @VERSION@ is available as an x86_64 NixOS preview. The flake pins the AppImage’s SHA-256 and includes a NixOS module for the shared launch guard.</p>
+
+    <h2>Install system-wide</h2>
+    <p>Add <code>inputs.filecat.url = "tarball+https://www.filecat.eu/nix/filecat-flake.tar.gz";</code> to your system flake. Include <code>inputs.filecat.nixosModules.default</code> in its NixOS modules and set <code>programs.filecat.enable = true;</code>. Apply the configuration with <code>sudo nixos-rebuild switch --flake .</code>.</p>
+    <p>To upgrade, close FileCat, run <code>nix flake update --refresh filecat</code> in your configuration directory, and rebuild. The <a href="@VERSIONED_FLAKE@">versioned flake</a> is available for installations pinned to this release.</p>
+    <p>Packing and changing archives needs a kernel with Landlock ABI 8, which NixOS 26.11's default 6.18 kernel lacks. To use them, add <code>boot.kernelPackages = pkgs.linuxPackages_latest;</code> to your configuration, rebuild and restart.</p>
+
+    <h2>Install in your Nix profile</h2>
+    <p>Set up the shared launch guard once, then install and run FileCat as your ordinary user.</p>
+    <pre><code>curl -fSLO https://www.filecat.eu/nix/filecat-launch-guard.conf
+printf '%s  %s\n' '@GUARD_SHA256@' filecat-launch-guard.conf | sha256sum -c - &amp;&amp; \
+  sudo install -o root -g root -m 0644 filecat-launch-guard.conf /etc/tmpfiles.d/filecat-launch-guard.conf &amp;&amp; \
+  sudo systemd-tmpfiles --create /etc/tmpfiles.d/filecat-launch-guard.conf
+nix --extra-experimental-features 'nix-command flakes' profile install \
+  'tarball+https://www.filecat.eu/nix/filecat-flake.tar.gz#filecat'
+filecat</code></pre>
+    <p>Close FileCat before upgrading. Run <code>nix profile upgrade --refresh filecat</code> with the same Nix features enabled.</p>
+
+    <h2>Run the original AppImage</h2>
+    <p>The <a href="@APPIMAGE_URL@">x86_64 AppImage</a> also runs directly on NixOS 26.11 with FUSE and <code>nix-ld</code>. Check its SHA-256 against the <a href="@CHECKSUM_URL@">release checksums</a> and set up the shared launch guard above.</p>
+    <p>Use the Nix flake for PDF previews on NixOS. Archive writing from the mounted AppImage is unavailable.</p>
+    <p>Add the following settings to your NixOS configuration. Rebuild and sign in again so your session loads the new linker settings.</p>
+    <pre><code>programs.fuse.enable = true;
+programs.nix-ld = {
+  enable = true;
+  libraries = with pkgs; [
+    dbus fontconfig fuse3 glib gtk3 icu krb5 libGL libice libsecret libsm
+    libx11 libxcursor libxi libxrandr lttng-ust_2_12 webkitgtk_4_1
+  ];
+};</code></pre>
+    <pre><code>chmod +x ./@APPIMAGE@
+FUSERMOUNT_PROG=/run/wrappers/bin/fusermount3 ./@APPIMAGE@</code></pre>
+    <p><a href="/download/">Other FileCat downloads</a></p>
+  </main>
+</body>
+</html>

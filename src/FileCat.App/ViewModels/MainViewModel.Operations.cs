@@ -33,6 +33,7 @@ public sealed partial class MainViewModel
 {
     internal Func<string, bool> TransferDestinationDirectoryExists { get; set; } = Directory.Exists;
     private readonly Dictionary<Job, (TabViewModel Tab, Location Location)> _jobOrigins = new();
+    private readonly System.Runtime.CompilerServices.ConditionalWeakTable<Job, System.Runtime.CompilerServices.StrongBox<long>> _jobStartInput = new();
     private readonly Dictionary<Job, long> _localCopyMarkRevisions = new();
     private bool _showingDecision;
     private OperationCenterViewModel? _operations;
@@ -49,6 +50,8 @@ public sealed partial class MainViewModel
         Services.Jobs.DecisionRequested += d => Services.Ui.Post(() => EnqueueDecision(d));
         Services.Jobs.JobFinished += job => Services.Ui.Post(() => OnJobFinished(job));
         Services.Jobs.JobAdded += _ => Services.Ui.Post(UpdateJobActivity);
+        // Raised inside Submit, after the submitting command registered the job: the window's input count at its start.
+        Services.Jobs.JobAdded += job => { if (_view is IDecisionFocusActions focus) _jobStartInput.AddOrUpdate(job, new(focus.InputSerial)); };
         Services.Io.HealthChanged += (device, health) =>
         {
             if (DeviceHealthText(device, health) is { } text) Services.Ui.Post(() => Notify(text, health == DeviceHealth.NotResponding));
@@ -145,8 +148,10 @@ public sealed partial class MainViewModel
             return false;
         }
         foreach (var j in active) j.Cancel();
-        var deadline = DateTime.UtcNow.AddSeconds(10);
-        while (Services.Jobs.HasActiveWork && DateTime.UtcNow < deadline) await Task.Delay(50);
+        // On the monotonic clock: a wall-clock step would end the wait at once or stretch it by the step.
+        long waitStarted = System.Diagnostics.Stopwatch.GetTimestamp();
+        while (Services.Jobs.HasActiveWork && System.Diagnostics.Stopwatch.GetElapsedTime(waitStarted) < TimeSpan.FromSeconds(10))
+            await Task.Delay(50);
         // A native call can outlive the bounded wait. Keep the window and its
         // journal owner alive until that call returns and the job retires.
         _exitWhenIdle = true;
@@ -166,17 +171,33 @@ public sealed partial class MainViewModel
         var tab = ActiveTab;
         if (tab?.Location is null) return null;
         var stats = tab.Listing.GetMarkStats();
+        bool quickProjection = tab.Listing.QuickNameFilter is not null;
         var items = tab.Listing.GetSelection(includeHiddenMarks: true);
         if (items.Count == 0)
         {
             Notify(NothingChosenReason(tab));
             return null;
         }
+        if (quickProjection && stats.HiddenByFilter > 0)
+            Notify($"{stats.HiddenByFilter:N0} marked item(s) hidden from this panel are excluded. Clear quick search to include them.");
         // A captured (huge) selection is exactly the marks: summarize from the cached statistics, not by enumerating.
-        var summary = items is SelectionSnapshot
+        var summary = quickProjection && items is SelectionSnapshot
+            ? Formatters.Plural(items.Count, "item", "items")
+            : items is SelectionSnapshot
             ? SizeSummary(stats.Files, stats.Directories, stats.Bytes, stats.SizesIncomplete)
             : SizeSummary(items);
-        return (tab, items, stats.HiddenByFilter, summary);
+        return (tab, items, quickProjection ? 0 : stats.HiddenByFilter, summary);
+    }
+
+    /// <summary>
+    /// The question F8 asks where nothing can go to the Trash or Recycle Bin. The reason is worded to follow a colon
+    /// ("Not deleted: this location has no usable Trash…"); here it opens the message, so it starts a sentence.
+    /// </summary>
+    internal static string NoRecycleBinQuestion(RecycleClassification why, int count, string summary)
+    {
+        string reason = RecycleText.Explain(why);
+        if (reason.Length > 0) reason = char.ToUpperInvariant(reason[0]) + reason[1..];
+        return $"{reason} {(count == 1 ? "This item cannot" : "These items cannot")} be recycled.\n\nDelete {summary} permanently?";
     }
 
     private static string SizeSummary(IReadOnlyList<ItemRef> items)
@@ -269,6 +290,14 @@ public sealed partial class MainViewModel
                 await TransferReviewedLocalAsync(tab, target, kind);
                 return;
             }
+            if (DesktopReleaseFeatures.DestinationPanelReview && kind == JobKind.Move && source.IsFileSystem &&
+                explicitItems is null && explicitDestination is null && explicitSource is null &&
+                destination is null or { IsFileSystem: true } &&
+                (!OperatingSystem.IsWindows() || Services.Jobs.FileOperations.SupportsReviewedMoveWithParents))
+            {
+                await TransferReviewedLocalAsync(tab, target, kind);
+                return;
+            }
             string destText = destination is { IsFileSystem: true } d ? AppendSeparator(d.Path) : destination is null ? string.Empty : Services.Providers.Display(destination);
             if (items.Count == 1 && explicitDestination is null && destination is null) destText = string.Empty;
             var summary = explicitItems is null ? sel!.Value.Summary : SizeSummary(items);
@@ -322,9 +351,9 @@ public sealed partial class MainViewModel
         var targetLocation = targetTab?.Location;
         bool denseCapture = source.Listing.MarkedCount > 64;
         using var draft = await LocalCopyDraft.CaptureAsync(source.Listing, targetLocation,
-            () => ReferenceEquals(Workspace.ActiveTarget, target) && ReferenceEquals(target?.ActiveTab, targetTab) &&
-                targetTab?.Location == targetLocation,
-            Services.Ui, Services.Io, Services.Jobs.FileOperations);
+            () => DesktopReleaseFeatures.DestinationPanelReview || ReferenceEquals(Workspace.ActiveTarget, target) &&
+                ReferenceEquals(target?.ActiveTab, targetTab) && targetTab?.Location == targetLocation,
+            Services.Ui, Services.Io, Services.Jobs.FileOperations, pinCapturedSelection: DesktopReleaseFeatures.DestinationPanelReview);
         if (draft is null)
         {
             Notify(denseCapture ? $"The selection changed while opening {kind.ToString().ToLowerInvariant()}. " +
@@ -384,14 +413,26 @@ public sealed partial class MainViewModel
         }
     }
 
-    /// <summary>The other panels' folders on disk that F5 and F6 can go to, in panel order.</summary>
+    /// <summary>The panel locations captured by a transfer or Pack review, with the eligible target first.</summary>
     private List<PanelDestination> PanelDestinations(TabViewModel source)
     {
         var list = new List<PanelDestination>();
+        var target = Workspace.ActiveTarget;
         foreach (var panel in Workspace.Panels)
         {
-            if (ReferenceEquals(panel, source.Panel) || panel.ActiveTab?.Location is not { IsFileSystem: true } location) continue;
-            list.Add(new PanelDestination(panel.Number, panel.ActiveTab.Title, AppendSeparator(location.Path)));
+            if (panel.ActiveTab?.Location is not { } location) continue;
+            if (!DesktopReleaseFeatures.DestinationPanelReview)
+            {
+                if (!ReferenceEquals(panel, source.Panel) && location.IsFileSystem)
+                    list.Add(new PanelDestination(panel.Number, panel.ActiveTab.Title, AppendSeparator(location.Path)));
+                continue;
+            }
+            string role = ReferenceEquals(panel, source.Panel) ? $"Source panel {panel.Number}" :
+                ReferenceEquals(panel, target) ? $"Target panel {panel.Number}" : $"Panel {panel.Number}";
+            var choice = location.IsFileSystem ? new PanelDestination(panel.Number, panel.ActiveTab.Title, AppendSeparator(location.Path), role) :
+                new PanelDestination(panel.Number, panel.ActiveTab.Title, Services.Providers.Display(location), role, "Needs a provider-specific destination");
+            if (ReferenceEquals(panel, target)) list.Insert(0, choice);
+            else list.Add(choice);
         }
         return list;
     }
@@ -752,7 +793,7 @@ public sealed partial class MainViewModel
                 {
                     // No bin at all here: offer an explicit permanent deletion instead of a silent fallback.
                     var ok = await Dialogs.ConfirmAsync("Delete permanently?",
-                        $"{RecycleText.Explain(examples[0].Why)} These items cannot be recycled.\n\nDelete {summary} permanently?\n{ExactList(items.Take(8).Select(i => i.Name), total: items.Count)}",
+                        $"{NoRecycleBinQuestion(examples[0].Why, items.Count, summary)}\n{ExactList(items.Take(8).Select(i => i.Name), total: items.Count)}",
                         "Delete permanently", danger: true);
                     if (!ok) return;
                     permanent = true;
@@ -1107,8 +1148,8 @@ public sealed partial class MainViewModel
         var active = Services.Jobs.Jobs.Where(j => !j.State.IsFinished()).ToList();
         if (active.Count == 0) return;
         foreach (var j in active) j.Cancel();
-        var deadline = DateTime.UtcNow + wait;
-        while (Services.Jobs.HasActiveWork && DateTime.UtcNow < deadline) Thread.Sleep(25);
+        long waitStarted = System.Diagnostics.Stopwatch.GetTimestamp();
+        while (Services.Jobs.HasActiveWork && System.Diagnostics.Stopwatch.GetElapsedTime(waitStarted) < wait) Thread.Sleep(25);
     }
 
     /// <summary>
@@ -1150,6 +1191,14 @@ public sealed partial class MainViewModel
         Operations.Refresh(decision.Job);
         Operations.UpdateSummary();
         Notify($"{decision.Job.Title}: a decision is required. Choose Review decision in Operations (Ctrl+J).");
+        // An operation the user is still waiting for is not background work: started from the panel that still has the
+        // keyboard, with no key press or click since. Its Review decision… takes the keyboard (Enter or Space opens the
+        // review, Esc returns to the panel); Space and Enter otherwise marked or opened the panel's file instead
+        // (owner report, 18 December 2026). The review itself still opens only on that explicit key.
+        if (_jobOrigins.TryGetValue(decision.Job, out var started) && ReferenceEquals(ActiveTab, started.Tab) &&
+            Equals(started.Tab.Location, started.Location) && _inlineRenames == 0 && !_showingDecision && !Dialogs.IsOpen &&
+            _view is IDecisionFocusActions focus && _jobStartInput.TryGetValue(decision.Job, out var startInput))
+            focus.FocusWaitingDecision(decision.Job, startInput.Value);
     }
 
     public async Task ReviewDecisionAsync(Job job)
@@ -1171,6 +1220,9 @@ public sealed partial class MainViewModel
         finally
         {
             _showingDecision = false;
+            // Answering this job's own question is not moving on to other work: its next decision may take the keyboard.
+            if (_view is IDecisionFocusActions focus && _jobStartInput.TryGetValue(job, out _))
+                _jobStartInput.AddOrUpdate(job, new(focus.InputSerial));
             Operations.Refresh(job);
         }
     }

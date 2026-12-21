@@ -126,7 +126,8 @@
               <TextBlock Classes="small" Text="Quick search: " />
               <TextBlock Classes="small" Text="{Binding ActiveTab.ShownQuickSearch}" FontWeight="Bold" />
               <TextBlock Classes="small" Text="  · searching…" IsVisible="{Binding ActiveTab.IsQuickSearchPending}" />
-              <TextBlock Classes="small warning" Text="  · no name matches" IsVisible="{Binding ActiveTab.ShownQuickSearchNoMatch}" />
+              <TextBlock Classes="small" Text="{Binding ActiveTab.QuickSearchFilterSummary}" />
+              <TextBlock Classes="small warning" Text="{Binding ActiveTab.QuickSearchNoMatchText}" IsVisible="{Binding ActiveTab.ShownQuickSearchNoMatch}" />
             </StackPanel>
           </Border>
         </Grid>

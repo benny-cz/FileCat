@@ -904,7 +904,8 @@ public sealed partial class MainViewModel
             var display = $"{item.Parent.Path}\\{(item.Name.Length == 0 ? "(Default)" : item.Name)}";
             if (raw)
             {
-                new ViewerWindow(Services, new MemoryContentSource(display + " · " + value.TypeName, value.Data), display, hex: true).Show();
+                new ViewerWindow(Services, new MemoryContentSource(display + " · " + value.TypeName, value.Data), display,
+                    hex: true, deviceKey: null, preparedReader: null, viewedPath: display, viewedPathIsProvider: true).Show();
                 return;
             }
             var result = await Dialogs.ShowCustomAsync("Registry value · read only",
@@ -917,7 +918,8 @@ public sealed partial class MainViewModel
                 },
                 [new DialogButton("Close", "close", IsDefault: true, IsCancel: true), new DialogButton("View raw bytes", "raw")]);
             if (result as string == "raw")
-                new ViewerWindow(Services, new MemoryContentSource(display + " · " + value.TypeName, value.Data), display, hex: true).Show();
+                new ViewerWindow(Services, new MemoryContentSource(display + " · " + value.TypeName, value.Data), display,
+                    hex: true, deviceKey: null, preparedReader: null, viewedPath: display, viewedPathIsProvider: true).Show();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
         {

@@ -102,7 +102,7 @@ internal sealed unsafe partial class WindowsStorageTransforms
 
     private static VolumeFacts Volume(SafeFileHandle file, CancellationToken ct)
     {
-        const uint removableMedia = 0x1, remoteDevice = 0x10;
+        const uint remoteDevice = 0x10;
         Span<byte> device = stackalloc byte[8], size = stackalloc byte[24];
         QueryVolume(file, 4 /* FileFsDeviceInformation */, device, ct);
         uint characteristics = BinaryPrimitives.ReadUInt32LittleEndian(device[4..]);
@@ -115,8 +115,6 @@ internal sealed unsafe partial class WindowsStorageTransforms
         if (!GetVolume(file, null, 0, out _, out _, out uint flags, fs, 64)) throw NativeFailure(Marshal.GetLastPInvokeError(), "Read the actual storage volume");
         ct.ThrowIfCancellationRequested();
         if (!new string(fs).Equals("NTFS", StringComparison.OrdinalIgnoreCase)) throw Refuse("filesystem", "This change requires a local NTFS volume.");
-        if ((characteristics & removableMedia) != 0)
-            throw Refuse("removable-media-unqualified", "Storage changes are unavailable on this removable NTFS media.");
         string binding = ActualVolumeBinding(file, rootOnly: true, ct);
         ct.ThrowIfCancellationRequested();
         if (AttachmentProblem(WindowsStorageDevice.Describe(binding)) is { } attachment) throw new StorageInspectionException(attachment);
@@ -124,12 +122,16 @@ internal sealed unsafe partial class WindowsStorageTransforms
         return new(binding, flags, unit);
     }
 
-    /// <summary>Hot-plug transports and unknown attachments stay outside the qualified device-loss scope.</summary>
+    /// <summary>
+    /// Drives connected by USB, FireWire or a card reader, and removable NTFS media, take storage changes as fixed drives
+    /// do, as they take every other file operation (owner's report, 18 December 2026: compressing a folder on an external
+    /// USB drive was refused). Each change records its intent before the native call, and a volume that disappears is
+    /// handled as in the device-loss cases qualified with detached virtual disks, before, during and after the call. Only
+    /// a drive whose attachment cannot be established stays refused.
+    /// </summary>
     internal static StorageProblem? AttachmentProblem(WindowsStorageDevice.Description device) => device.Attachment switch
     {
-        WindowsStorageDevice.Attachment.Fixed => null,
-        WindowsStorageDevice.Attachment.HotPlug => Problem(StorageReasonKind.FileCatBoundary, "hot-plug-unqualified",
-            "Storage changes are unavailable on a drive connected by USB, FireWire or a card reader, even when Windows reports it as fixed."),
+        WindowsStorageDevice.Attachment.Fixed or WindowsStorageDevice.Attachment.HotPlug => null,
         _ => Problem(StorageReasonKind.Unknown, "device-attachment-unknown",
             "The drive's connection type could not be established; storage changes are unavailable."),
     };

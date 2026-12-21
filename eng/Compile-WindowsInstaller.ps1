@@ -2,6 +2,7 @@
 param(
     [Parameter(Mandatory)][ValidatePattern('^\d+\.\d+\.\d+$')][string]$Version,
     [ValidateSet('x64', 'arm64')][string]$Architecture = 'x64',
+    [ValidateSet('Desktop', 'Terminal')][string]$Product = 'Desktop',
     [Parameter(Mandatory)][string]$CompilerRoot,
     [Parameter(Mandatory)][string]$ReceiptDirectory,
     [ValidatePattern('^[0-9a-f]{40}$')][string]$SourceCommit = $env:GITHUB_SHA,
@@ -12,10 +13,13 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
-$recipe = Join-Path $PSScriptRoot 'installer/FileCat.iss'
 $artifacts = if ([string]::IsNullOrWhiteSpace($ArtifactDirectory)) { Join-Path $repo 'artifacts' } else { [IO.Path]::GetFullPath($ArtifactDirectory) }
-$publish = Join-Path $artifacts "publish/win-$Architecture"
-$output = Join-Path $artifacts "FileCat-$Version-win-$Architecture-setup.exe"
+$terminal = $Product -eq 'Terminal'
+$recipe = Join-Path $PSScriptRoot $(if ($terminal) { 'installer/FileCatTerminal.iss' } else { 'installer/FileCat.iss' })
+$rid = "win-$Architecture"
+$publish = Join-Path $artifacts $(if ($terminal) { "publish/$rid-terminal" } else { "publish/$rid" })
+$output = Join-Path $artifacts $(if ($terminal) { "filecat-tui-$Version-$rid-setup.exe" } else { "FileCat-$Version-$rid-setup.exe" })
+$receiptKey = if ($terminal) { "terminal-$rid" } else { $rid }
 function RepoPath([string]$Path) {
     if ($Path.StartsWith($repo + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) { $Path.Substring($repo.Length + 1).Replace('\', '/') } else { $Path.Replace('\', '/') }
 }
@@ -37,7 +41,8 @@ function InputInventory {
 }
 $before = InputInventory
 # The installer packages exactly the payload its setup SBOM describes, from the folder publish.ps1 wrote, into that folder.
-$sboms = @(Get-ChildItem -LiteralPath $artifacts -File -Filter "sbom-$Version*-win-$Architecture-setup-payload.spdx.json")
+$kind = if ($terminal) { 'terminal-setup-payload' } else { 'setup-payload' }
+$sboms = @(Get-ChildItem -LiteralPath $artifacts -File -Filter "sbom-$Version*-$rid-$kind.spdx.json")
 if ($sboms.Count -ne 1) { throw "Expected one setup SBOM for $Version win-$Architecture in $artifacts; found $($sboms.Count)." }
 $sbomCheck = & (Join-Path $PSScriptRoot 'Assert-SetupPayloadMatchesSbom.ps1') -Payload $publish -Sbom $sboms[0].FullName
 $signArguments = ''
@@ -46,7 +51,7 @@ if ($Sign) {
     # Inno Setup signs its uninstaller once and caches that signature in this folder for later builds; Setup applies it
     # when it writes unins000.exe. A fresh folder per build means a signature by another identity (a dry run's test
     # certificate, say) is never reused.
-    $signedUninstallers = Join-Path $artifacts "signing/win-$Architecture-uninstaller"
+    $signedUninstallers = Join-Path $artifacts "signing/$receiptKey-uninstaller"
     if (Test-Path -LiteralPath $signedUninstallers) { throw 'The signed-uninstaller folder already exists; use a clean package workspace.' }
     [void][IO.Directory]::CreateDirectory($signedUninstallers)
     # Inno Setup replaces $q with a quote and $f with the quoted file to sign.
@@ -73,8 +78,8 @@ $exitCode = $child.ExitCode
 $child.Dispose()
 $outText = $stdout.GetAwaiter().GetResult()
 $errText = $stderr.GetAwaiter().GetResult()
-[IO.File]::WriteAllText((Join-Path $ReceiptDirectory "compile-win-$Architecture.log"), $outText)
-[IO.File]::WriteAllText((Join-Path $ReceiptDirectory "compile-win-$Architecture-stderr.log"), $errText)
+[IO.File]::WriteAllText((Join-Path $ReceiptDirectory "compile-$receiptKey.log"), $outText)
+[IO.File]::WriteAllText((Join-Path $ReceiptDirectory "compile-$receiptKey-stderr.log"), $errText)
 $after = InputInventory
 $unchanged = ($before | ConvertTo-Json -Depth 4 -Compress) -ceq ($after | ConvertTo-Json -Depth 4 -Compress)
 $compilerAfter = & (Join-Path $PSScriptRoot 'Assert-InnoSetupCompiler.ps1') -ToolRoot $CompilerRoot
@@ -86,7 +91,7 @@ if (Test-Path -LiteralPath $output) {
     $outputSigner = (Get-AuthenticodeSignature -LiteralPath $output).SignerCertificate
 }
 $receipt = [ordered]@{
-    UTC = [DateTime]::UtcNow.ToString('o'); SourceCommit = $SourceCommit; Version = $Version; Architecture = $Architecture
+    UTC = [DateTime]::UtcNow.ToString('o'); SourceCommit = $SourceCommit; Version = $Version; Architecture = $Architecture; Product = $Product
     Arguments = $arguments; CompilerSHA256 = (Get-FileHash -LiteralPath $compiler.Executable -Algorithm SHA256).Hash.ToLowerInvariant()
     CompilerVersion = $compiler.Version; CompilerManifestSHA256 = $compiler.ManifestSHA256
     FrozenFilesVerifiedBeforeAndAfter = $compilerAfter.FilesVerified; Inputs = $before; InputsUnchanged = $unchanged
@@ -95,7 +100,7 @@ $receipt = [ordered]@{
     Signed = $Sign.IsPresent; SignedUninstallerDirectory = if ($signedUninstallers) { RepoPath $signedUninstallers }
     OutputSignerSHA256 = if ($outputSigner) { $outputSigner.GetCertHashString([Security.Cryptography.HashAlgorithmName]::SHA256) }
 }
-[IO.File]::WriteAllText((Join-Path $ReceiptDirectory "installer-win-$Architecture.json"), ($receipt | ConvertTo-Json -Depth 7))
+[IO.File]::WriteAllText((Join-Path $ReceiptDirectory "installer-$receiptKey.json"), ($receipt | ConvertTo-Json -Depth 7))
 Write-Host $outText
 if ($errText) { Write-Host $errText }
 if ($timedOut -or $exitCode -ne 0 -or -not $outputPin -or -not $unchanged) { throw 'Pinned installer compilation or input verification failed; receipt retained.' }

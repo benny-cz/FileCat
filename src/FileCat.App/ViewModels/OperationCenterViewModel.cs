@@ -188,7 +188,7 @@ public sealed partial class JobViewModel : ObservableObject
         IsIndeterminate = IsActive && (propagation || !j.TotalsFinal && bt == 0 && it == 0);
         // The fraction tracks settled work, including skips, not physically copied bytes or a successful outcome.
         var estimate = _progress.Update(new ProgressSample(System.Diagnostics.Stopwatch.GetElapsedTime(_clockStart),
-            j.WorkBytesDone, j.WorkBytesTotal, id, it, j.TotalsFinal, j.State == JobState.Running && !j.IsPaused));
+            j.WorkBytesDone, j.WorkBytesTotal, id, it, j.TotalsFinal, j.State == JobState.Running && !j.IsPaused, j.IsPacing));
         Percent = lifecycleState is JobState.Completed or JobState.CompletedWithIssues
             ? 100 : Math.Min(99, 100 * estimate.Fraction);
         string state = j.State switch
@@ -207,7 +207,7 @@ public sealed partial class JobViewModel : ObservableObject
         if (IsActive)
         {
             var speed = j.BytesPerSecond;
-            if (speed > 1024) parts.Add(Formatters.Size((long)speed) + "/s");
+            if (speed > 1024) parts.Add(Formatters.Rate(speed));
             // Only a final total supports an estimate; growing totals never fabricate an ETA (plan §9.1). The time left is
             // a range while it is uncertain, one value once the likely and the pessimistic times agree (I26).
             if (j.State == JobState.Running && !j.IsPaused)
@@ -222,7 +222,7 @@ public sealed partial class JobViewModel : ObservableObject
                 };
                 if (left is not null) parts.Add(left);
             }
-            if (j.RateLimit > 0) parts.Add($"limited to {Formatters.Size(j.RateLimit)}/s");
+            if (j.RateLimit > 0) parts.Add($"limited to {Formatters.Rate(j.RateLimit)}");
         }
         if (j.State is JobState.Canceled or JobState.Failed or JobState.Interrupted)
         {
@@ -235,7 +235,7 @@ public sealed partial class JobViewModel : ObservableObject
         {
             // Done as asked: how much, and nothing more (the title says what). Counts matter when some items were not.
             parts.Clear();
-            if (bd > 0) parts.Add($"{Formatters.SizeWithUnit(bd)} planned bytes accounted for");
+            if (bd > 0) parts.Add(PlannedBytesText(bd));
             if (j.Kind == JobKind.Undo || j.State != JobState.Completed || j.ItemsSkipped + j.ItemsFailed > 0) parts.Add(j.Summary);
         }
         DetailText = propagation ? PermissionOperationReport.DescribePropagation(j.PermissionResults.FirstOrDefault()) :
@@ -249,6 +249,20 @@ public sealed partial class JobViewModel : ObservableObject
             : string.Empty;
         CurrentItem = displayed;
         Describe(j, estimate, bd, bt, id, it, displayed);
+    }
+
+    /// <summary>
+    /// "14 planned bytes accounted for" and "5 of 14 planned bytes…": below 1 KB the count needs no unit of its own,
+    /// which read "14 bytes planned bytes" (RC rehearsal, 18 December 2026). Larger sizes keep theirs ("1.0 MB").
+    /// </summary>
+    internal static string PlannedBytesText(long done, long? total = null, bool totalsFinal = true)
+    {
+        bool small = done < 1024 && (total is null || total < 1024);
+        string Count(long value) => small ? value.ToString("N0", System.Globalization.CultureInfo.CurrentCulture) : Formatters.SizeWithUnit(value);
+        string noun = small && done == 1 && total is null ? "planned byte" : "planned bytes";
+        return total is long t
+            ? $"{Count(done)} of {Count(t)}{(totalsFinal ? "" : "+")} {noun} accounted for"
+            : $"{Count(done)} {noun} accounted for";
     }
 
     /// <summary>The richer view of a running operation (release issue I30).</summary>
@@ -332,7 +346,7 @@ public sealed partial class JobViewModel : ObservableObject
             : (j.State is JobState.Canceled or JobState.Failed or JobState.Interrupted) && !j.TotalsFinal
                 ? "Remaining item scope was not fully counted" : string.Empty;
         DataText = bt > 0 || bd > 0
-            ? $"{Formatters.SizeWithUnit(bd)} of {Formatters.SizeWithUnit(bt)}{(j.TotalsFinal ? "" : "+")} planned bytes accounted for" +
+            ? PlannedBytesText(bd, bt, j.TotalsFinal) +
               (j.DataBytesProcessed > 0 ? $" · {Formatters.SizeWithUnit(j.DataBytesProcessed)} data bytes copied or read" : "") +
               (j.VerifyBytesTotal > 0 ? $" · verified {Formatters.SizeWithUnit(j.VerifyBytesDone / 2)} of {Formatters.SizeWithUnit(j.VerifyBytesTotal / 2)}" : "")
             : string.Empty;
@@ -351,7 +365,7 @@ public sealed partial class JobViewModel : ObservableObject
             HasSpeedHistory = _speedHistorySamples.HasTrend;
             GraphCaption = MeasuresItems
                 ? $"Last 90 s · peak {_speedHistorySamples.Peak:0.#} items/s"
-                : $"Last 90 s · peak {Formatters.Size((long)_speedHistorySamples.Peak)}/s";
+                : $"Last 90 s · peak {Formatters.Rate(_speedHistorySamples.Peak)}";
         }
         double average = elapsed.TotalSeconds > 0 ? units / elapsed.TotalSeconds : 0;
         SpeedText = IsFinished
@@ -364,8 +378,8 @@ public sealed partial class JobViewModel : ObservableObject
             : MeasuresItems
                 ? $"{_speedHistorySamples.Current:0.#} items/s now · {average:0.#} items/s on average"
                 : _speedHistorySamples.Samples.Count > 0
-                    ? $"{Formatters.Size((long)_speedHistorySamples.Current)}/s now · {Formatters.Size((long)average)}/s on average"
-                    : average > 0 ? $"{Formatters.Size((long)average)}/s on average" : string.Empty;
+                    ? $"{Formatters.Rate(_speedHistorySamples.Current)} now · {Formatters.Rate(average)} on average"
+                    : average > 0 ? $"{Formatters.Rate(average)} on average" : string.Empty;
 
         static string Duration(TimeSpan t) =>
             t.TotalHours >= 1 ? $"{(int)t.TotalHours} h {t.Minutes} min" : t.TotalMinutes >= 1 ? $"{(int)t.TotalMinutes} min {t.Seconds} s" : $"{Math.Max(0, t.Seconds)} s";
@@ -466,7 +480,7 @@ public sealed class SyncGroupViewModel(SyncGroup group) : ObservableObject
 {
     public SyncGroup Group { get; } = group;
     public string Title => $"Synchronize {Formatters.SafeName(Group.Source)} → {Formatters.SafeName(Group.Target)}";
-    public string Reviewed => $"Reviewed plan {Group.ReviewRevision.ToString("N")[..8]}: {Group.ReviewedPlan}; {Group.ChildIds.Count:N0} steps";
+    public string Reviewed => $"Reviewed plan {Group.ReviewRevision.ToString("N")[..8]}: {Group.ReviewedPlan}; {Formatters.Plural(Group.ChildIds.Count, "step", "steps")}";
     public string Outcome => Group.Outcome;
     public bool CanStop => Group.CanStop;
     public bool PendingRemovalReview => Group.PendingRemovalReview;
@@ -514,6 +528,7 @@ public sealed partial class OperationCenterViewModel : ObservableObject
             }, DispatcherPriority.Loaded);
         };
         ReviewedRecovery.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasReviewedRecovery));
+        Jobs.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HistoryHelp));
         _timer = new DispatcherTimer(TimeSpan.FromMilliseconds(250), DispatcherPriority.Background, (_, _) => Tick());
         manager.JobAdded += job => Dispatcher.UIThread.Post(() => Add(job));
         manager.StorageReviewRequired += candidate => Dispatcher.UIThread.Post(() => AddInterrupted(candidate));
@@ -544,6 +559,15 @@ public sealed partial class OperationCenterViewModel : ObservableObject
 
     public JobManager Manager { get; }
     public ObservableCollection<JobViewModel> Jobs { get; } = [];
+
+    /// <summary>What the empty history shows, and what a screen reader hears on the list then.</summary>
+    public const string EmptyHistoryText = "No operations yet. Copies, moves, deletions, and other jobs show their progress and reports here.";
+
+    /// <summary>
+    /// The history list's description: the empty-state text while there are no operations. Ctrl+J then lands on the list,
+    /// and Orca said only the drawer grip's resize instructions (RC test, 18 December 2026).
+    /// </summary>
+    public string HistoryHelp => Jobs.Count == 0 ? EmptyHistoryText : string.Empty;
     public ObservableCollection<SyncGroupViewModel> SyncGroups { get; } = [];
     public ObservableCollection<InterruptedJobViewModel> Interrupted { get; } = [];
     public int InterruptedCount => Interrupted.Count;
@@ -576,8 +600,10 @@ public sealed partial class OperationCenterViewModel : ObservableObject
     public bool HasReviewedRecovery => ReviewedRecovery.Count > 0;
 
     [ObservableProperty] private bool _isOpen;
+    internal bool HoldHistorySelection { get; set; }
     [ObservableProperty] private JobViewModel? _selected;
     [ObservableProperty] private InterruptedJobViewModel? _selectedInterrupted;
+    [ObservableProperty] private RecoveryReviewRecord? _selectedReviewedRecovery;
     [ObservableProperty] private JobIssue? _selectedIssue;
     [ObservableProperty] private string _issueSummary = string.Empty;
     [ObservableProperty] private string _issueAnnouncement = string.Empty;
@@ -609,6 +635,7 @@ public sealed partial class OperationCenterViewModel : ObservableObject
     {
         if (!value)
         {
+            HoldHistorySelection = false;
             IssueAnnouncement = string.Empty;
             return;
         }
@@ -707,7 +734,7 @@ public sealed partial class OperationCenterViewModel : ObservableObject
             position++;
         Jobs.Insert(position, vm);
         vm.Refresh();
-        if (IsOpen && (Selected is null || ReferenceEquals(Selected, previousNewest)))
+        if (IsOpen && (Selected is null || !HoldHistorySelection && ReferenceEquals(Selected, previousNewest)))
             Selected = Jobs.FirstOrDefault();
         if (!_timer.IsEnabled) _timer.Start();
         UpdateSummary();
@@ -782,7 +809,8 @@ public sealed partial class OperationCenterViewModel : ObservableObject
         var active = Jobs.Where(j => !j.Job.State.IsFinished()).ToList();
         ActiveCount = active.Count;
         Primary = active.FirstOrDefault(j => j.NeedsDecision) ?? active.FirstOrDefault(j => j.IsActive) ?? active.FirstOrDefault()
-                  ?? Jobs.FirstOrDefault(j => j.IsFinished && j.Job.FinishedUtc > DateTime.UtcNow.AddSeconds(-20));
+                  ?? Jobs.FirstOrDefault(j => j.IsFinished && j.Job.FinishedTimestamp != 0 &&
+                      System.Diagnostics.Stopwatch.GetElapsedTime(j.Job.FinishedTimestamp) < TimeSpan.FromSeconds(20));
         HasVisibleWork = Primary is not null || Interrupted.Count > 0;
         HasFinished = active.Count < Jobs.Count;
         // The taskbar button (Windows): the running operation's bar; yellow while it is paused or waits for an answer,
@@ -843,15 +871,18 @@ public sealed partial class OperationCenterViewModel : ObservableObject
     public void LoadReviewedRecovery(IEnumerable<RecoveryReviewRecord> records)
     {
         // A current-session storage acknowledgment may finish while the legacy startup read is still running.
+        var selected = SelectedReviewedRecovery;
         var storage = ReviewedRecovery.Where(r => r.IsStorage).ToArray();
         ReviewedRecovery.Clear();
         foreach (var record in records.Take(RecoveryReviewStore.KeepRecords)) ReviewedRecovery.Add(record);
         foreach (var record in storage.Reverse()) AddReviewedRecovery(record);
+        RestoreReviewedSelection(selected);
         OnPropertyChanged(nameof(HasReviewedRecovery));
     }
 
     public void AddReviewedRecovery(RecoveryReviewRecord record)
     {
+        var selected = SelectedReviewedRecovery;
         if (record.IsStorage)
         {
             var ack = record.StorageAcknowledgment;
@@ -864,13 +895,26 @@ public sealed partial class OperationCenterViewModel : ObservableObject
                 StorageOrder = ++_storageRowOrder,
             };
         }
-        var previous = ReviewedRecovery.FirstOrDefault(r => r.JournalPath == record.JournalPath ||
-            record.StorageRetainedLeaf is not null && r.StorageRetainedLeaf == record.StorageRetainedLeaf);
+        var previous = ReviewedRecovery.FirstOrDefault(r => SameReview(r, record));
         if (previous is not null) ReviewedRecovery.Remove(previous);
         if (record.IsStorage) MakeStorageRowSpace();
         ReviewedRecovery.Insert(0, record);
         while (ReviewedRecovery.Count > RecoveryReviewStore.KeepRecords) ReviewedRecovery.RemoveAt(ReviewedRecovery.Count - 1);
+        if (selected is not null && !ReviewedRecovery.Contains(selected)) RestoreReviewedSelection(selected);
         OnPropertyChanged(nameof(HasReviewedRecovery));
+    }
+
+    internal static bool SameReview(RecoveryReviewRecord left, RecoveryReviewRecord right) => left.JournalPath == right.JournalPath ||
+        right.StorageRetainedLeaf is not null && left.StorageRetainedLeaf == right.StorageRetainedLeaf;
+
+    private void RestoreReviewedSelection(RecoveryReviewRecord? selected)
+    {
+        if (selected is null || ReviewedRecovery.FirstOrDefault(record => SameReview(record, selected)) is not { } found) return;
+        SelectedReviewedRecovery = found;
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (SelectedReviewedRecovery is null && ReviewedRecovery.Contains(found)) SelectedReviewedRecovery = found;
+        }, DispatcherPriority.Loaded);
     }
 
     public int StorageDescriptorCount => Interrupted.Count(r => r.IsStorage) + ReviewedRecovery.Count(r => r.IsStorage);
@@ -925,15 +969,17 @@ public sealed partial class OperationCenterViewModel : ObservableObject
     {
         if (!_map.Remove(job, out var vm)) return;
         bool wasSelected = ReferenceEquals(Selected, vm);
+        int index = Jobs.IndexOf(vm);
         Jobs.Remove(vm);
         if (!wasSelected) return;
-        Selected = IsOpen ? Jobs.FirstOrDefault() : null;
+        JobViewModel? Next() => IsOpen && Jobs.Count > 0 ? Jobs[Math.Clamp(index, 0, Jobs.Count - 1)] : null;
+        Selected = Next();
         // ListBox may clear its removed SelectedItem after the collection event.
         // Restore a fallback only if neither binding nor user chose another row.
         Dispatcher.UIThread.Post(() =>
         {
             if (IsOpen && Selected is null && Jobs.Count > 0)
-                Selected = Jobs[0];
+                Selected = Next();
         }, DispatcherPriority.Loaded);
     }
 }

@@ -27,7 +27,8 @@ public sealed partial class JobJournal : IDisposable
     private string? _manifestIdentity;
     private readonly object _lock = new();
     private int _pendingBatched;
-    private DateTime _lastFlush = DateTime.UtcNow;
+    // A monotonic stamp: after a wall-clock step back, batched lines would wait unflushed for as long as the step.
+    private long _lastFlush = System.Diagnostics.Stopwatch.GetTimestamp();
     private int _step;
     private bool _disposed;
     private bool _finished;
@@ -66,7 +67,8 @@ public sealed partial class JobJournal : IDisposable
             var named = UnixFiles.Stat(Path);
             var held = UnixFiles.Stat(_stream.SafeFileHandle);
             return named is { IsRegular: true, LinkCount: 1 } actual && held?.Identity == actual.Identity &&
-                (!OperatingSystem.IsLinux() || JournalRecovery.IsLocalExt4(Path, _stream.SafeFileHandle));
+                (!OperatingSystem.IsLinux() || _heldDirectory is not null ||
+                    JournalRecovery.IsLocalExt4(Path, _stream.SafeFileHandle));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) { return false; }
     }
@@ -548,7 +550,7 @@ public sealed partial class JobJournal : IDisposable
             _stream.Flush(flushToDisk: true);
             VerifyHeldName();
             _pendingBatched = 0;
-            _lastFlush = DateTime.UtcNow;
+            _lastFlush = System.Diagnostics.Stopwatch.GetTimestamp();
         }
     }
 
@@ -650,13 +652,13 @@ public sealed partial class JobJournal : IDisposable
                 throw new IOException("The retained recovery journal exceeds its physical bound.");
             _stream.Write(line);
             _pendingBatched++;
-            if (sync || _pendingBatched >= 256 || DateTime.UtcNow - _lastFlush > TimeSpan.FromMilliseconds(500))
+            if (sync || _pendingBatched >= 256 || System.Diagnostics.Stopwatch.GetElapsedTime(_lastFlush) > TimeSpan.FromMilliseconds(500))
             {
                 _stream.Flush(flushToDisk: sync);
                 VerifyHeldName();
                 _archiveRecoveryLeaseReview?.Invoke();
                 _pendingBatched = 0;
-                _lastFlush = DateTime.UtcNow;
+                _lastFlush = System.Diagnostics.Stopwatch.GetTimestamp();
             }
         }
     }

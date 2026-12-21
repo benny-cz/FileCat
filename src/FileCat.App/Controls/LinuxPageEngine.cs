@@ -8,6 +8,19 @@ using FileCat.Core.Content;
 
 namespace FileCat.App.Controls;
 
+/// <summary>What FileCat did with GTK's own AT-SPI bridge before its first page (release finding F12).</summary>
+internal enum GtkAccessibilityBridge
+{
+    /// <summary>No page has been built yet.</summary>
+    NotAttempted,
+    /// <summary>Closed, with its hooks for embedded windows cleared.</summary>
+    Closed,
+    /// <summary>No AT-SPI bridge library, or one without the functions this needs: there is nothing to close.</summary>
+    NotPresent,
+    /// <summary>ATK's classes are not laid out as this code knows them, so the bridge was left as GTK started it.</summary>
+    LeftOpen,
+}
+
 /// <summary>
 /// WebKitGTK (Linux) behind <see cref="PageView"/> (D-51). The view lives on the GTK thread Avalonia keeps for its own
 /// GTK use (one GTK thread per process), inside a GtkPlug whose X window Avalonia's native control host takes in.
@@ -25,6 +38,7 @@ internal sealed unsafe partial class LinuxPageEngine : IPageEngine
     private static readonly ConcurrentDictionary<nint, ScriptRequest> ScriptRequests = new();
     private sealed record ScriptRequest(TaskCompletionSource<string?> Done);
     private static readonly Lazy<string?> s_missing = new(() => Native.Load());
+    private static int s_bridge;
 
     private readonly nint _id;
     private nint _context, _view, _window;
@@ -57,6 +71,20 @@ internal sealed unsafe partial class LinuxPageEngine : IPageEngine
 
     /// <summary>Why WebKitGTK cannot be used here, or null when it can.</summary>
     public static string? Unavailable => s_missing.Value;
+
+    /// <summary>What became of GTK's own AT-SPI bridge in this process before its first page (release finding F12).</summary>
+    internal static GtkAccessibilityBridge AccessibilityBridge => (GtkAccessibilityBridge)Volatile.Read(ref s_bridge);
+
+    /// <summary>
+    /// AtkPlugClass and AtkSocketClass are an AtkObjectClass followed by one function pointer, the hook the AT-SPI bridge
+    /// sets (get_object_id, embed). Only in that layout does FileCat clear those hooks (release finding F12).
+    /// </summary>
+    internal static bool HookAfterObjectClass(uint objectClass, uint plugClass, uint socketClass, int pointerSize) =>
+        objectClass > 0 && objectClass % (uint)pointerSize == 0 &&
+        plugClass == objectClass + (uint)pointerSize && socketClass == objectClass + (uint)pointerSize;
+
+    /// <summary>Tests: whether ATK's plug and socket hooks are empty, so that no AT-SPI bridge stands behind them.</summary>
+    internal static Task<bool> AtkHooksClearForTestsAsync() => OnGtk(Native.AtkHooksClear);
 
     /// <summary>
     /// Ubuntu 24.04 and later can route an unprofiled process into a generic user-namespace profile which denies the
@@ -312,6 +340,13 @@ internal sealed unsafe partial class LinuxPageEngine : IPageEngine
 
     private nint Build(bool offscreen)
     {
+        if (s_bridge == (int)GtkAccessibilityBridge.NotAttempted)
+        {
+            var bridge = Native.CloseAccessibilityBridge();
+            Volatile.Write(ref s_bridge, (int)bridge);
+            if (bridge == GtkAccessibilityBridge.LeftOpen)
+                Core.Diagnostics.AppLog.Warn("Web page engine: ATK's classes are not laid out as expected, so GTK's accessibility bridge was left open.");
+        }
         Native.PrepareEnvironment();
         _context = Native.webkit_web_context_new_ephemeral();
         if (_context == 0) return 0;
@@ -711,6 +746,24 @@ internal sealed unsafe partial class LinuxPageEngine : IPageEngine
         public static delegate* unmanaged[Cdecl]<nint, uint*, int> gdk_event_get_keyval;
         public static delegate* unmanaged[Cdecl]<nint, uint*, int> gdk_event_get_state;
         public static delegate* unmanaged[Cdecl]<uint, nint, nint, uint> g_timeout_add;
+        // Optional: GTK's own AT-SPI bridge, closed before the first page (release finding F12).
+        public static delegate* unmanaged[Cdecl]<void> atk_bridge_adaptor_cleanup;
+        public static delegate* unmanaged[Cdecl]<nuint> atk_object_get_type;
+        public static delegate* unmanaged[Cdecl]<nuint> atk_plug_get_type;
+        public static delegate* unmanaged[Cdecl]<nuint> atk_socket_get_type;
+        public static delegate* unmanaged[Cdecl]<nuint, TypeQuery*, void> g_type_query;
+        public static delegate* unmanaged[Cdecl]<nuint, nint> g_type_class_ref;
+
+        /// <summary>GLib's GTypeQuery.</summary>
+        [StructLayout(LayoutKind.Sequential)]
+        public struct TypeQuery
+        {
+            public nuint Type;
+            public nint Name;
+            public uint ClassSize;
+            public uint InstanceSize;
+        }
+
         // Optional: without them the keyboard stays where the X server has it.
         public static delegate* unmanaged[Cdecl]<nint> gdk_display_get_default;
         public static delegate* unmanaged[Cdecl]<nint, nint> gdk_x11_display_get_xdisplay;
@@ -907,6 +960,21 @@ internal sealed unsafe partial class LinuxPageEngine : IPageEngine
                 gdk_event_get_keyval = (delegate* unmanaged[Cdecl]<nint, uint*, int>)NativeLibrary.GetExport(gdk, "gdk_event_get_keyval");
                 gdk_event_get_state = (delegate* unmanaged[Cdecl]<nint, uint*, int>)NativeLibrary.GetExport(gdk, "gdk_event_get_state");
                 g_timeout_add = (delegate* unmanaged[Cdecl]<uint, nint, nint, uint>)NativeLibrary.GetExport(glib, "g_timeout_add");
+                if (NativeLibrary.TryLoad("libatk-bridge-2.0.so.0", out nint atkBridge) && NativeLibrary.TryLoad("libatk-1.0.so.0", out nint atk) &&
+                    NativeLibrary.TryGetExport(atkBridge, "atk_bridge_adaptor_cleanup", out nint bridgeCleanup) &&
+                    NativeLibrary.TryGetExport(atk, "atk_object_get_type", out nint objectType) &&
+                    NativeLibrary.TryGetExport(atk, "atk_plug_get_type", out nint plugType) &&
+                    NativeLibrary.TryGetExport(atk, "atk_socket_get_type", out nint socketType) &&
+                    NativeLibrary.TryGetExport(gobject, "g_type_query", out nint typeQuery) &&
+                    NativeLibrary.TryGetExport(gobject, "g_type_class_ref", out nint classRef))
+                {
+                    atk_bridge_adaptor_cleanup = (delegate* unmanaged[Cdecl]<void>)bridgeCleanup;
+                    atk_object_get_type = (delegate* unmanaged[Cdecl]<nuint>)objectType;
+                    atk_plug_get_type = (delegate* unmanaged[Cdecl]<nuint>)plugType;
+                    atk_socket_get_type = (delegate* unmanaged[Cdecl]<nuint>)socketType;
+                    g_type_query = (delegate* unmanaged[Cdecl]<nuint, TypeQuery*, void>)typeQuery;
+                    g_type_class_ref = (delegate* unmanaged[Cdecl]<nuint, nint>)classRef;
+                }
                 if (NativeLibrary.TryLoad("libX11.so.6", out nint x11) &&
                     NativeLibrary.TryGetExport(gdk, "gdk_display_get_default", out nint defaultDisplay) &&
                     NativeLibrary.TryGetExport(gdk, "gdk_x11_display_get_xdisplay", out nint xdisplay) &&
@@ -999,6 +1067,45 @@ internal sealed unsafe partial class LinuxPageEngine : IPageEngine
             foreach (var (name, _) in SafeSettings)
                 if (NativeLibrary.TryGetExport(webkit, name, out nint setter)) Setters[name] = setter;
             return Setters.ContainsKey("webkit_settings_set_enable_javascript") ? null : "This WebKitGTK cannot turn scripts off.";
+        }
+
+        /// <summary>
+        /// Release finding F12. GTK starts its own AT-SPI bridge in every GTK 3 program. While a screen reader or another
+        /// AT-SPI client is connected, the bridge keeps a key listener in GTK, and it drops that listener when the last
+        /// client leaves. Its key callback waits for a D-Bus reply, and a client's leaving can be handled during that wait:
+        /// GTK then reads the listener the bridge has just freed, and FileCat crashes with a key in the page view. The
+        /// bridge offers screen readers nothing here (GTK's application object has no children with a page open, and it
+        /// showed as a second, empty "filecat" application), so it is closed on the GTK thread before the first page.
+        /// GTK's own file dialogs, which Avalonia uses only where no file-dialog portal runs, lose screen-reader access
+        /// with it. The bridge leaves its hooks for embedded windows pointing at the data it frees (at-spi2-core 2.52, as in
+        /// Ubuntu 24.04), which crashed the page's GtkPlug as it was shown: those hooks are cleared as well, and nothing is
+        /// touched unless ATK's classes have the layout <see cref="HookAfterObjectClass"/> accepts.
+        /// </summary>
+        public static GtkAccessibilityBridge CloseAccessibilityBridge()
+        {
+            if (atk_bridge_adaptor_cleanup == null) return GtkAccessibilityBridge.NotPresent;
+            TypeQuery atkObject, plug, socket;
+            nuint plugType = atk_plug_get_type(), socketType = atk_socket_get_type();
+            g_type_query(atk_object_get_type(), &atkObject);
+            g_type_query(plugType, &plug);
+            g_type_query(socketType, &socket);
+            if (!HookAfterObjectClass(atkObject.ClassSize, plug.ClassSize, socket.ClassSize, IntPtr.Size))
+                return GtkAccessibilityBridge.LeftOpen;
+            nint plugClass = g_type_class_ref(plugType), socketClass = g_type_class_ref(socketType);
+            atk_bridge_adaptor_cleanup();
+            *(nint*)(plugClass + (nint)atkObject.ClassSize) = 0;   // AtkPlugClass.get_object_id
+            *(nint*)(socketClass + (nint)atkObject.ClassSize) = 0; // AtkSocketClass.embed
+            return GtkAccessibilityBridge.Closed;
+        }
+
+        /// <summary>Whether ATK's plug and socket hooks are empty; read only after the bridge was closed.</summary>
+        public static bool AtkHooksClear()
+        {
+            if (atk_object_get_type == null) return true;
+            TypeQuery atkObject;
+            g_type_query(atk_object_get_type(), &atkObject);
+            nint plugClass = g_type_class_ref(atk_plug_get_type()), socketClass = g_type_class_ref(atk_socket_get_type());
+            return *(nint*)(plugClass + (nint)atkObject.ClassSize) == 0 && *(nint*)(socketClass + (nint)atkObject.ClassSize) == 0;
         }
 
         /// <summary>

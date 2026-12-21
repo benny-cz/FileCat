@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using FileCat.App.Services;
 using FileCat.Core.State;
 
 namespace FileCat.App;
@@ -28,7 +29,9 @@ internal sealed partial class DesktopAdmission : IDisposable
         {
             // A terminal session that is starting or running a short job releases the account owner soon.
             return new DesktopAdmission(OperatingSystem.IsLinux()
-                ? LaunchAdmission.OpenInstalledLinux(TimeSpan.FromSeconds(10))
+                ? DesktopReleaseFeatures.FlatpakBridgeRoute
+                    ? LaunchAdmission.OpenInstalledFlatpak()
+                    : LaunchAdmission.OpenInstalledLinux(TimeSpan.FromSeconds(10))
                 : OperatingSystem.IsWindows()
                     ? LaunchAdmission.OpenInstalledWindows(Platform.Windows.WindowsLegacyProcessCensus.LegacyFileCatRunning,
                         TimeSpan.FromSeconds(10))
@@ -36,10 +39,15 @@ internal sealed partial class DesktopAdmission : IDisposable
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)
         {
+            if (!OperatingSystem.IsWindows() && DesktopReleaseFeatures.UnixStartupAlert)
+            {
+                refusal = StartupRefusalAlert.Format(ex, StartupRefusalAlert.PackageForThisProcess());
+                return null;
+            }
             refusal = OperatingSystem.IsLinux()
-                ? "FileCat Linux startup refused before profile writes: " + Core.State.LaunchGuardSetup.Explain(ex.Message)
+                ? "FileCat Linux startup refused before profile writes: " + Core.State.LaunchGuardSetup.Explain(ex)
                 : OperatingSystem.IsMacOS()
-                    ? "FileCat macOS startup refused before profile writes: " + Core.State.LaunchGuardSetup.Explain(ex.Message)
+                    ? "FileCat macOS startup refused before profile writes: " + Core.State.LaunchGuardSetup.Explain(ex)
                     : "FileCat did not start, and wrote nothing: " + ex.Message +
                   "\n\nClose other FileCat windows that may be older versions, or the FileCat window that is scanning a disk " +
                   "for deleted files, then start FileCat again.";
@@ -87,14 +95,17 @@ internal sealed partial class DesktopAdmission : IDisposable
     /// Windows: a GUI program has no console, so the refusal is also shown in a message box. Not when its error output is
     /// redirected (a test or script reads it there instead, and nobody would close the box).
     /// </summary>
-    internal static void ShowRefusal(string refusal)
+    internal static int ShowRefusal(string refusal)
     {
+        if (!OperatingSystem.IsWindows() && DesktopReleaseFeatures.UnixStartupAlert)
+            return StartupRefusalAlert.Refuse(refusal, Console.Error, StartupRefusalAlert.CanPresent, StartupRefusalAlert.Show);
         Console.Error.WriteLine(refusal);
-        if (!OperatingSystem.IsWindows() || Console.IsErrorRedirected) return;
+        if (!OperatingSystem.IsWindows() || Console.IsErrorRedirected) return 1;
         try { _ = MessageBox(0, refusal, "FileCat", 0x30 /* MB_ICONWARNING */ | 0x10000 /* MB_SETFOREGROUND */); }
         catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException)
         {
         }
+        return 1;
     }
 
     public void Dispose() => _launch.Dispose();

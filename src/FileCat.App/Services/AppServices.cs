@@ -41,6 +41,19 @@ public sealed class AppServices : IDisposable
             Settings = _sharedSettings.Load(out settingsStatus);
         }
         SettingsStatus = settingsStatus;
+        var appearanceResult = AppearanceCustomizationPolicy.Validate(Settings.Appearance, out string appearanceProblem);
+        if (appearanceResult != AppearanceValidationResult.Valid)
+        {
+            // A hand-edited but parseable appearance must not reach Avalonia's Color.Parse, a glob matcher or a font
+            // constructor. Keep the primary bytes untouched. Its last valid backup supplies appearance where possible.
+            var backup = JsonFileStore.Load(paths.SettingsFile + ".bak", StateJsonContext.Default.AppSettings,
+                AppSettings.CurrentSchema, () => new AppSettings(), out _);
+            Settings.Appearance = AppearanceCustomizationPolicy.Validate(backup.Appearance, out _) == AppearanceValidationResult.Valid
+                ? backup.Appearance : new AppearanceCustomization();
+            SettingsStatus = appearanceResult == AppearanceValidationResult.NewerSchema
+                ? StateLoadStatus.NewerSchemaReadOnly : StateLoadStatus.UnavailableReadOnly;
+            AppearanceWarning = appearanceProblem;
+        }
         if (OperatingSystem.IsWindows())
         {
             try
@@ -252,7 +265,13 @@ public sealed class AppServices : IDisposable
             maxCache: metadataCacheSize, ownership: ownership, names: PrincipalNames, fileRecords: Platform.FileRecords);
         // Checksums and signatures beside files (D-57): results kept in the cache folder; trusted minisign keys in the keys
         // folder (made now, so the advice that names it points to a folder that is there).
-        try { Directory.CreateDirectory(KeyDirectory); }
+        // Its user's alone on Linux and macOS, as FileCat's other folders: the process umask made it group-writable (0775,
+        // RC rehearsal, 18 December 2026). A folder an earlier version made keeps its mode; its parent is 0700.
+        try
+        {
+            if (OperatingSystem.IsWindows()) Directory.CreateDirectory(KeyDirectory);
+            else Directory.CreateDirectory(KeyDirectory, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
         var verification = new Core.Verification.VerificationService(
             new Core.Verification.VerificationCache(Path.Combine(paths.CacheDirectory, "verification.jsonl")),
@@ -404,6 +423,8 @@ public sealed class AppServices : IDisposable
     /// <summary>Public keys FileCat trusts for signatures beside files (minisign's .pub files), in the profile.</summary>
     public string KeyDirectory => Paths.KeysDirectory;
     public StateLoadStatus SettingsStatus { get; }
+    /// <summary>A rejected appearance profile is displayed from the last valid backup and its primary stays read-only.</summary>
+    public string? AppearanceWarning { get; }
     public HistoryState History { get; }
     public StateLoadStatus HistoryStatus { get; }
     public IndexMemoryBudget ListingIndexes { get; internal set; } = IndexMemoryBudget.Shared;
@@ -549,8 +570,11 @@ public sealed class AppServices : IDisposable
     /// with none qualified this is null and native archive writing stays unavailable, with its reason, while reading continues.
     /// </summary>
     internal static Core.Archives.ArchiveJobBackends? ProductionArchiveBackends() =>
-        Core.Archives.ArchiveWriteRoutes.Compose(Core.Archives.ArchiveWriteRoutes.Qualified, RouteRuntime(),
-            format => PlatformArchiveBackend(format, Environment.ProcessPath!), FileSystemOf, PlatformTargetProblem);
+        // A sandboxed worker has not been shown to retain the host machine and account locks until retirement
+        // after the UI dies. Do not register any writing format in this development-only Flatpak route.
+        DesktopReleaseFeatures.FlatpakBridgeRoute ? null :
+            Core.Archives.ArchiveWriteRoutes.Compose(Core.Archives.ArchiveWriteRoutes.Qualified, RouteRuntime(),
+                format => PlatformArchiveBackend(format, Environment.ProcessPath!), FileSystemOf, PlatformTargetProblem);
 
     /// <summary>
     /// The runtime the routes are listed for: this process's own, unless it runs emulated (an x64 build on an Arm64
@@ -648,21 +672,48 @@ public sealed class AppServices : IDisposable
     /// <summary>
     /// A state file could not be saved: what the user should be told, once per file per session (the layout is saved
     /// every minute, and a full disk or a folder made read-only would otherwise say so every minute). Raised on the
-    /// thread that tried; FileCat keeps trying at the next change.
+    /// thread that tried; FileCat retries on later changes, with Linux volume refusals rate limited.
     /// </summary>
     public event Action<string>? StateSaveFailed;
 
     private readonly HashSet<string> _saveFailuresReported = [];
+    private readonly Dictionary<string, (Type Type, string Message)> _saveFailuresLogged = [];
 
-    /// <summary>Logs a failed save of <paramref name="what"/> and tells the user the first time it happens.</summary>
+    /// <summary>Logs a failed save without flooding the log for one persistent cause; tells the user once per session.</summary>
     public void ReportSaveFailure(string what, Exception ex)
     {
-        AppLog.Error($"Saving {what} failed", ex);
+        bool notify;
         lock (_saveFailuresReported)
-            if (!_saveFailuresReported.Add(what)) return;
+        {
+            // These writers report a verified success below, so a later recurrence can be logged again.
+            bool coalesce = what is "settings" or "history" or "window layout";
+            bool log = !coalesce || !_saveFailuresLogged.TryGetValue(what, out var previous) ||
+                previous.Type != ex.GetType() || previous.Message != ex.Message;
+            if (log)
+            {
+                if (coalesce) _saveFailuresLogged[what] = (ex.GetType(), ex.Message);
+                AppLog.Error($"Saving {what} failed", ex);
+            }
+            notify = _saveFailuresReported.Add(what);
+        }
+        if (!notify) return;
         StateSaveFailed?.Invoke(ProcessAuthority.IsElevatedOrRoot
             ? ElevatedSaveNotice(what, OperatingSystem.IsWindows())
-            : $"FileCat could not save its {what}: {ex.Message} It keeps trying; until it can, changes to them will not survive a restart.");
+            : $"FileCat could not save its {what}: {ex.Message} It keeps trying; until it can, changes to them will not survive a restart." +
+              LocalStateVolumeRepairAdvice(Paths, ex));
+    }
+
+    internal static string LocalStateVolumeRepairAdvice(AppPaths paths, Exception ex) =>
+        OperatingSystem.IsLinux() && ex.Message.Contains("needs a verified local state volume", StringComparison.Ordinal)
+            ? " State directory: " + Formatters.SafeName(paths.SettingsDirectory) +
+              ". Choose a private, verified local location with --data <directory> or XDG_CONFIG_HOME and XDG_DATA_HOME before launch. " +
+              "State moved to an unencrypted location will be stored unencrypted."
+            : string.Empty;
+
+    /// <summary>Let a later failure be logged again after this state has saved successfully.</summary>
+    internal void ReportSaveSucceeded(string what)
+    {
+        lock (_saveFailuresReported) _saveFailuresLogged.Remove(what);
     }
 
     /// <summary>
@@ -677,6 +728,8 @@ public sealed class AppServices : IDisposable
     private readonly SharedStateFile<AppSettings>? _sharedSettings;
     private readonly SharedStateFile<HistoryState> _sharedHistory;
     private readonly AccountMutationCoordinator? _mutationCoordinator;
+    private readonly StateVolumeSaveRetryGate _settingsSaveRetry = new();
+    private readonly StateVolumeSaveRetryGate _historySaveRetry = new();
 
     /// <summary>One hold on the machine-wide exclusive scan, or null with the reason it cannot be had now.</summary>
     internal delegate IDisposable? DeviceScanAdmission(out string? refusal);
@@ -731,13 +784,20 @@ public sealed class AppServices : IDisposable
 
     public void SaveSettings()
     {
-        if (!SettingsReadOnly)
+        if (!SettingsReadOnly && _settingsSaveRetry.ShouldAttempt(LinuxVolumeTypeMayPermitRetry))
         {
             try { WriteSettings(); }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { ReportSaveFailure("settings", ex); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                _settingsSaveRetry.Failed(ex);
+                ReportSaveFailure("settings", ex);
+            }
         }
         AnnounceStateSaved();
     }
+
+    private bool LinuxVolumeTypeMayPermitRetry() =>
+        !OperatingSystem.IsLinux() || WorkspaceAutosaveSlot.LinuxStateVolumeTypeMayPermitRetry(Paths.SettingsDirectory);
 
     internal void WriteSettings()
     {
@@ -747,6 +807,8 @@ public sealed class AppServices : IDisposable
             if (OperatingSystem.IsWindows() && _windowsSettings is not null) _windowsSettings.Save(Settings);
             else _sharedSettings!.Save(Settings);
         });
+        _settingsSaveRetry.Succeeded();
+        ReportSaveSucceeded("settings");
     }
 
     /// <summary>Saved filters for <c>@name</c> in masks; looked up at parse time, so edits apply to the next mask.</summary>
@@ -755,10 +817,14 @@ public sealed class AppServices : IDisposable
 
     public void SaveHistory()
     {
-        if (!HistoryReadOnly)
+        if (!HistoryReadOnly && _historySaveRetry.ShouldAttempt(LinuxVolumeTypeMayPermitRetry))
         {
             try { WriteHistory(); }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { ReportSaveFailure("history", ex); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                _historySaveRetry.Failed(ex);
+                ReportSaveFailure("history", ex);
+            }
         }
         AnnounceStateSaved();
     }
@@ -767,6 +833,8 @@ public sealed class AppServices : IDisposable
     {
         if (HistoryReadOnly) throw new IOException("The FileCat bookmark store is read-only.");
         SaveWithMutationOwner(() => _sharedHistory.Save(History));
+        _historySaveRetry.Succeeded();
+        ReportSaveSucceeded("history");
     }
 
     internal void WriteImportedWorkspace(string path, WorkspaceState state) =>

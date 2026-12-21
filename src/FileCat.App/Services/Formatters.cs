@@ -30,6 +30,15 @@ public static class Formatters
     /// <summary>Size with a unit for sentences and status lines ("85 bytes", "12.4 MB").</summary>
     public static string SizeWithUnit(long bytes) => bytes < 0 ? "unknown size" : bytes < 1024 ? (bytes == 1 ? "1 byte" : bytes.ToString("N0", CultureInfo.CurrentCulture) + " bytes") : bytes < 1_000_000 ? (bytes / 1024.0).ToString("0.#", CultureInfo.CurrentCulture) + " KB" : Size(bytes);
 
+    /// <summary>
+    /// A data rate with its unit for status lines ("512 bytes/s", "102.4 KB/s", "2.86 MB/s"). The panels' compact size
+    /// has no unit below a megabyte, which read "10,229/s" and "limited to 104,857/s" (RC rehearsal, 18 December 2026).
+    /// </summary>
+    public static string Rate(double bytesPerSecond) =>
+        !double.IsFinite(bytesPerSecond) || bytesPerSecond <= 0 ? "0 bytes/s"
+        : bytesPerSecond < 1 ? "<1 byte/s"
+        : SizeWithUnit(bytesPerSecond >= long.MaxValue ? long.MaxValue : (long)Math.Round(bytesPerSecond)) + "/s";
+
     /// <summary>Actual data bytes per elapsed run time, excluding logical rename or skipped-byte progress.</summary>
     internal static string? AverageDataRate(long bytes, TimeSpan elapsed)
     {
@@ -192,6 +201,35 @@ public static class Formatters
     }
 
     public static string SafeName(string name) => DisplayNameEscaping.Escape(name);
+
+    internal const char ZeroWidthSpace = '\u200B';
+    internal const char WordJoiner = '\u2060';
+
+    /// <summary>
+    /// Display text for a (display-escaped) path in wrapped text: a line can break after a separator, never between a
+    /// drive's colon and its separator and never inside a name. Unicode line breaking otherwise finds no break in
+    /// "C:\long\path" except after "C:", and then splits names at any character. An escape that <see cref="SafeName"/>
+    /// wrote ("\u202E") is not a separator: a line broken after its backslash would show one. For drawing only:
+    /// accessible names, tool tips, copies and comparisons keep the plain text.
+    /// </summary>
+    public static string WrappablePath(string text)
+    {
+        if (text.IndexOfAny(['\\', '/']) < 0) return text;
+        var builder = new System.Text.StringBuilder(text.Length + 16);
+        for (int i = 0; i < text.Length;)
+        {
+            char c = text[i];
+            int unit = c == '\\' ? DisplayNameEscaping.DisplayedUnit(text.AsSpan(i)) : 1;
+            builder.Append(text, i, unit);
+            i += unit;
+            if (i >= text.Length) break;
+            char next = text[i];
+            bool nextIsSeparator = next is '\\' or '/';
+            if (c == ':' && nextIsSeparator) builder.Append(WordJoiner);
+            else if (unit == 1 && (c is '\\' or '/') && !nextIsSeparator && !char.IsWhiteSpace(next)) builder.Append(ZeroWidthSpace);
+        }
+        return builder.ToString();
+    }
 
     /// <summary>Speech-friendly evidence for characters escaped by <see cref="SafeName(string)"/>.</summary>
     public static string? DescribeHiddenNameCharacters(string name) => DisplayNameEscaping.DescribeHiddenNameCharacters(name);

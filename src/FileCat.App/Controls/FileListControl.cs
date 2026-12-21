@@ -15,6 +15,7 @@ using FileCat.App.ViewModels;
 using FileCat.Core.Listing;
 using FileCat.Core.Resources;
 using FileCat.Core.Search;
+using FileCat.Core.State;
 
 namespace FileCat.App.Controls;
 
@@ -184,6 +185,9 @@ public sealed partial class FileListControl : Control
     private IBrush _focusBorder = Brushes.Blue, _focusInactive = Brushes.Gray, _grid = Brushes.LightGray, _headerText = Brushes.Black;
     private IBrush _accent = Brushes.Blue, _error = Brushes.Red;
     private IBrush? _columnRules;
+    private PanelHighlightMatcher? _highlightMatcher;
+    private readonly Dictionary<string, HighlightBrushes> _highlightBrushes = new(StringComparer.Ordinal);
+    private sealed record HighlightBrushes(IBrush ActiveName, IBrush InactiveName, IBrush? Background, string? IconColor);
 
     public FileListControl()
     {
@@ -576,6 +580,7 @@ public sealed partial class FileListControl : Control
                 oldTab.Listing.Changed -= OnListingChanged;
                 oldTab.ColumnsChanged -= OnColumnsChanged;
                 oldTab.ExplicitSortRequested -= OnExplicitSortRequested;
+                oldTab.PropertyChanged -= OnTabPropertyChanged;
             }
             if (_identityPanel is not null) _identityPanel.PropertyChanged -= OnPanelIdentityChanged;
             _identityPanel = null;
@@ -599,6 +604,7 @@ public sealed partial class FileListControl : Control
                 }
                 tab.ColumnsChanged += OnColumnsChanged;
                 tab.ExplicitSortRequested += OnExplicitSortRequested;
+                tab.PropertyChanged += OnTabPropertyChanged;
                 _identityPanel = tab.Panel;
                 if (_viewEventsAttached) _identityPanel.PropertyChanged += OnPanelIdentityChanged;
                 _columns = tab.Columns;
@@ -612,6 +618,7 @@ public sealed partial class FileListControl : Control
             }
             _widthOverrides.Clear();
             ClearTextCache();
+            RefreshHighlightRules();
             WithdrawTip();
             _cachedStore = _listing?.Store;
             _topRow = 0;
@@ -687,6 +694,15 @@ public sealed partial class FileListControl : Control
     {
         ClearTextCache();
         ResolveBrushes();
+        RefreshHighlightRules();
+        InvalidateVisual();
+    }
+
+    private void OnTabPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs change)
+    {
+        if (change.PropertyName != nameof(TabViewModel.HighlightNameKey)) return;
+        ClearTextCache();
+        RefreshHighlightRules();
         InvalidateVisual();
     }
 
@@ -733,6 +749,7 @@ public sealed partial class FileListControl : Control
         Formatters.DateFormatChanged += OnDateFormatChanged;
         UpdateDateScale(); // the format may have changed while this list was not shown
         ResolveBrushes();
+        RefreshHighlightRules();
         RefreshGitStatuses();
         RestoreVisitViewport();
         _automationPeer?.QueueUpdate(ListingChange.Rows | ListingChange.Focus | ListingChange.Marks);
@@ -857,6 +874,33 @@ public sealed partial class FileListControl : Control
         _headerText = B("FcHeaderText", _text);
         _accent = B("FcActiveAccent", Brushes.Blue);
         _error = B("FcError", Brushes.Red);
+    }
+
+    private void RefreshHighlightRules()
+    {
+        _highlightBrushes.Clear();
+        var rules = ThemeManager.PanelHighlightRules;
+        _highlightMatcher = rules.Count == 0 || ThemeManager.SystemHighContrastActive
+            ? null : new PanelHighlightMatcher(rules, Tab?.HighlightNameKey);
+        if (_highlightMatcher is null) return;
+        var palette = ThemeManager.Current;
+        var window = Color.Parse(palette.Window);
+        var activePanel = ThemeManager.Opaque(Color.Parse(palette.Panel), window);
+        var inactivePanel = ThemeManager.Opaque(Color.Parse(palette.PanelInactive), window);
+        foreach (var rule in rules.Where(rule => rule.Enabled))
+        {
+            Color? fill = rule.BackgroundColor is { } color ? Color.Parse(color) : null;
+            IBrush NameOn(Color panel)
+            {
+                Color surface = fill is { } background ? ThemeManager.Opaque(background, panel) : panel;
+                Color requested = Color.Parse(rule.NameColor);
+                Color shown = ThemeManager.Opaque(requested, surface);
+                return new SolidColorBrush(ThemeManager.Contrast(shown, surface) >= 4.5
+                    ? requested : Color.Parse(ThemeManager.OnColor(surface.ToString())));
+            }
+            _highlightBrushes[rule.Id] = new HighlightBrushes(NameOn(activePanel), NameOn(inactivePanel),
+                fill is { } backgroundColor ? new SolidColorBrush(backgroundColor) : null, rule.IconColor);
+        }
     }
 
     // ---- Listing notifications ------------------------------------------------------------------------------
@@ -1307,9 +1351,14 @@ public sealed partial class FileListControl : Control
     /// keeps too, its icon being dimmed instead; then hidden, folder, archive, and program colors.
     /// </summary>
     internal IBrush NameBrush(in EntryData e, bool marked, bool cursor) =>
+        NameBrush(e, marked, cursor, _highlightMatcher?.FirstMatch(e));
+
+    private IBrush NameBrush(in EntryData e, bool marked, bool cursor, PanelHighlightRule? rule) =>
         marked ? (cursor ? _focusMarkedText : _markedText)
         : cursor ? _focusText
         : e.Has(EntryFlags.Unavailable) ? _dim
+        : rule is not null && _highlightBrushes.TryGetValue(rule.Id, out var highlight)
+            ? IsActivePanel ? highlight.ActiveName : highlight.InactiveName
         : e.Has(EntryFlags.Encrypted) ? _encrypted
         : e.Has(EntryFlags.Compressed) ? _compressed
         : e.Has(EntryFlags.Hidden) || e.Has(EntryFlags.System) ? _dim
@@ -1334,14 +1383,21 @@ public sealed partial class FileListControl : Control
         bool cursor = focused && active;
         var rowRect = new Rect(0, y, width, _rowHeight);
 
+        var highlight = _highlightMatcher?.FirstMatchWithIndex(e);
+        HighlightBrushes? highlightBrushes = highlight is { } matched && _highlightBrushes.TryGetValue(matched.Rule.Id, out var brushes)
+            ? brushes : null;
+
+        if (!marked && !cursor && highlightBrushes?.Background is { } rowBackground)
+            dc.FillRectangle(rowBackground, rowRect);
         if (marked) dc.FillRectangle(_markedBg, rowRect);
         if (cursor) dc.FillRectangle(_focusBg, rowRect);
         if (marked) dc.FillRectangle(cursor ? _focusMarkedText : _markedText, new Rect(0, y + 1, 3, _rowHeight - 2));
 
-        IBrush textBrush = NameBrush(e, marked, cursor);
-        int style = marked ? (cursor ? 9 : 1) : cursor ? 2 : ReferenceEquals(textBrush, _dim) ? 3 : ReferenceEquals(textBrush, _dir) ? 4
-            : ReferenceEquals(textBrush, _archive) ? 5 : ReferenceEquals(textBrush, _exec) ? 6
-            : ReferenceEquals(textBrush, _compressed) ? 7 : ReferenceEquals(textBrush, _encrypted) ? 8 : 0;
+        IBrush ordinaryBrush = NameBrush(e, marked, cursor, rule: null);
+        IBrush highlightedNameBrush = NameBrush(e, marked, cursor, highlight?.Rule);
+        int ordinaryStyle = marked ? (cursor ? 9 : 1) : cursor ? 2 : ReferenceEquals(ordinaryBrush, _dim) ? 3 : ReferenceEquals(ordinaryBrush, _dir) ? 4
+            : ReferenceEquals(ordinaryBrush, _archive) ? 5 : ReferenceEquals(ordinaryBrush, _exec) ? 6
+            : ReferenceEquals(ordinaryBrush, _compressed) ? 7 : ReferenceEquals(ordinaryBrush, _encrypted) ? 8 : 0;
         var typeface = marked ? _boldTypeface : _typeface;
         MetadataRowContext? metadataContext = null;
         MetadataCellPresentation MetadataCell(string id)
@@ -1360,6 +1416,9 @@ public sealed partial class FileListControl : Control
         for (int i = 0; i < _columns.Length; i++)
         {
             var c = _columns[i];
+            IBrush textBrush = i == 0 ? highlightedNameBrush : ordinaryBrush;
+            int style = i == 0 && !marked && !cursor && highlightBrushes is not null && highlight is { } custom
+                ? 10 + custom.Index : ordinaryStyle;
             double colX = _columnX[i];
             double colW = _columnW[i];
             if (colX + colW < _horizontalOffset || colX > _horizontalOffset + width)
@@ -1379,6 +1438,10 @@ public sealed partial class FileListControl : Control
                 var shellOverlay = _gitStatuses is not { TrackedOnly: false } || git != GitStatusKind.None
                     ? null : icons?.ShellOverlayIcon(e, Tab!.Location, git);
                 var icon = shellOverlay ?? icons?.GetIcon(e, Tab!.Location);
+                if (!marked && !cursor && icon is not null && highlightBrushes?.IconColor is { } iconColor)
+                    icon = icon is DrawingImage && shellOverlay is null
+                        ? icons!.VectorForRule(IconProvider.Classify(e), iconColor)
+                        : icons?.TintForRule(icon, iconColor) ?? icon;
                 if (icon is not null)
                 {
                     var iconRect = new Rect(iconX, y + (_rowHeight - IconSize) / 2, IconSize, IconSize);
@@ -1447,7 +1510,8 @@ public sealed partial class FileListControl : Control
 
     private void RenderEmptyState(DrawingContext dc, ListingModel listing, int count, double width, double height)
     {
-        int realRows = count - (listing.HasParentRow ? 1 : 0);
+        bool parentShown = listing.HasParentRow && listing.QuickNameFilter is null;
+        int realRows = count - (parentShown ? 1 : 0);
         string? message = null;
         IBrush brush = _muted;
         if (listing.State == ListingState.Failed)
@@ -1461,7 +1525,9 @@ public sealed partial class FileListControl : Control
         }
         else if (realRows <= 0 && listing.State == ListingState.Complete)
         {
-            message = listing.Filter is not null && listing.TotalCount > 0
+            message = listing.QuickNameFilter is not null
+                ? "No matching items.\nBackspace edits quick search; Esc shows all items."
+                : listing.Filter is not null && listing.TotalCount > 0
                 ? $"No items match the filter \"{listing.Filter.Text}\".\nEsc clears the filter."
                 : Core.Search.ResultSetProvider.IsWorkingSetList(listing.Location)
                     ? "No working sets yet.\nF7 creates one; Ctrl+Shift+W adds marked items to a set."
@@ -1475,7 +1541,7 @@ public sealed partial class FileListControl : Control
             TextAlignment = TextAlignment.Center,
             MaxTextWidth = Math.Max(50, width - 40),
         };
-        double top = _headerHeight + (listing.HasParentRow ? _rowHeight : 0) + 24;
+        double top = _headerHeight + (parentShown ? _rowHeight : 0) + 24;
         dc.DrawText(ft, new Point(20, Math.Min(top, Math.Max(_headerHeight, height / 2 - ft.Height))));
     }
 
@@ -2315,8 +2381,10 @@ public sealed partial class FileListControl : Control
         if (listing.IsPartial) return "Listing incomplete. " + Formatters.SafeName(listing.Issues.LastOrDefault() ?? "Only part of this location is shown.") + " Use Refresh to try again.";
         if (listing.IsRefreshing) return "Refreshing. " + Formatters.SafeName(listing.LoadingProgress ?? "Current items remain available.");
         if (listing.LastRefreshError is { } error) return "Refresh failed. " + Formatters.SafeName(ListingModel.DescribeError(error)) + " Previously listed items are shown. Use Refresh to try again.";
-        string status = listing.VisibleCount > (listing.HasParentRow ? 1 : 0)
-            ? $"{listing.VisibleCount:N0} visible rows, {listing.TotalCount:N0} items."
+        bool parentShown = listing.HasParentRow && listing.QuickNameFilter is null;
+        string status = listing.VisibleCount > (parentShown ? 1 : 0)
+            ? $"{Formatters.Plural(listing.VisibleCount, "visible row", "visible rows")}, {Formatters.Plural(listing.TotalCount, "item", "items")}."
+            : listing.QuickNameFilter is not null ? "No matching items. Backspace edits quick search; Escape shows all items."
             : listing.Filter is not null ? "No items match the filter. Clear the filter to show other items."
             : !listing.ShowHidden && listing.TotalCount > 0 ? "All items are hidden. Enable Show hidden items to display them."
             : "Empty location.";
@@ -2347,8 +2415,11 @@ public sealed partial class FileListControl : Control
         // Tab status already maintains and caches complete mark statistics; this read performs no provider I/O.
         var marks = listing.GetMarkStats();
         string selection = marks.Count == 0 ? "No marked items. Commands use the focused item."
-            : $"{marks.Count:N0} marked items, {marks.HiddenByFilter:N0} hidden by filtering or Show hidden items.";
-        string filter = listing.Filter is { } mask ? " Filter: " + Formatters.SafeName(mask.Text) + "." : " No filter.";
+            : $"{Formatters.Plural(marks.Count, "marked item", "marked items")}, {marks.HiddenByFilter:N0} hidden by filtering or Show hidden items.";
+        string filter = listing.Filter is { } mask ? " Filter: " + Formatters.SafeName(mask.Text) + "."
+            : listing.QuickNameFilter is null ? " No filter." : string.Empty;
+        // The optional quick-search filter hides rows too; "No filter" alone told a screen-reader user nothing was hidden.
+        if (listing.QuickNameFilter is not null) filter += " Quick search shows only the matching items; Escape shows all.";
         return DescribeListingState() + " " + selection + filter + $" Sort: {listing.Sort.Field}, {(listing.Sort.Descending ? "descending" : "ascending")}. " +
             "The Review marked items command opens the complete selection, including hidden and offscreen marks. " +
             (PictureMode ? "Arrow keys move among picture tiles; thumbnails load for visible supported pictures only. "

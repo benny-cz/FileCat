@@ -28,10 +28,13 @@ param(
     # Two phases, as eng/publish.ps1: -PayloadOnly publishes and checks the payload and stops; a later -FromPayload run
     # (after signing) writes the archive and its SBOM from that payload.
     [switch]$PayloadOnly,
-    [switch]$FromPayload
+    [switch]$FromPayload,
+    # Also write the SBOM used to compile the separate Terminal Setup from these same payload bytes.
+    [switch]$SetupPayloadSbom
 )
 $ErrorActionPreference = 'Stop'
 if ($PayloadOnly -and $FromPayload) { throw '-PayloadOnly and -FromPayload are the two phases of one build; take one.' }
+if ($PayloadOnly -and $SetupPayloadSbom) { throw 'Generate the Setup SBOM with the final payload, after signing where applicable.' }
 $root = Split-Path -Parent $PSScriptRoot
 $out = if ([string]::IsNullOrWhiteSpace($ArtifactDirectory)) { Join-Path $root 'artifacts\terminal' } else { [IO.Path]::GetFullPath($ArtifactDirectory) }
 # Named apart from the desktop's publish\<rid>, so both payloads can share one artifact folder (the signing run's).
@@ -109,6 +112,7 @@ New-Item -ItemType Directory -Force -Path $out | Out-Null
 if ($FromPayload) {
     # The archive is made from the payload a -PayloadOnly run published (and a signing step may have signed since).
     if (-not (Test-Path -LiteralPath (Join-Path $pub 'filecat-tui.exe'))) { throw "-FromPayload needs the payload folder $pub that a -PayloadOnly run produced." }
+    if (-not (Test-Path -LiteralPath (Join-Path $pub 'filecat-tui-admin.exe'))) { throw "-FromPayload needs the native administrator launcher in $pub." }
 } else {
     if (Test-Path -LiteralPath $pub) { Remove-Item -LiteralPath $pub -Recurse -Force }
     # A self-contained, ReadyToRun build without startup hooks; the host renames its apphost to filecat-tui.exe and leaves
@@ -152,6 +156,14 @@ if ($FromPayload) {
     }
     Copy-Item -LiteralPath $workerImage -Destination (Join-Path $pub 'filecat-archive-worker.exe')
     Remove-Item -LiteralPath $workerPub -Recurse -Force
+    # A native console launcher cleans .NET runtime settings before an administrator token starts the managed apphost.
+    $launcherFolder = Join-Path $root 'src\FileCat.Terminal.WindowsHost\Windows'
+    $launcherIntermediate = Join-Path $out "terminal-admin-launcher\$Rid"
+    Invoke-Checked powershell.exe @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File',
+        (Join-Path $root 'eng\Build-PrivilegedBootstrap.ps1'), '-Component', 'TerminalAdministratorLauncher',
+        '-ProjectDirectory', $launcherFolder, '-OutputFile', (Join-Path $pub 'filecat-tui-admin.exe'),
+        '-IntermediateDirectory', $launcherIntermediate, '-Runtime', $Rid, '-Version', $Version,
+        '-SourceRevisionId', $sourceCommit)
     # Allows the confined archive worker to read only this owned portable runtime. Unlike FileCat.portable, this marker
     # does not move the terminal's shared account state beside the executable.
     New-Item -ItemType File -Path (Join-Path $pub 'FileCat.terminal-worker') -Force | Out-Null
@@ -198,6 +210,10 @@ $exe = Join-Path $pub 'filecat-tui.exe'
 $machine = Get-PeMachine $exe
 $expectedMachine = if ($Rid -eq 'win-arm64') { 0xAA64 } else { 0x8664 }
 if ($machine -ne $expectedMachine) { throw ('filecat-tui.exe is built for PE machine 0x{0:X4}, not {1}.' -f $machine, $Rid) }
+$worker = Join-Path $pub 'filecat-archive-worker.exe'
+if ((Get-PeMachine $worker) -ne $expectedMachine -or (Get-PeSubsystem $worker) -ne 2) { throw 'Unexpected terminal archive worker image.' }
+$admin = Join-Path $pub 'filecat-tui-admin.exe'
+if ((Get-PeMachine $admin) -ne $expectedMachine -or (Get-PeSubsystem $admin) -ne 3) { throw 'Unexpected native terminal administrator launcher.' }
 $hostArchitecture = [Runtime.InteropServices.RuntimeInformation]::OSArchitecture
 if ($Rid -eq 'win-x64' -or $hostArchitecture -eq [Runtime.InteropServices.Architecture]::Arm64) {
     $publishedVersion = (& $exe --version | Out-String).Trim()
@@ -222,6 +238,8 @@ $top = "filecat-tui-$Version"
 if (Test-Path -LiteralPath $stage) { Remove-Item -LiteralPath $stage -Recurse -Force }
 New-Item -ItemType Directory -Force -Path (Join-Path $stage $top) | Out-Null
 Copy-Item -Path (Join-Path $pub '*') -Destination (Join-Path $stage $top) -Recurse
+# Elevation is available only through the per-machine Setup. A portable copy cannot claim that protected path.
+Remove-Item -LiteralPath (Join-Path (Join-Path $stage $top) 'filecat-tui-admin.exe')
 $signature = Get-AuthenticodeSignature -LiteralPath (Join-Path $pub 'filecat-tui.exe')
 $signedLine = if ($signature.SignerCertificate) { 'Its executables and libraries carry an Authenticode signature.' } else { 'This archive is not signed.' }
 $readme = @"
@@ -231,7 +249,12 @@ Run it in Windows Terminal or another console with virtual-terminal support:
     filecat-tui.exe --left DIR --right DIR
 F1 lists every key; F10 quits.
 
-filecat-tui refuses to start as administrator, on a console without virtual-terminal support, while a FileCat
+Read-only administrator inspection is available from the separate per-machine FileCat Terminal Setup through its
+Start Menu entry or installed filecat-tui-admin.exe. The portable ZIP has no elevation entry. Direct administrator
+starts of filecat-tui.exe are refused. Elevated inspection cannot change files, launch a program, use a worker or
+load saved profiles.
+
+filecat-tui refuses to start without an interactive console or virtual-terminal support, while a FileCat
 scan holds the machine launch guard, or when it finds another FileCat process that does not take the guard (an
 older FileCat, for example). It keeps its state with the FileCat desktop app's, under %LOCALAPPDATA%\FileCat.
 $signedLine
@@ -249,7 +272,17 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 [IO.Compression.ZipFile]::CreateFromDirectory($stage, $zip, [IO.Compression.CompressionLevel]::Optimal, $false)
 Remove-Item -LiteralPath $stage -Recurse -Force
 $sums = Join-Path $out "SHA256SUMS-terminal-$Version-$Rid"
-$lines = foreach ($file in @($zip, $sbom)) { "$(Get-Sha256 $file)  $([IO.Path]::GetFileName($file))" }
+$assets = @($zip, $sbom)
+if ($SetupPayloadSbom) {
+    $innoVersion = (Get-Content -LiteralPath (Join-Path $root 'eng/toolchains/inno-setup.json') -Raw | ConvertFrom-Json).Version
+    $setupSbom = Join-Path $out "sbom-$Version-$Rid-terminal-setup-payload.spdx.json"
+    $extra = "licenses/InnoSetup-$innoVersion.txt=$(Join-Path $root "eng/installer/licenses/InnoSetup-$innoVersion.txt")"
+    Invoke-Checked dotnet @('run', '--project', (Join-Path $root 'eng\ArtifactSbom'), '-c', 'Release', '--',
+        $pub, (Join-Path $root 'licenses\terminal-windows-dependencies\index.json'), $Version, $Rid, 'terminal-setup-payload',
+        $sourceIdentity, $createdUtc, $setupSbom, $extra)
+    $assets += $setupSbom
+}
+$lines = foreach ($file in $assets) { "$(Get-Sha256 $file)  $([IO.Path]::GetFileName($file))" }
 [IO.File]::WriteAllText($sums, ($lines -join "`n") + "`n", [Text.UTF8Encoding]::new($false))
 Write-Output 'Done:'
-Get-Item -LiteralPath $zip, $sbom, $sums | Select-Object Name, Length
+Get-Item -LiteralPath ($assets + $sums) | Select-Object Name, Length

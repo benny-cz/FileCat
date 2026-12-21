@@ -185,6 +185,9 @@ try:
     assert hashlib.sha256(open(archive, "rb").read()).hexdigest() == before
     print("PASS complete encrypted Commit review and F3 evidence kept archive unchanged", flush=True)
     send(b"\r")
+    assert wait("Commit the edit to the archive? Y commits it"), "Commit confirmation absent"
+    assert hashlib.sha256(open(archive, "rb").read()).hexdigest() == before and not journals()
+    send(b"Y")
     end = time.monotonic() + 90
     while time.monotonic() < end:
         pump(0.1)

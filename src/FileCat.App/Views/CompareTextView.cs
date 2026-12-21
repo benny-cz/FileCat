@@ -14,6 +14,7 @@ using Avalonia.Media;
 using Avalonia.Media.TextFormatting;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using FileCat.App.Services;
 using FileCat.Core.Compare;
 
 namespace FileCat.App.Views;
@@ -35,6 +36,7 @@ internal sealed class CompareTextView : Grid, IDisposable
         SmallChange = 40, MinHeight = 16,
     };
     private int _generation, _revealRequest;
+    private string _contentFontName = ThemeManager.ContentFontFamily.Name;
     private bool _wrap, _disposed, _metricsQueued, _settingOffset;
     private double _extent, _paneWidth;
     private PendingReveal? _pendingReveal;
@@ -133,6 +135,20 @@ internal sealed class CompareTextView : Grid, IDisposable
 
     private IEnumerable<CompareTextRow> RealizedRows() => _rows.GetRealizedContainers()
         .SelectMany(c => c.GetVisualDescendants().OfType<CompareTextRow>());
+
+    internal void ContentFontChanged()
+    {
+        string family = ThemeManager.ContentFontFamily.Name;
+        if (_disposed || _contentFontName == family) return;
+        _contentFontName = family;
+        foreach (var row in RealizedRows())
+        {
+            if (row.LeftCell is { } left) left.FontFamily = ThemeManager.ContentFontFamily;
+            if (row.RightCell is { } right) right.FontFamily = ThemeManager.ContentFontFamily;
+        }
+        QueueMetrics();
+        if (_rows.SelectedIndex >= 0) RevealSelected();
+    }
 
     internal CompareSourceCell? SourceAt(Point point)
     {
@@ -614,7 +630,6 @@ internal sealed class CompareSourceCell : TemplatedControl
     // Grid can measure star cells at zero while resolving columns. Do not shape a 16K source
     // into one visual row per character before the actual readable pane width is known.
     internal const double MinimumShapingWidth = 80;
-    private static readonly FontFamily Mono = new("Cascadia Mono,Consolas,Menlo,DejaVu Sans Mono,monospace");
     private readonly CompareTextView _owner;
     private readonly IReadOnlyList<(int Start, int Length)>? _spans;
     private TextLayout? _sourceLayout;
@@ -651,7 +666,7 @@ internal sealed class CompareSourceCell : TemplatedControl
         Cursor = new Cursor(StandardCursorType.Ibeam);
         Margin = new Thickness(0, 2, 4, 2);
         Text = source;
-        FontFamily = Mono;
+        FontFamily = ThemeManager.ContentFontFamily;
         AutomationProperties.SetHelpText(this, "Read-only source text. Drag or Shift+click to select source characters; Ctrl+C copies them without line numbers. Alt+L opens complete source-line details.");
         var copySelected = new MenuItem { Header = "Copy selected text" };
         var copyLine = new MenuItem { Header = "Copy this source line" };

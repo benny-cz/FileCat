@@ -59,7 +59,7 @@ public static class SystemAppearanceReader
 
     private static OsAppearance? ReadLinux()
     {
-        string? gsettings = new[] { "/usr/bin/gsettings", "/bin/gsettings", "/usr/local/bin/gsettings" }.FirstOrDefault(File.Exists);
+        string? gsettings = FileCat.Core.Platform.SystemPrograms.Find("gsettings") ?? (File.Exists("/usr/local/bin/gsettings") ? "/usr/local/bin/gsettings" : null);
         if (gsettings is null) return null;
         var scheme = Run(gsettings, "get", "org.gnome.desktop.interface", "color-scheme");
         bool? dark = null;

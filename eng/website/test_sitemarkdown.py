@@ -223,13 +223,17 @@ class Leaks(unittest.TestCase):
 
 def site_documents():
     docs = {
-        "eng/website/content/home.md": (REPO / "eng/website/content/home.md"),
-        "docs/DOWNLOAD.md": REPO / "docs/DOWNLOAD.md",
-        "docs/PRIVACY.md": REPO / "docs/PRIVACY.md",
-        "SECURITY.md": REPO / "SECURITY.md",
+        "eng/website/content/home.md": ("release", "contact", "video1", "video2"),
+        "eng/website/content/filecat-tui.md": ("video3",),
+        "eng/website/content/video1.md": ("video",),
+        "eng/website/content/video2.md": ("video",),
+        "eng/website/content/video3.md": ("video",),
+        "docs/DOWNLOAD.md": (),
+        "docs/PRIVACY.md": (),
+        "SECURITY.md": (),
     }
     for notes in sorted((REPO / "docs" / "release").glob("*/RELEASE_NOTES_*.md")):
-        docs[notes.relative_to(REPO).as_posix()] = notes
+        docs[notes.relative_to(REPO).as_posix()] = ()
     return docs
 
 
@@ -237,12 +241,13 @@ class SiteDocuments(unittest.TestCase):
     """Every document the website renders: nothing leaks, and every in-page link has its heading."""
 
     def test_every_site_document_renders_cleanly(self):
-        directives = {"release": "<p>r</p>", "contact": "<p>c</p>"}
-        for name, path in site_documents().items():
+        for name, expected_directives in site_documents().items():
             with self.subTest(document=name):
-                text = path.read_text(encoding="utf-8")
+                text = (REPO / name).read_text(encoding="utf-8")
+                directives = {directive: f"<p>{directive}</p>" for directive in expected_directives}
                 doc = md.render(text, directives=directives,
                                 resolve_image=lambda src, alt: {"src": src, "width": 1, "height": 1})
+                self.assertEqual(doc.directives_used, set(expected_directives))
                 self.assertEqual(md.find_leaks(doc.html), [])
                 self.assertTrue(doc.title)
                 anchors = re.findall(r'href="#([^"]+)"', doc.html)

@@ -42,9 +42,10 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>Folder counts running, by tab and name, each with what ends it in its tab (status line, Count).</summary>
     private readonly Dictionary<string, (CancellationTokenSource Cts, Action? Ended)> _sizing = new(StringComparer.Ordinal);
 
-    public MainViewModel(AppServices services)
+    public MainViewModel(AppServices services, Func<long>? autosaveClock = null)
     {
         Services = services;
+        _autosaveClock = autosaveClock ?? (() => Environment.TickCount64);
         services.Archives.PreparePasswordNavigation = PrepareArchiveReadNavigationAsync;
         services.Zip.PreparePasswordNavigation = PrepareZipReadNavigationAsync;
         Workspace = new WorkspaceViewModel(services);
@@ -351,11 +352,37 @@ public sealed partial class MainViewModel : ObservableObject
     public bool WorkspaceReadOnly { get; private set; }
     private WorkspaceAutosaveSlot? _workspaceAutosaveSlot;
     private bool _workspaceAutosaveRequiresSlot;
+    private bool _workspaceAutosaveWasPaused;
+    private string? _workspacePrimaryRevision;
+    private long _nextWorkspaceSlotAttempt;
+    private readonly Func<long> _autosaveClock;
+    private const long WorkspaceSlotRetryMilliseconds = 60_000;
 
     internal void ConfigureWorkspaceAutosave(WorkspaceAutosaveSlot? slot, bool requireSlot)
     {
+        if (!ReferenceEquals(_workspaceAutosaveSlot, slot)) _workspaceAutosaveSlot?.Dispose();
         _workspaceAutosaveSlot = slot;
         _workspaceAutosaveRequiresSlot = requireSlot;
+        _workspaceAutosaveWasPaused = requireSlot && slot is null;
+        _nextWorkspaceSlotAttempt = _autosaveClock() + WorkspaceSlotRetryMilliseconds;
+    }
+
+    internal void DisposeWorkspaceAutosaveSlot()
+    {
+        _workspaceAutosaveSlot?.Dispose();
+        _workspaceAutosaveSlot = null;
+    }
+
+    private bool HasWorkspaceAutosaveSlot()
+    {
+        if (!_workspaceAutosaveRequiresSlot) return true;
+        if (_workspaceAutosaveSlot is not null) return true;
+        long now = _autosaveClock();
+        if (now < _nextWorkspaceSlotAttempt) return false;
+        _nextWorkspaceSlotAttempt = now + WorkspaceSlotRetryMilliseconds;
+        try { _workspaceAutosaveSlot = WorkspaceAutosaveSlot.Open(Services.Paths); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException) { return false; }
+        return true;
     }
     private bool WorkspaceOversized { get; set; }
     private bool WorkspaceUnavailable { get; set; }
@@ -367,8 +394,8 @@ public sealed partial class MainViewModel : ObservableObject
     /// </summary>
     public WorkspaceState? LoadSavedWorkspace(bool reset = false)
     {
-        var state = JsonFileStore.Load(Services.Paths.WorkspaceFile, StateJsonContext.Default.WorkspaceState,
-            WorkspaceState.CurrentSchema, () => new WorkspaceState(), out var status);
+        var state = JsonFileStore.LoadWithRevision(Services.Paths.WorkspaceFile, StateJsonContext.Default.WorkspaceState,
+            WorkspaceState.CurrentSchema, () => new WorkspaceState(), out var status, out _workspacePrimaryRevision);
         if (status is StateLoadStatus.CorruptUsingDefaults) AppLog.Warn("Workspace was corrupt; using the default layout.");
         WorkspaceOversized = status == StateLoadStatus.OversizedReadOnly;
         WorkspaceUnavailable = status == StateLoadStatus.UnavailableReadOnly;
@@ -403,20 +430,46 @@ public sealed partial class MainViewModel : ObservableObject
             return;
         }
         if (WorkspaceReadOnly) return;
-        if (_workspaceAutosaveRequiresSlot && _workspaceAutosaveSlot is null) return;
+        if (!HasWorkspaceAutosaveSlot()) return;
         try { _workspaceAutosaveSlot?.Verify(); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ObjectDisposedException)
         {
             Services.ReportSaveFailure("window layout", ex);
+            DisposeWorkspaceAutosaveSlot();
+            _workspaceAutosaveWasPaused = true;
+            _nextWorkspaceSlotAttempt = _autosaveClock() + WorkspaceSlotRetryMilliseconds;
             return;
         }
         try
         {
-            JsonFileStore.Save(_workspaceAutosaveSlot?.WorkspacePath ?? Services.Paths.WorkspaceFile,
-                Workspace.ToState(LastPlacement), StateJsonContext.Default.WorkspaceState);
+            string path = _workspaceAutosaveSlot?.WorkspacePath ?? Services.Paths.WorkspaceFile;
+            string? expectedRevision = _workspaceAutosaveSlot is { IsPrimary: false } ? null : _workspacePrimaryRevision;
+            JsonFileStore.Save(path, Workspace.ToState(LastPlacement), StateJsonContext.Default.WorkspaceState,
+                mayReplace: _workspaceAutosaveWasPaused
+                    ? () =>
+                    {
+                        _workspaceAutosaveSlot?.Verify();
+                        return JsonFileStore.ReadPrimaryRevision(path) == expectedRevision;
+                    }
+                    : null);
+            if (_workspaceAutosaveSlot is null or { IsPrimary: true })
+                _workspacePrimaryRevision = JsonFileStore.ReadPrimaryRevision(path);
+            Services.ReportSaveSucceeded("window layout");
+            if (_workspaceAutosaveWasPaused)
+            {
+                _workspaceAutosaveWasPaused = false;
+                Notify(_workspaceAutosaveSlot is { IsPrimary: false } named
+                    ? "Workspace autosave resumed in named workspace '" +
+                      Path.GetFileNameWithoutExtension(named.WorkspacePath) +
+                      "' because another session owns the usual workspace."
+                    : "Workspace autosave resumed using a verified local state volume.");
+            }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ObjectDisposedException)
         {
+            // A failed publication may be followed by a write from another session before this one recovers.
+            // Keep the loaded primary revision as the condition for the first successful retry.
+            _workspaceAutosaveWasPaused = true;
             Services.ReportSaveFailure("window layout", ex);
         }
         Services.SaveHistory();

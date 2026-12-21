@@ -270,11 +270,11 @@ internal sealed partial class LocalTerminalSession
     {
         string named = TerminalText.Evidence(name);
         string? entry = System.Reflection.Assembly.GetEntryAssembly()?.Location;
-        var root = (RootCensusCommandForTests ?? LinuxRecoveryCensus.RootCommand)(Environment.ProcessPath, entry, "/usr/bin/pkexec");
+        var root = (RootCensusCommandForTests ?? LinuxRecoveryCensus.RootCommand)(Environment.ProcessPath, entry, FileCat.Core.Platform.SystemPrograms.FindSetuid("pkexec") ?? "/usr/bin/pkexec");
 #if FILECAT_TEST_HOOKS
         // Release-test-only (terminal gate 1's traces on a VM with no polkit agent): the same root census through sudo -n.
         if (root is { } asked && Environment.GetEnvironmentVariable("FILECAT_TRACE_ROOT_CENSUS") == "sudo")
-            root = ("/usr/bin/sudo", ["-n", .. asked.Arguments], asked.Nonce);
+            root = (FileCat.Core.Platform.SystemPrograms.FindSetuid("sudo") ?? "/usr/bin/sudo", ["-n", .. asked.Arguments], asked.Nonce);
 #endif
         if (!CanHandOff(out string refusal) || root is not { } command)
         {

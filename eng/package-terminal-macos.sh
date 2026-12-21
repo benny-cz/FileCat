@@ -66,6 +66,9 @@ dotnet publish "$ROOT/src/FileCat.Terminal.CompatHost/FileCat.Terminal.CompatHos
   --self-contained true -p:PublishReadyToRun=true -p:StartupHookSupport=false -p:DebugType=embedded \
   "${VERSION_ARGS[@]}" -p:SourceRevisionId="$SOURCE_COMMIT" -nodeReuse:false -o "$PUB"
 if [ ! -f "$PUB/filecat-tui" ] || [ -e "$PUB/FileCat" ]; then echo "The filecat-tui apphost was not published." >&2; exit 2; fi
+xcrun clang -std=c11 -O2 -Wall -Wextra -Werror -fPIE -isysroot "$(xcrun --sdk macosx --show-sdk-path)" \
+  "$ROOT/src/FileCat.Terminal.UnixHost/TerminalAdministratorLauncher.c" -o "$PUB/filecat-tui-admin"
+codesign --force --sign - "$PUB/filecat-tui-admin"
 if [ ! -x "$PUB/FileCatArchiveWorker" ]; then echo "The confined macOS archive worker launcher was not published." >&2; exit 2; fi
 PUBLISHED_VERSION="$("$PUB/filecat-tui" --version)"
 if [[ "$PUBLISHED_VERSION" != *"$VERSION+$SOURCE_COMMIT"* ]]; then
@@ -95,6 +98,7 @@ if [ -f "$PUB/FileCat.SharpCompress.dll" ]; then
 fi
 chmod -R u=rwX,go=rX "$PUB"
 chmod 0755 "$PUB/filecat-tui"
+chmod 0755 "$PUB/filecat-tui-admin"
 # An Apple silicon Mac runs no unsigned code. The SDK signs the apphost ad hoc and the runtime and package libraries come
 # signed: every Mach-O file must verify as it is, none is re-signed here.
 MACHO=0
@@ -126,10 +130,14 @@ FileCat terminal frontend $VERSION ($RID, Apple silicon), self-contained.
    F1 lists every key; F10 quits. The manual page: man ./filecat-tui.1
    In Terminal, turn on "Use Option as Meta key" (Settings > Profiles > Keyboard) for the Alt shortcuts.
 
+For root-only read-only inspection, put the extracted payload under a root-owned path whose ancestors cannot be
+replaced by another user, then run sudo ./filecat-tui-admin. The launcher verifies that payload and clears the
+runtime environment before starting .NET. It cannot change files, launch a program, use a worker or load a profile.
+
 This build is signed ad hoc and not notarized. If macOS refuses to run filecat-tui from a copy downloaded with a
 web browser, allow it once in System Settings > Privacy & Security.
-filecat-tui refuses to start if the guard is missing, if a FileCat scan holds it, if it finds another FileCat
-process that does not take the guard (an older FileCat, for example), or as root.
+filecat-tui refuses to start if the guard is missing, if a FileCat scan holds it, or if it finds another FileCat
+process that does not take the guard (an older FileCat, for example). Root starts only through filecat-tui-admin.
 Licenses: LICENSE, THIRD-PARTY-NOTICES.md and licenses/.
 EOF
 TARBALL="$OUT/filecat-tui-$VERSION-$RID.tar.gz"

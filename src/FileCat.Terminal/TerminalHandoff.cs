@@ -7,10 +7,9 @@ using FileCat.Core.State;
 namespace FileCat.Terminal;
 
 /// <summary>
-/// One foreground child, an editor or an interactive shell, that receives the terminal while FileCat's screen is
-/// closed. The command is an absolute executable or found on an absolute PATH entry and checked for this host's
-/// path policy, with structured arguments; no shell parses it. While it runs, FileCat ignores SIGINT, and SIGQUIT on Unix, so
-/// interrupt keys reach the child. An editor holds the account mutation lease until it exits.
+/// A foreground child receives the terminal while FileCat's screen is closed. Editors, openers and helpers have
+/// structured arguments. An explicitly typed command goes through the platform's fixed command shell. FileCat ignores
+/// interrupt keys while the child runs. An editor holds the account mutation lease until it exits.
 /// </summary>
 internal sealed class TerminalHandoff : IDisposable
 {
@@ -40,6 +39,25 @@ internal sealed class TerminalHandoff : IDisposable
     internal string WorkingDirectory { get; }
     internal string Banner { get; }
     internal string? EditedPath { get; }
+    private string? WindowsCommandTail { get; init; }
+    internal bool IsCommand { get; private init; }
+    internal bool WaitAfterCommand { get; private init; }
+    internal Func<string?>? ValidateLaunch { get; init; }
+
+    internal static string CommandShell => OperatingSystem.IsWindows()
+        ? Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.System), "cmd.exe") : "/bin/sh";
+
+    private const string CmdPrefix = "/d /v:off /s /c \"";
+    internal static int CommandLineLimit => OperatingSystem.IsWindows()
+        ? 8191 - (CommandShell.Length + 3 + CmdPrefix.Length + 1) : 32 * 1024;
+
+    internal static TerminalHandoff Command(string line, string folder, bool wait, Func<string?> validate) =>
+        new(CommandShell, OperatingSystem.IsWindows() ? [] : ["-c", line], folder,
+            "filecat-tui: command in " + TerminalText.PathEvidence(folder), null, null)
+        {
+            IsCommand = true, WaitAfterCommand = wait, ValidateLaunch = validate,
+            WindowsCommandTail = OperatingSystem.IsWindows() ? CmdPrefix + line + '"' : null,
+        };
 
     /// <summary>A shell's handoff: afterwards the panel follows the folder the shell was last in (I-06).</summary>
     internal bool FollowsDirectory { get; init; }
@@ -85,6 +103,21 @@ internal sealed class TerminalHandoff : IDisposable
             PosixSignalRegistration.Create(PosixSignal.SIGQUIT, context => context.Cancel = true);
         try
         {
+            int exit = RunChild();
+            if (WaitAfterCommand) TerminalCommandInput.WaitForKey();
+            return exit;
+        }
+        finally
+        {
+            if (IsCommand) TerminalCommandInput.Flush();
+        }
+    }
+
+    private int RunChild()
+    {
+        if (ValidateLaunch?.Invoke() is { } refusal) throw new IOException(refusal);
+        try
+        {
             Console.Out.WriteLine(Banner);
             Console.Out.Flush();
         }
@@ -93,7 +126,8 @@ internal sealed class TerminalHandoff : IDisposable
         {
             UseShellExecute = false, WorkingDirectory = WorkingDirectory, RedirectStandardOutput = CaptureOutput,
         };
-        foreach (string argument in Arguments) start.ArgumentList.Add(argument);
+        if (WindowsCommandTail is { } tail) start.Arguments = tail;
+        else foreach (string argument in Arguments) start.ArgumentList.Add(argument);
         using var child = Process.Start(start) ?? throw new IOException("The program did not start.");
         int pid = child.Id;
         Task<string?>? captured = CaptureOutput ? ReadBoundedAsync(child.StandardOutput) : null;
@@ -282,7 +316,7 @@ internal sealed class TerminalHandoff : IDisposable
     /// writable by others (a sticky folder excepted). Windows requires an ordinary .exe on a local drive with no
     /// reparse point in its path. No shell is used to parse the command or its arguments.
     /// </summary>
-    private static string? Trusted(string candidate, out string problem)
+    internal static string? Trusted(string candidate, out string problem)
     {
         if (OperatingSystem.IsWindows())
         {

@@ -31,6 +31,11 @@ param(
 )
 $ErrorActionPreference = "Stop"
 if ($PayloadOnly -and ($FromPayload -or $Sign)) { throw '-PayloadOnly stops before signing and packaging; it takes neither -FromPayload nor -Sign.' }
+# J's account-only Flatpak bridge is a development client and must not enter ordinary Windows payloads.
+if (($env:FileCatFlatpakBridgeQualification -and $env:FileCatFlatpakBridgeQualification -cne 'false') -or
+    ($env:FILECAT_FLATPAK_BRIDGE_QUALIFICATION -and $env:FILECAT_FLATPAK_BRIDGE_QUALIFICATION -cne '0')) {
+    throw "Windows packages cannot select development Flatpak bridge qualification while J's release gates are open."
+}
 $root = Split-Path $PSScriptRoot -Parent
 $artifacts = if ([string]::IsNullOrWhiteSpace($ArtifactDirectory)) {
     Join-Path $root "artifacts"
@@ -108,13 +113,13 @@ New-Item -ItemType Directory -Force -Path $artifacts | Out-Null
 if (-not $FromPayload) {
     Write-Host "Publishing self-contained $Runtime ($packageVersion)"
     dotnet publish $project -c $Configuration -r $Runtime --self-contained true -p:PublishReadyToRun=true `
-        @versionArgs -p:DebugType=embedded -p:StartupHookSupport=false -o $publish
+        @versionArgs -p:DebugType=embedded -p:StartupHookSupport=false -p:FileCatFlatpakBridgeQualification=false -o $publish
     if ($LASTEXITCODE -ne 0) { throw "self-contained publish failed" }
 
     # Its administrator window, too, must not run a startup hook that the account's environment names (I644).
     Write-Host "Publishing framework-dependent $Runtime"
     dotnet publish $project -c $Configuration -r $Runtime --self-contained false -p:PublishReadyToRun=true `
-        @versionArgs -p:FileCatFrameworkDependentRelease=true -p:DebugType=embedded -p:StartupHookSupport=false -o $fdd
+        @versionArgs -p:FileCatFrameworkDependentRelease=true -p:DebugType=embedded -p:StartupHookSupport=false -p:FileCatFlatpakBridgeQualification=false -o $fdd
     if ($LASTEXITCODE -ne 0) { throw "framework-dependent publish failed" }
 
     # The per-plan administrator helper (ADR-14) sits beside FileCat.exe; it runs only from Program Files.

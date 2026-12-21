@@ -107,7 +107,10 @@ public sealed class AppSettings : IVersionedState
     /// <summary>The place buttons above each panel: drives and everything else the location menu offers (D-52, D-53).</summary>
     public bool ShowDriveButtons { get; set; } = true;
     public bool ShowTabsAlways { get; set; } = true;
+    /// <summary>Existing interface font preference; N applies it without dropping legacy profile values.</summary>
     public string FontFamily { get; set; } = string.Empty;
+    /// <summary>Versioned desktop-only palette, rule and font customization. Older profiles use these defaults.</summary>
+    public AppearanceCustomization Appearance { get; set; } = new();
     public double FontSize { get; set; } = 13;
     /// <summary>Preferred text size in text, hex and comparison content; independent of list font size.</summary>
     public double ContentFontSize { get; set; } = 13;
@@ -149,6 +152,8 @@ public sealed class AppSettings : IVersionedState
     public int ContentCacheMiB { get; set; } = 64;
     public string DefaultVerify { get; set; } = "Native";
     public bool QuickSearchMatchAnywhere { get; set; }
+    /// <summary>Temporarily hide nonmatching panel rows while quick search is active. Defaults to the classic focus-only behavior.</summary>
+    public bool QuickSearchHidesNonmatchingItems { get; set; }
     public bool SingleInstance { get; set; } = true;
     public string ViewerEncoding { get; set; } = "Auto";
     public bool ViewerWrap { get; set; } = true;
@@ -265,6 +270,7 @@ public sealed class HistoryState : IVersionedState
 [JsonSourceGenerationOptions(WriteIndented = true, DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
     UseStringEnumConverter = true, ReadCommentHandling = System.Text.Json.JsonCommentHandling.Skip, AllowTrailingCommas = true)]
 [JsonSerializable(typeof(AppSettings))]
+[JsonSerializable(typeof(AppearanceCustomization))]
 [JsonSerializable(typeof(WorkspaceState))]
 [JsonSerializable(typeof(HistoryState))]
 [JsonSerializable(typeof(Search.WorkingSetState))]

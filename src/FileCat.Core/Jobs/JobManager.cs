@@ -863,7 +863,7 @@ public sealed partial class JobManager
         void AddDestinationScopes()
         {
             if (large) writes.Add(r.Destination is { IsFileSystem: true } dest ? dest.Path : GlobalScope);
-            else writes.AddRange(r.Sources.Select(s => D(r.Sources.Count == 1 && r.NewName is not null ? r.NewName : s.Name)));
+            else writes.AddRange(r.Sources.Select(s => D(r.TransferTargetName(s))));
         }
         string D(string name) => r.Destination is { IsFileSystem: true } d ? Path.Join(d.Path, name) : (r.Destination?.ToString() ?? "") + "/" + name;
         string title;

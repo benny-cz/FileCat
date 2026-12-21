@@ -17,6 +17,14 @@ supported; Windows 11 ARM64, Linux and macOS are previews. **filecat-tui** is Fi
 *FileCat on Windows, with four panels and twelve tabs. This [screenshot](docs/screenshots/CAPTURE-2026-10-30.md)
 was rendered from development source.*
 
+### Watch: everyday file work
+
+See a 1:29 Windows session with two panels and tabs, a copy review, a move, Trash and Undo. The demo shows Classic Dark, Terminal and DOS Commander.
+
+[![Watch FileCat handle files in two panels and tabs on Windows](docs/video/exports/video1-poster.jpg)](docs/video/exports/video1.mp4)
+
+[Watch with a scene guide](https://www.filecat.eu/videos/everyday-file-work/) · [English action captions](docs/video/exports/video1.vtt) · [Recreation script](docs/video/PRODUCTION_SCRIPT.md). The screen recording is silent.
+
 ## Why FileCat
 
 | When you need to… | FileCat gives you… |
@@ -58,12 +66,22 @@ Try opening two folders, viewing a file with F3, and reviewing the displayed des
 before starting a copy with F5. This runs local source code; it is not a signed or
 release-qualified package.
 
-Use `--profile NAME` for another saved workspace identity or `--data FOLDER` to put settings,
-history, journals, logs, caches and scratch in one chosen folder. A Windows portable ZIP uses
-`FileCat.portable` to keep that state in `Data/` beside the app. For disk recovery, put `--data`
-on another disk so FileCat's state cannot write to the source.
+Use `--profile NAME` for another saved workspace identity or `--data FOLDER` to put FileCat's
+settings, history, workspaces, journals, logs, caches and managed scratch in one chosen folder.
+A Windows portable ZIP uses `FileCat.portable` to keep that state in `Data/` beside the app.
+On Linux and macOS, runtime temporary files use the system temporary directory unless `TMPDIR`
+is set before launch; some instance-lock files can still use `/tmp`. For disk recovery,
+choose another disk for `--data` and follow FileCat's write-location check before scanning.
 
 ## Explore FileCat
+
+### Watch: advanced workflows
+
+The 5:09 demo follows real tasks on Windows, Ubuntu and macOS: four panels and tabs, executable inspection, archives, a fictional SFTP server, disk usage, desktop Update, and a reviewed Mac terminal Mirror.
+
+[![Watch FileCat compare, inspect, browse archives, use SFTP and analyze disk usage](docs/video/exports/video2-poster.jpg)](docs/video/exports/video2.mp4)
+
+[Watch with a scene guide](https://www.filecat.eu/videos/advanced-file-workflows/) · [English action captions](docs/video/exports/video2.vtt) · [Recreation script](docs/video/PRODUCTION_SCRIPT.md). The screen recording is silent.
 
 ### Arrange the workspace around the task
 
@@ -216,6 +234,14 @@ make every parser a full sandbox.
 
 ## FileCat in a terminal
 
+### Watch: filecat-tui on a Mac
+
+This 2:16 terminal session covers two panels, tabs, reviewed operations, archive browsing, Trash and Undo, and all eight named themes.
+
+[![Watch filecat-tui on a Mac terminal](docs/video/exports/video3-poster.jpg)](docs/video/exports/video3.mp4)
+
+[Watch with a scene guide](https://www.filecat.eu/videos/filecat-tui-macos/) · [English action captions](docs/video/exports/video3.vtt) · [Recreation script](docs/video/PRODUCTION_SCRIPT.md). The screen recording is silent.
+
 **filecat-tui** is FileCat for terminals: two keyboard-driven panels on the same engine as the
 desktop app, sharing its settings, workspaces and job journals. It runs in Windows Terminal or
 another console with virtual-terminal support, and in Linux and macOS terminals, also over SSH and
@@ -270,9 +296,40 @@ in a 120 × 32 terminal on Ubuntu 24.04 under WSL, over synthetic files.*
 Pictures, PDF pages and web pages are drawn only by the desktop app, as are the thumbnail grid and
 more than two panels; filecat-tui has no update check.
 
+### Terminal themes
+
+ANSI is the default and uses your terminal's own palette. In a truecolor terminal, open
+**Actions (C) → Theme…**. Use the arrow keys to preview a theme, Enter to save it, or Esc to return.
+System follows the terminal background and selects High Contrast when the operating system reports it.
+
+| Classic Dark | DOS Commander |
+|---|---|
+| [![Classic Dark theme in filecat-tui with dark panels and two files marked](docs/screenshots/terminal/filecat-tui-theme-classic-dark.png)](docs/screenshots/terminal/filecat-tui-theme-classic-dark.png) | [![DOS Commander theme in filecat-tui showing its blue panels and command bar](docs/screenshots/terminal/filecat-tui-theme-dos-commander.png)](docs/screenshots/terminal/filecat-tui-theme-dos-commander.png) |
+
+<details>
+<summary>Six more terminal themes</summary>
+
+| Classic | Terminal |
+|---|---|
+| [![Classic theme in filecat-tui with light panels and two files marked](docs/screenshots/terminal/filecat-tui-theme-classic.png)](docs/screenshots/terminal/filecat-tui-theme-classic.png) | [![Terminal theme in filecat-tui with charcoal panels and a bright selection cursor](docs/screenshots/terminal/filecat-tui-theme-terminal.png)](docs/screenshots/terminal/filecat-tui-theme-terminal.png) |
+
+| Cyberpunk | Psychedelic |
+|---|---|
+| [![Cyberpunk theme in filecat-tui showing Projects and Backup side by side](docs/screenshots/terminal/filecat-tui-theme-cyberpunk.png)](docs/screenshots/terminal/filecat-tui-theme-cyberpunk.png) | [![Psychedelic theme in filecat-tui showing the active and target panels](docs/screenshots/terminal/filecat-tui-theme-psychedelic.png)](docs/screenshots/terminal/filecat-tui-theme-psychedelic.png) |
+
+| Steampunk | High Contrast |
+|---|---|
+| [![Steampunk theme in filecat-tui showing Projects and Backup side by side](docs/screenshots/terminal/filecat-tui-theme-steampunk.png)](docs/screenshots/terminal/filecat-tui-theme-steampunk.png) | [![High Contrast theme in filecat-tui with distinct focus and selection indicators](docs/screenshots/terminal/filecat-tui-theme-high-contrast.png)](docs/screenshots/terminal/filecat-tui-theme-high-contrast.png) |
+
+</details>
+
+Each screenshot shows the same two folders and selections in FileCat 1.1.1 on Windows.
+[Full theme gallery](https://www.filecat.eu/filecat-tui/#themes) ·
+[Capture details](docs/screenshots/CAPTURE-2026-12-12-TUI-THEMES.md)
+
 ## Make it yours
 
-Choose **View → Theme…** to preview a theme on FileCat itself. Press Enter to keep it or Esc to return.
+Choose **View → Theme…** to preview a theme in the desktop app. Press Enter to keep it or Esc to return.
 Animated effects can be turned off, and system high contrast takes priority.
 
 **Terminal** uses the Lean ANSI palette with charcoal panels, muted blue for directory
@@ -324,18 +381,30 @@ Windows provides MTP, Registry and native Shell actions. The Unix builds use the
 permission, keyring and device-authorization paths. See [what works where](docs/CAPABILITIES.md)
 for differences by platform and location.
 
+On Windows or Linux x64, [install filecat-tui with mise](docs/DOWNLOAD.md#install-with-mise-on-windows-or-linux-x64)
+to get new terminal releases from FileCat.eu.
+
 ### APT, Scoop and other channels
 
 #### Install with Scoop on Windows x64
 
-Install from the FileCat.eu manifest with `scoop install https://www.filecat.eu/scoop/filecat.json`.
-Run `scoop update filecat` for later releases.
+Add the FileCat.eu bucket once, then install the portable Windows x64 build.
 
-If you installed FileCat from the former GitHub bucket, back up `Data` from the directory shown by
-`scoop prefix filecat`. Run `scoop uninstall filecat`, install from the website manifest, then restore
-`Data` into the new installation before launching FileCat.
+```powershell
+scoop bucket add filecat https://www.filecat.eu/scoop/bucket.git
+scoop install filecat/filecat
+```
+
+Run `scoop update` to refresh the bucket and `scoop update filecat` to upgrade FileCat.
+
+If you installed from the standalone manifest or an older bucket, back up `Data` from the directory
+shown by `scoop prefix filecat`. Uninstall with `scoop uninstall filecat`, install from the FileCat.eu
+bucket, then restore `Data` before launching FileCat. If you already have a bucket named `filecat`,
+remove it with `scoop bucket rm filecat` before adding the new one.
 
 #### Run the AppImage on Linux x86_64
+
+On NixOS, follow the [NixOS instructions](#install-on-nixos) to configure FUSE and `nix-ld`.
 
 Use the permanent download URL for the current desktop preview. Before running it, compare the SHA-256
 with the AppImage entry on the current [FileCat release page](https://www.filecat.eu/releases/).
@@ -361,11 +430,58 @@ chmod +x FileCat-x86_64.AppImage
 ./FileCat-x86_64.AppImage
 ```
 
+#### Install on NixOS
+
+The FileCat desktop preview for NixOS 26.11 on x86_64 is available from the FileCat.eu flake.
+
+**System flake.** Add `inputs.filecat.url = "tarball+https://www.filecat.eu/nix/filecat-flake.tar.gz";`
+to your system flake. Include `inputs.filecat.nixosModules.default` in your NixOS modules list and
+set `programs.filecat.enable = true;`. The module installs FileCat and sets up the shared launch guard.
+Apply the configuration with `sudo nixos-rebuild switch --flake .`. For later releases, close FileCat,
+run `nix flake update --refresh filecat`, then rebuild from the same directory.
+
+**Nix profile.** Set up the [shared launch guard](#run-the-appimage-on-linux-x86_64) once if it has
+not already been provisioned. Install and run FileCat as your regular user.
+
+```sh
+nix --extra-experimental-features 'nix-command flakes' profile install \
+  'tarball+https://www.filecat.eu/nix/filecat-flake.tar.gz#filecat'
+filecat
+```
+
+To update your profile, close FileCat and run
+`nix --extra-experimental-features 'nix-command flakes' profile upgrade --refresh filecat`.
+
+##### Run the original AppImage on NixOS
+
+[Download and verify the AppImage and set up its launch guard](#run-the-appimage-on-linux-x86_64).
+Then add these settings to your NixOS configuration, rebuild and sign in again.
+
+```nix
+programs.fuse.enable = true;
+programs.nix-ld = {
+  enable = true;
+  libraries = with pkgs; [
+    fontconfig fuse3 glib icu krb5 libGL libice libsm
+    libx11 libxcursor libxi libxrandr lttng-ust_2_12
+  ];
+};
+```
+
+Run the AppImage as your regular user.
+
+```sh
+chmod +x FileCat-x86_64.AppImage
+FUSERMOUNT_PROG=/run/wrappers/bin/fusermount3 ./FileCat-x86_64.AppImage
+```
+
+Use the flake for PDF previews. Archive writing is unavailable from the mounted AppImage.
+[FileCat for NixOS](https://www.filecat.eu/nix/)
+
 #### Install from the signed APT repository
 
-The amd64 desktop preview is available for Ubuntu 24.04 LTS and Linux Mint 22.x with the `noble` suite,
-and for Ubuntu 26.04 LTS with `resolute`. Debian 13 users can download the `.deb` from the
-[FileCat release page](https://www.filecat.eu/releases/).
+The amd64 desktop preview is available for Debian 13 with the `trixie` suite, Ubuntu 24.04 LTS and
+Linux Mint 22.x with `noble`, and Ubuntu 26.04 LTS with `resolute`.
 
 Download the archive signing key and display its fingerprint.
 
@@ -380,7 +496,7 @@ Verify that the fingerprint is `7200 7348 715F BBAC 8247 6A5A 74DC 017E 83E6 0E4
 sudo install -Dm0644 filecat-archive-keyring.gpg /etc/apt/keyrings/filecat-archive-keyring.gpg
 ```
 
-Replace `YOUR_SUITE` with `noble` or `resolute` as listed above. If you have an older FileCat APT source
+Replace `YOUR_SUITE` with the suite for your distribution. If you have an older FileCat APT source
 from GitHub Pages, replace that entry with the FileCat.eu source below.
 
 ```sh
@@ -397,6 +513,10 @@ sudo apt install filecat
 ```
 
 For later releases, run `sudo apt update` followed by `sudo apt install --only-upgrade filecat`.
+
+After `sudo apt update`, software centers that read AppStream catalogs from third-party APT repositories
+can find FileCat.
+
 [FileCat APT repository](https://www.filecat.eu/apt/)
 
 ### Install on Arch Linux

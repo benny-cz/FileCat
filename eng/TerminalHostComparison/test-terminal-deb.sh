@@ -76,6 +76,7 @@ fi
 check "dpkg status installed" test "$(dpkg-query -W -f '${db:Status-Status}' filecat-tui)" = installed
 check "filecat-tui on PATH" test "$(command -v filecat-tui)" = /usr/bin/filecat-tui
 check "command links to the payload" test "$(readlink /usr/bin/filecat-tui)" = /opt/filecat-tui/filecat-tui
+check "administrator command links to the native launcher" test "$(readlink /usr/bin/filecat-tui-admin)" = /opt/filecat-tui/filecat-tui-admin
 check "manual page" test "$(man -w filecat-tui 2>/dev/null)" = /usr/share/man/man1/filecat-tui.1.gz
 check "guard rule installed" test -f /usr/lib/tmpfiles.d/filecat-tui-launch-guard.conf
 for endpoint in /run/lock/filecat-launch-v1.admission /run/lock/filecat-launch-v1.active; do
@@ -130,6 +131,7 @@ fi
 sudo DEBIAN_FRONTEND=noninteractive apt-get remove -y -q filecat-tui >/dev/null 2>&1 && pass "apt removes the package" || fail "apt remove"
 check "payload removed" test ! -e /opt/filecat-tui
 check "command removed" test ! -e /usr/bin/filecat-tui
+check "administrator command removed" test ! -e /usr/bin/filecat-tui-admin
 check "guard rule removed" test ! -e /usr/lib/tmpfiles.d/filecat-tui-launch-guard.conf
 check "guard endpoints kept" test -f /run/lock/filecat-launch-v1.active
 sudo DEBIAN_FRONTEND=noninteractive apt-get purge -y -q filecat-tui >/dev/null 2>&1

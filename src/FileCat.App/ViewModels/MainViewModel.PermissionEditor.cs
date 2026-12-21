@@ -136,7 +136,7 @@ public sealed partial class MainViewModel
             readOnly is not null ? null : refusals.Select((refusal, index) => WindowsFolderOnlyAvailable(index, volumeRoot: false) ||
                 WindowsFolderOnlyAvailable(index, volumeRoot: true) || WindowsResetAvailable(index) ? null : refusal).ToArray(),
             Services.PermissionPrincipalNames, actions, closer, notice: readOnly);
-        var answer = await dialogs.ShowCustomAsync("Permissions and ownership", view, [new("Close", "close", IsDefault: true, IsCancel: true)],
+        var answer = await dialogs.ShowCustomAsync("Permissions and ownership", view, [view.CloseButton()],
             closer: closer, resizable: true,
             behavior: new DialogBehavior { DismissOnBackdrop = false, PreferredSize = new Avalonia.Size(860, 640), SizeKey = "permissions.inspector" });
         if (answer is "authorized-linux")
@@ -639,9 +639,9 @@ public sealed partial class MainViewModel
                     await ShowAuthorizedWindowsPermissionsAsync(dialogs, new(item.Name, source, observation), copy, origin: null);
                     return;
                 }
-                await dialogs.ShowCustomAsync("Current permissions and ownership", new PermissionInspectorView([(item.Name, observation.Snapshot)], copy,
-                    principalNames: Services.PermissionPrincipalNames),
-                    [new("Close", "close", IsDefault: true, IsCancel: true)], resizable: true,
+                var inspector = new PermissionInspectorView([(item.Name, observation.Snapshot)], copy,
+                    principalNames: Services.PermissionPrincipalNames);
+                await dialogs.ShowCustomAsync("Current permissions and ownership", inspector, [inspector.CloseButton()], resizable: true,
                     behavior: new DialogBehavior { DismissOnBackdrop = false, PreferredSize = new Avalonia.Size(860, 640), SizeKey = "permissions.current" });
             }
             catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { }

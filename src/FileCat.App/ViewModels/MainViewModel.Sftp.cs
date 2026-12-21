@@ -205,6 +205,13 @@ public sealed partial class MainViewModel
             $"FTP sends your password and files to {profile.Host} unencrypted: anyone on the network path can read or change them. " +
             "If the server supports TLS, use an ftpes:// or ftps:// address instead.", "Connect unencrypted", danger: true);
 
+    /// <summary>
+    /// Where saved passwords go, named alike in the connection dialog and the password prompt (the prompt said "the system
+    /// keychain" on Linux, where the dialog had said "the desktop keyring").
+    /// </summary>
+    internal static string SecretStoreName(bool windows, bool mac) =>
+        windows ? "Windows Credential Manager" : mac ? "the macOS keychain" : "the desktop keyring";
+
     internal async Task<SecretAnswer?> AskSecretAsync(RemoteProfile profile, SecretRequest request)
     {
         string what = request.Passphrase ? "Key passphrase" : "Password";
@@ -212,7 +219,7 @@ public sealed partial class MainViewModel
         Avalonia.Automation.AutomationProperties.SetName(box, what);
         var save = new CheckBox
         {
-            Content = OperatingSystem.IsWindows() ? "Save in Windows Credential Manager" : "Save in the system keychain",
+            Content = "Save in " + SecretStoreName(OperatingSystem.IsWindows(), OperatingSystem.IsMacOS()),
             IsChecked = profile.SaveSecret && !profile.Temporary,
             IsVisible = request.CanSave && !profile.Temporary,
         };
@@ -334,7 +341,7 @@ public sealed partial class MainViewModel
         var save = new CheckBox
         {
             Content = persistent
-                ? "Save the password or passphrase in " + (OperatingSystem.IsWindows() ? "Windows Credential Manager" : OperatingSystem.IsMacOS() ? "the macOS keychain" : "the desktop keyring")
+                ? "Save the password or passphrase in " + SecretStoreName(OperatingSystem.IsWindows(), OperatingSystem.IsMacOS())
                 : OperatingSystem.IsLinux() ? "Passwords are kept only until FileCat closes (no desktop keyring answered: GNOME Keyring or KWallet provide one)"
                 : "Passwords are kept only until FileCat closes (no system keychain is available)",
             IsChecked = persistent && existing?.SaveSecret == true,

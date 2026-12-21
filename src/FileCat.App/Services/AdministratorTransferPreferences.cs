@@ -41,7 +41,7 @@ internal sealed class AdministratorTransferPreferences(AdministratorTransferRegi
     }
 
     private string? ReadAppearance(TransferPackets? snapshot) => snapshot is not null
-        ? snapshot.Appearance : registry.Read(AppearanceName, AppearanceTransferV1.MaxCharacters);
+        ? snapshot.Appearance : registry.Read(AppearanceName, AppearanceTransfer.MaxCharacters);
 
     private string? ReadWorkspace(TransferPackets? snapshot) => snapshot is not null
         ? snapshot.Workspace : registry.Read(WorkspaceName, WorkspaceTransfer.MaxCharacters);
@@ -50,7 +50,7 @@ internal sealed class AdministratorTransferPreferences(AdministratorTransferRegi
     {
         string? text = ReadAppearance(snapshot);
         if (text is null) return;
-        if (!AppearanceTransferV1.TryParse(text, ThemeManager.Names, out var value) || value is null)
+        if (!AppearanceTransfer.TryParse(text, ThemeManager.Names, out var value) || value is null)
             throw new IOException("The remembered appearance uses an invalid or unsupported format.");
         value.ApplyTo(settings);
     }
@@ -80,13 +80,13 @@ internal sealed class AdministratorTransferPreferences(AdministratorTransferRegi
             MaxWindowPlacementCharacters);
     }
 
-    internal void RememberAppearance(AppearanceTransferV1 value) => WithWriterLock(() =>
+    internal void RememberAppearance(AppearanceTransfer value) => WithWriterLock(() =>
         Save(new TransferPackets(value.Encode(), ReadWorkspace(ReadSnapshot()))));
 
     internal void RememberWorkspace(WorkspaceTransfer value) => WithWriterLock(() =>
         Save(new TransferPackets(ReadAppearance(ReadSnapshot()), value.Encode())));
 
-    internal void RememberBoth(AppearanceTransferV1 appearance, WorkspaceTransfer workspace) => WithWriterLock(() =>
+    internal void RememberBoth(AppearanceTransfer appearance, WorkspaceTransfer workspace) => WithWriterLock(() =>
         Save(new TransferPackets(appearance.Encode(), workspace.Encode())));
 
     private void Save(TransferPackets packets) => registry.Save(TransfersName, packets.Encode(), TransferPackets.MaxCharacters);

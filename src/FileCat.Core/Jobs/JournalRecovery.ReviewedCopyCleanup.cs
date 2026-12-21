@@ -20,7 +20,7 @@ public static partial class JournalRecovery
         => ReviewDirectCopyCleanup(job, receipt, null);
 
     private static DirectCopyCleanupReview? ReviewDirectCopyCleanup(InterruptedJob job,
-        CopyArtifactReceipt receipt, IReadOnlyList<string>? verifiedSources)
+        CopyArtifactReceipt receipt, IReadOnlyList<string>? verifiedSources, bool guardedBtrfs = false)
     {
         if (job.Kind != nameof(JobKind.Copy) || !job.IsReviewedLocalCopy ||
             job.CopyArtifactsCut || job.CopyReceiptsInvalid || !job.CopyArtifacts.Contains(receipt) ||
@@ -41,7 +41,8 @@ public static partial class JournalRecovery
             string leaf = Path.GetFileName(receipt.Artifact);
             if (leaf.Length == 0 || leaf is "." or ".." || leaf.Contains('/')) return null;
             using var parent = LinuxCopyArtifact.OpenAbsoluteDirectory(parentPath);
-            if (!IsExt4(parent)) return null;
+            if (!(guardedBtrfs ? LinuxGuardedStateVolume.Matches(parentPath, parent) :
+                IsLocalExt4(parentPath, parent))) return null;
             using var file = OpenHeldLeaf(parent, leaf);
             if (!MatchesReceipt(parent, file, leaf, receipt, out long length) ||
                 length >= receipt.ExpectedLength || !ParentStillNamed(parentPath, parent)) return null;
@@ -63,12 +64,12 @@ public static partial class JournalRecovery
     private static DirectCopyCleanupResult DeleteReviewedDirectCopyCore(InterruptedJob job, DirectCopyCleanupReview review,
         FileStream? ownedJournal, Action? beforeRetireForTest = null, Action? afterRetireForTest = null,
         IWindowsCopyArtifactRetirement? windowsRetirement = null,
-        IReadOnlyList<string>? verifiedSources = null)
+        IReadOnlyList<string>? verifiedSources = null, bool guardedBtrfs = false)
     {
         if (OperatingSystem.IsWindows())
             return DeleteReviewedWindowsCopyCore(job, review, ownedJournal, windowsRetirement,
                 verifiedSources);
-        if (ReviewDirectCopyCleanup(job, review.Receipt, verifiedSources) is not { } current ||
+        if (ReviewDirectCopyCleanup(job, review.Receipt, verifiedSources, guardedBtrfs) is not { } current ||
             current.ObservedLength != review.ObservedLength)
             return new(false, "The artifact changed since cleanup review; nothing was removed.");
         string path = review.Receipt.Artifact;
@@ -86,7 +87,8 @@ public static partial class JournalRecovery
             if (FlockCleanup(checked((int)journal.SafeFileHandle.DangerousGetHandle()), 2 | 4) != 0 ||
                 UnixFiles.Stat(job.JournalPath) is not { IsRegular: true } namedJournal ||
                 UnixFiles.Stat(journal.SafeFileHandle)?.Identity != namedJournal.Identity ||
-                !IsExt4(journal.SafeFileHandle) ||
+                !(guardedBtrfs ? LinuxGuardedStateVolume.Matches(job.JournalPath, journal.SafeFileHandle) :
+                    IsLocalExt4(job.JournalPath, journal.SafeFileHandle)) ||
                 journal.Length is <= 0 or > 64L * 1024 * 1024)
                 return new(false, "The interrupted journal cannot be claimed safely.");
             var records = JobJournal.ReadHeldRecords(journal, out bool damaged);
@@ -98,8 +100,9 @@ public static partial class JournalRecovery
                 return new(false, "The journal has a changed, damaged, completed, or pending cleanup record.");
 
             using var parent = LinuxCopyArtifact.OpenAbsoluteDirectory(parentPath);
-            if (!IsExt4(parent) || !ParentStillNamed(parentPath, parent))
-                return new(false, "The artifact's ext4 parent changed.");
+            if (!(guardedBtrfs ? LinuxGuardedStateVolume.Matches(parentPath, parent) :
+                IsLocalExt4(parentPath, parent)) || !ParentStillNamed(parentPath, parent))
+                return new(false, "The artifact's local parent changed.");
             using var held = OpenHeldLeaf(parent, leaf);
             if (!MatchesReceipt(parent, held, leaf, review.Receipt, out long length) ||
                 length != review.ObservedLength || length >= review.Receipt.ExpectedLength)
@@ -112,7 +115,8 @@ public static partial class JournalRecovery
                 return new(false, "The private cleanup directory could not be created; review the journal.");
             using var quarantine = OpenHeldLeaf(parent, quarantineLeaf, directory: true);
             if (UnixFiles.Stat(quarantine) is not { IsDirectory: true, Mode: var mode } ||
-                (mode & 0x3f) != 0 || UnixFiles.LinuxMountId(quarantine) != UnixFiles.LinuxMountId(parent))
+                (mode & 0x3f) != 0 || UnixFiles.LinuxMountId(quarantine) != UnixFiles.LinuxMountId(parent) ||
+                !ChildOnSameBtrfsSubvolume(parent, quarantine, quarantineLeaf))
                 return new(false, "The private cleanup directory could not be bound; review the journal.", quarantinePath);
             SyncDirectory(parent);
             if (!MatchesReceipt(parent, held, leaf, review.Receipt, out length) ||
@@ -194,7 +198,8 @@ public static partial class JournalRecovery
             actual.Identity.ToString() != receipt.Identity ||
             UnixFiles.LinuxBirthStamp(file) != receipt.BirthStamp ||
             UnixFiles.LinuxMountId(file) != UnixFiles.LinuxMountId(parent) ||
-            UnixFiles.StatChild(parent, leaf)?.Identity != actual.Identity)
+            UnixFiles.StatChild(parent, leaf)?.Identity != actual.Identity ||
+            !ChildOnSameBtrfsSubvolume(parent, file, leaf))
             return false;
         length = actual.Size;
         return true;
@@ -204,7 +209,19 @@ public static partial class JournalRecovery
     {
         using var fresh = LinuxCopyArtifact.OpenAbsoluteDirectory(path);
         return UnixFiles.Stat(fresh)?.Identity == UnixFiles.Stat(held)?.Identity &&
-            UnixFiles.LinuxMountId(fresh) == UnixFiles.LinuxMountId(held);
+            UnixFiles.LinuxMountId(fresh) == UnixFiles.LinuxMountId(held) &&
+            (UnixFiles.BtrfsBinding(held) is not { } binding ||
+             UnixFiles.BtrfsBinding(fresh) == binding && UnixFiles.BtrfsBinding(path) == binding);
+    }
+
+    private static bool ChildOnSameBtrfsSubvolume(SafeFileHandle parent, SafeFileHandle child, string leaf)
+    {
+        if (UnixFiles.BtrfsBinding(parent) is not { } parentBinding) return true;
+        return UnixFiles.BtrfsBinding(child) is { } childBinding &&
+            childBinding.MountId == parentBinding.MountId &&
+            childBinding.SubvolumeId == parentBinding.SubvolumeId &&
+            childBinding.Device == parentBinding.Device &&
+            UnixFiles.BtrfsBindingChild(parent, leaf) == childBinding;
     }
 
     private static SafeFileHandle OpenHeldLeaf(SafeFileHandle parent, string leaf, bool directory = false)
@@ -229,7 +246,8 @@ public static partial class JournalRecovery
             LinuxOpenFlags.Current.Directory | LinuxOpenFlags.Current.NoFollow | LinuxOpenFlags.CloseOnExec, 0);
         if (fd < 0) throw new IOException("The cleanup directory could not be opened for sync.", Marshal.GetLastPInvokeError());
         using var sync = new SafeFileHandle(fd, ownsHandle: true);
-        if (UnixFiles.Stat(sync)?.Identity != UnixFiles.Stat(held)?.Identity)
+        if (UnixFiles.Stat(sync)?.Identity != UnixFiles.Stat(held)?.Identity ||
+            UnixFiles.BtrfsBinding(held) is { } binding && UnixFiles.BtrfsBinding(sync) != binding)
             throw new IOException("The cleanup directory changed before sync.");
         UnixArchiveNative.SyncDirectory(sync);
     }

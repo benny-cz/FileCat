@@ -69,6 +69,11 @@ function Get-VersionArguments($Source) {
     if ($Source.CandidateRef) { $arguments.CandidateRef = $Source.CandidateRef }
     $arguments
 }
+function Get-SetupProducts($State) {
+    'Desktop'
+    # Leave the already released 1.1.0 and 1.1.1 inventories reproducible. Pilots exercise both recipes.
+    if (-not $State.CandidateRef -or [version]$State.ProductVersion -gt [version]'1.1.1') { 'Terminal' }
+}
 function Get-PayloadInventory([string[]]$RuntimeList) {
     foreach ($root in @(Get-PayloadFolders $RuntimeList)) {
         $label = Split-Path -Leaf $root
@@ -216,7 +221,8 @@ switch ($Phase) {
         $versionArguments = Get-VersionArguments $state
         foreach ($runtime in @($state.Runtimes)) {
             & (Join-Path $repo 'eng/publish.ps1') @versionArguments -Runtime $runtime -ArtifactDirectory $artifacts -FromPayload
-            & (Join-Path $repo 'eng/package-terminal-windows.ps1') @versionArguments -Rid $runtime -ArtifactDirectory $artifacts -FromPayload
+            $withSetup = (Get-SetupProducts $state) -contains 'Terminal'
+            & (Join-Path $repo 'eng/package-terminal-windows.ps1') @versionArguments -Rid $runtime -ArtifactDirectory $artifacts -FromPayload -SetupPayloadSbom:$withSetup
         }
         # No build server outlives this step into the next one, which holds the signing credentials.
         dotnet build-server shutdown | Out-Null
@@ -225,12 +231,15 @@ switch ($Phase) {
         $state = Read-State
         Set-SigningEnvironment $state
         $installers = foreach ($runtime in @($state.Runtimes)) {
-            $installer = & (Join-Path $repo 'eng/Compile-WindowsInstaller.ps1') -Version ($state.Version -split '-')[0] -Architecture $runtime.Substring(4) `
-                -CompilerRoot $state.InnoCompilerRoot -ReceiptDirectory $state.InnoReceipts -SourceCommit $state.SourceCommit -ArtifactDirectory $artifacts -Sign
-            $receipt = Get-Content -LiteralPath (Join-Path $state.InnoReceipts "installer-$runtime.json") -Raw | ConvertFrom-Json
-            if ($state.ExpectedSignerSHA256 -and $receipt.OutputSignerSHA256 -cne $state.ExpectedSignerSHA256) { throw "The $runtime Setup was signed by a certificate other than the pinned signer." }
-            Write-Host "Signed $(Split-Path -Leaf $installer.Path) and its uninstaller."
-            $installer.Path
+            foreach ($product in @(Get-SetupProducts $state)) {
+                $installer = & (Join-Path $repo 'eng/Compile-WindowsInstaller.ps1') -Version ($state.Version -split '-')[0] -Architecture $runtime.Substring(4) `
+                    -Product $product -CompilerRoot $state.InnoCompilerRoot -ReceiptDirectory $state.InnoReceipts -SourceCommit $state.SourceCommit -ArtifactDirectory $artifacts -Sign
+                $receiptKey = if ($product -eq 'Terminal') { "terminal-$runtime" } else { $runtime }
+                $receipt = Get-Content -LiteralPath (Join-Path $state.InnoReceipts "installer-$receiptKey.json") -Raw | ConvertFrom-Json
+                if ($state.ExpectedSignerSHA256 -and $receipt.OutputSignerSHA256 -cne $state.ExpectedSignerSHA256) { throw "The $product $runtime Setup does not match the pinned signer." }
+                Write-Host "Signed $(Split-Path -Leaf $installer.Path) and its uninstaller."
+                $installer.Path
+            }
         }
         $state.Outputs = [ordered]@{
             Payload = @(Get-PayloadFolders @($state.Runtimes))
@@ -264,8 +273,12 @@ switch ($Phase) {
                     $copy
                 }
             }
-            (Join-Path $state.InnoReceipts "installer-$runtime.json"); (Join-Path $state.InnoReceipts "compile-$runtime.log")
+            foreach ($product in @(Get-SetupProducts $state)) {
+                $receiptKey = if ($product -eq 'Terminal') { "terminal-$runtime" } else { $runtime }
+                (Join-Path $state.InnoReceipts "installer-$receiptKey.json"); (Join-Path $state.InnoReceipts "compile-$receiptKey.log")
+            }
         }
+        $records = @($records) + @(Get-ChildItem -LiteralPath $WorkDirectory -Filter 'verification-*.json' -File | ForEach-Object FullName)
         foreach ($file in @(@($records) + @($manifestFile, $stateFile, (Join-Path $WorkDirectory 'verification.json')))) {
             if (Test-Path -LiteralPath $file) { $assets.Add($file) }
         }

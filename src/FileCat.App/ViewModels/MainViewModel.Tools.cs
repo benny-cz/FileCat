@@ -83,24 +83,25 @@ public sealed partial class MainViewModel
     internal static string FindInitialRoot(Location? origin) => origin is { IsFileSystem: true } l ? l.Path
         : origin is null ? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile) : string.Empty;
 
-    internal void OpenResultSet(ResultSet set, CancellationTokenSource? running)
+    /// <param name="searchFinished">The set is a search that has already ended: its banner says whether it covered everything.</param>
+    internal void OpenResultSet(ResultSet set, CancellationTokenSource? running, bool searchFinished = false)
     {
         var panel = Workspace.ActivePanel;
         if (panel is null) return;
         var tab = panel.OpenTab(ResultSetProvider.LocationOf(set));
         // While the search still runs, the tab follows new results at a bounded rate.
-        var last = DateTime.MinValue;
+        long last = 0; // a Stopwatch stamp of the last refresh; 0 before the first
         bool pending = false;
         bool open = true;
         Action changed = () => Services.Ui.Post(() =>
         {
             if (!open || pending || tab.Location?.Session != set.Id) return;
-            var wait = TimeSpan.FromMilliseconds(600) - (DateTime.UtcNow - last);
+            var wait = last == 0 ? TimeSpan.Zero : TimeSpan.FromMilliseconds(600) - System.Diagnostics.Stopwatch.GetElapsedTime(last);
             pending = true;
             _ = Task.Delay(wait > TimeSpan.Zero ? wait : TimeSpan.Zero).ContinueWith(_ => Services.Ui.Post(() =>
             {
                 pending = false;
-                last = DateTime.UtcNow;
+                last = System.Diagnostics.Stopwatch.GetTimestamp();
                 if (open && tab.Location?.Session == set.Id) tab.Refresh();
             }));
         });
@@ -110,9 +111,18 @@ public sealed partial class MainViewModel
             open = false;
             set.Changed -= changed;
         };
-        tab.Banner = set.Provenance + (running is null ? "" : " — still searching (Esc in the Find window stops it)");
+        tab.Banner = searchFinished ? SearchBanner(set)
+            : set.Provenance + (running is null ? "" : " — still searching (Esc in the Find window stops it)");
         if (running is not null) _ = WatchSearchCompletionAsync(set, tab, running, () => open);
     }
+
+    /// <summary>
+    /// A finished search's banner: what it searched and whether it covered everything. A search shown in a panel after it
+    /// ended carried only the first part, so a partial search looked complete there (RC rehearsal, 18 December 2026).
+    /// </summary>
+    internal static string SearchBanner(ResultSet set) =>
+        set.Provenance + (set.IsComplete ? " — complete" : " — incomplete") +
+        (set.Issues.Count > 0 ? $"; {Formatters.Plural(set.Issues.Count, "location", "locations")} could not be searched" : "");
 
     private async Task WatchSearchCompletionAsync(ResultSet set, TabViewModel tab, CancellationTokenSource running, Func<bool> isOpen)
     {
@@ -121,7 +131,7 @@ public sealed partial class MainViewModel
         Services.Ui.Post(() =>
         {
             if (!isOpen() || tab.Location?.Session != set.Id) return;
-            tab.Banner = set.Provenance + (set.IsComplete ? " — complete" : " — incomplete") + (set.Issues.Count > 0 ? $"; {set.Issues.Count} location(s) could not be searched" : "");
+            tab.Banner = SearchBanner(set);
             // A small search can finish before OpenResultSet subscribes to Changed. In that case its
             // first enumeration may have read an empty set and never receive another notification.
             tab.Refresh();
@@ -543,6 +553,44 @@ public sealed partial class MainViewModel
     private bool IsUnpackArchive(ItemRef item) => item.FileSystemPath is { } path && !item.IsContainer &&
         (Services.Archives.IsContainer(Path.GetFileName(path)) || Services.Zip.IsContainer(Path.GetFileName(path)));
 
+    internal sealed record ExtractContextSelection(TabViewModel Tab, string SourceFolder, string? SourceFolderIdentity,
+        IReadOnlyList<ExtractContextSource> Archives, int ExcludedCount);
+
+    internal sealed record ExtractContextSource(string Path, string? Identity, FileSystemItemInfo? Info);
+
+    /// <summary>Capture the clicked archive or the marked set before the Windows native-menu handoff can await.</summary>
+    internal ExtractContextSelection? CaptureExtractContextSelection(TabViewModel? tab, int? invokedStoreIndex = null)
+    {
+        if (tab?.Location is not { IsFileSystem: true } location || tab.Listing.IsDisposed) return null;
+        var listing = tab.Listing;
+        int targetIndex = invokedStoreIndex ?? listing.FocusedStoreIndex;
+        int visible = listing.GetVisibleIndex(targetIndex);
+        if (visible < 0 || !IsUnpackArchive(listing.GetItemRef(targetIndex))) return null;
+        bool useMarks = listing.HasMarks && listing.IsVisibleMarked(visible);
+        IReadOnlyList<ItemRef> selected = useMarks ? listing.GetSelection() : [listing.GetItemRef(targetIndex)];
+        try
+        {
+            var archives = new List<ExtractContextSource>();
+            int excluded = 0;
+            foreach (var item in selected)
+            {
+                if (!IsUnpackArchive(item)) { excluded++; continue; }
+                string path = item.FileSystemPath!;
+                var files = Services.Platform.FileOperations;
+                archives.Add(new(path, files.GetFileIdentity(path), files.TryGetInfo(path)));
+            }
+            return archives.Count == 0 ? null : new(tab, location.Path,
+                Services.Platform.FileOperations.GetFileIdentity(location.Path), archives, excluded);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        { return null; }
+        finally { (selected as SelectionSnapshot)?.Release(); }
+    }
+
+    internal Task ExtractToAsync(ExtractContextSelection selection) => RunUnpackAsync(
+        selection.Tab, selection.Archives.Select(a => a.Path).ToArray(), selection.SourceFolder,
+        selection);
+
     /// <summary>
     /// Ctrl+PgDn on a file that is not a known archive: open it by its signature, as ZIP (e.g. .docx, .apk) or as one of
     /// the read-only formats (a TAR, 7z, RAR, compressed file, or disc image under another name).
@@ -618,16 +666,67 @@ public sealed partial class MainViewModel
             return;
         }
         var target = Workspace.ActiveTarget?.ActiveTab?.Location is { IsFileSystem: true } t ? t.Path : Path.GetDirectoryName(archives[0])!;
-        var r = await Dialogs.PromptAsync(new PromptOptions("Unpack", $"Unpack {Formatters.Plural(archives.Count, "archive", "archives")} to:")
+        await RunUnpackAsync(tab, archives, target);
+    }
+
+    private async Task RunUnpackAsync(TabViewModel tab, IReadOnlyList<string> archives, string target,
+        ExtractContextSelection? context = null)
+    {
+        if (context is not null && (tab.Listing.IsDisposed || context.Archives.Count == 0)) return;
+        string title = context is null ? "Unpack" : "Extract to…";
+        string action = context is null ? "Unpack" : "Extract";
+        string message = $"{action} {Formatters.Plural(archives.Count, "archive", "archives")} to:";
+        if (context?.ExcludedCount > 0) message += $" {Formatters.Plural(context.ExcludedCount, "marked nonarchive item", "marked nonarchive items")} will be excluded.";
+        DestinationPathReview? presentedDestination = null;
+        var r = await Dialogs.PromptAsync(new PromptOptions(title, message)
         {
             Text = target,
             CheckboxText = "Separate folder for each archive (named after it)",
             CheckboxValue = archives.Count > 1,
-            ConfirmText = "Unpack",
+            ConfirmText = action,
+            BrowseForFolder = context is not null,
+            Validate = context is null ? null : path =>
+            {
+                presentedDestination = null;
+                if (string.IsNullOrWhiteSpace(path) || !Path.IsPathFullyQualified(path))
+                    return "Choose a full local destination path.";
+                try
+                {
+                    presentedDestination = DestinationPathReview.Capture(path, Services.Platform.FileOperations, () => { });
+                    return null;
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+                { return "This destination is unavailable: " + Formatters.SafeName(ex.Message); }
+            },
+            Preview = context is null ? null : (path, separate) =>
+                "Result: " + string.Join("; ", archives.Take(3).Select(a =>
+                    separate ? Path.Combine(path, Path.GetFileNameWithoutExtension(a)) : path)) +
+                (archives.Count > 3 ? $"; and {archives.Count - 3} more" : string.Empty),
         });
         if (r is null) return;
+        DestinationPathReview? destinationReview = null;
+        if (context is not null)
+        {
+            if (!ContextSourcesStillCurrent(context))
+            {
+                Notify("An archive or its panel folder changed. Open Extract to… again.", true);
+                return;
+            }
+            destinationReview = presentedDestination;
+            if (destinationReview is null || !string.Equals(destinationReview.Directory, r.Text, StringComparison.Ordinal) ||
+                !DestinationStillCurrent(destinationReview))
+            {
+                Notify("The extraction destination changed or is unavailable. Open Extract to… again.", true);
+                return;
+            }
+        }
         foreach (var archive in archives)
         {
+            if (context is not null && (!ContextSourcesStillCurrent(context) || destinationReview is null || !DestinationStillCurrent(destinationReview)))
+            {
+                Notify("The archive or destination changed. Open Extract to… again.", true);
+                return;
+            }
             bool other = Services.Archives.IsContainer(Path.GetFileName(archive));
             var root = other ? FileCat.Archives.ArchiveProvider.ForFile(archive) : ZipProvider.ForFile(archive);
             var provider = Services.Providers.For(root);
@@ -666,11 +765,38 @@ public sealed partial class MainViewModel
                 $"\"{Path.GetFileName(archive)}\" reported these warnings:\n\n{string.Join("\n", warnings)}\n\nExtraction can only use the listed members. Extract them anyway?",
                 "Extract listed members")) continue;
             if (Services.Io.IsStopped) return;
+            if (context is not null && (!ContextSourcesStillCurrent(context) || destinationReview is null || !DestinationStillCurrent(destinationReview)))
+            {
+                Notify("The archive or destination changed during review. Open Extract to… again.", true);
+                return;
+            }
             var dest = r.Checked ? Path.Combine(r.Text, Path.GetFileNameWithoutExtension(archive)) : r.Text;
             var job = Services.Jobs.Submit(new JobRequest { Kind = JobKind.Extract, Sources = members, Destination = Location.FileSystem(dest),
                 Description = warnings.Count == 0 ? $"Unpack \"{Path.GetFileName(archive)}\" to {dest}" : $"Extract listed members of \"{Path.GetFileName(archive)}\" to {dest}" });
             Track(job, tab);
         }
+    }
+
+    private bool ContextSourcesStillCurrent(ExtractContextSelection selection)
+    {
+        try
+        {
+            var files = Services.Platform.FileOperations;
+            if (files.GetFileIdentity(selection.SourceFolder) != selection.SourceFolderIdentity) return false;
+            foreach (var source in selection.Archives)
+                if (files.GetFileIdentity(source.Path) != source.Identity || files.TryGetInfo(source.Path) != source.Info)
+                    return false;
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        { return false; }
+    }
+
+    private bool DestinationStillCurrent(DestinationPathReview review)
+    {
+        try { return review.Matches(Services.Platform.FileOperations, () => { }); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        { return false; }
     }
 
     private sealed class CollectSink(List<EntryData> list) : IEnumerationSink

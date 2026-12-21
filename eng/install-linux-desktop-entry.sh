@@ -1,5 +1,7 @@
 #!/bin/sh
 # Adds FileCat to this user's menu, using Desktop Entry escaping (not shell quoting).
+#   ./install-desktop-entry.sh            add the menu entry for this copy, or point it here
+#   ./install-desktop-entry.sh --remove   remove the menu entry if it starts this copy
 set -eu
 case "$0" in
   */*) script_dir=${0%/*} ;;
@@ -14,6 +16,10 @@ if [ "${1-}" = --launch ]; then
   shift
   exec "$HERE/FileCat" "$@"
 fi
+case "$#:${1-}" in
+  0: | 1:--remove) ;;
+  *) printf 'usage: %s [--remove]\n' "$0" >&2; exit 2 ;;
+esac
 APPS="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
 
 escape_entry() {
@@ -40,13 +46,30 @@ escape_entry() {
 # invokes this script by a quoted argument, then --launch execs FileCat directly.
 launcher=$(printf '%s' "$HERE/install-desktop-entry.sh" | escape_entry exec)
 icon=$(printf '%s' "$HERE/filecat.png" | escape_entry icon)
+entry="$APPS/filecat.desktop"
+exec_line=$(printf 'Exec=/bin/sh "%s" --launch %%F' "$launcher")
+if [ "${1-}" = --remove ]; then
+  # Deleting the folder left a menu entry that started nothing (RC test, 18 December 2026). Remove only the entry
+  # this copy wrote: another unpacked copy may have pointed the menu's FileCat entry at itself since.
+  if [ ! -e "$entry" ] && [ ! -L "$entry" ]; then
+    printf 'No FileCat menu entry in %s\n' "$APPS"
+  elif LC_ALL=C grep -Fqx -e "$exec_line" "$entry"; then
+    rm -f "$entry"
+    printf 'Removed %s\n' "$entry"
+  else
+    printf '%s starts FileCat from another folder; it was left in place. Delete it yourself if that copy is gone.\n' \
+      "$entry" >&2
+    exit 1
+  fi
+  exit 0
+fi
 mkdir -p "$APPS"
 # Write values as data, without embedding them in sed replacement expressions.
 while IFS= read -r line || [ -n "$line" ]; do
   case "$line" in
-    Exec=*) printf 'Exec=/bin/sh "%s" --launch %%F\n' "$launcher" ;;
+    Exec=*) printf '%s\n' "$exec_line" ;;
     Icon=*) printf 'Icon=%s\n' "$icon" ;;
     *) printf '%s\n' "$line" ;;
   esac
-done < "$HERE/filecat.desktop" > "$APPS/filecat.desktop"
-printf 'Added %s\n' "$APPS/filecat.desktop"
+done < "$HERE/filecat.desktop" > "$entry"
+printf 'Added %s\n' "$entry"

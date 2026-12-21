@@ -128,18 +128,51 @@ public class PortableShellServices : IShellServices
         isDirectory ? "Folder" : NameParts.GetExtension(name) is { Length: > 0 } ext ? ext.ToUpperInvariant() + " file" : "File";
 
     /// <summary>
-    /// Linux terminals FileCat knows, in the order it tries them: $TERMINAL first, then the distribution's default and the
-    /// common desktops' own. Each knows how to start in a folder and how to run a command.
+    /// Linux terminals FileCat knows, in the order it tries them: $TERMINAL first; then the system's default terminal
+    /// (Debian's x-terminal-emulator) through the program behind it with that program's own folder option, when FileCat
+    /// knows the program, because a single-instance terminal opens in the home folder whatever folder it was started in
+    /// (Ptyxis on Ubuntu 26.04); then x-terminal-emulator itself and the common desktops' own terminals, GNOME Console
+    /// among them (Arch and NixOS have no x-terminal-emulator). Each knows how to start in a folder and run a command.
     /// </summary>
-    private static IEnumerable<(string Exe, string[] Open, string[] Run, bool System)> LinuxTerminals(string directory, string script)
+    internal static IEnumerable<(string Exe, string[] Open, string[] Run, bool System)> LinuxTerminals(
+        string directory, string script, string? preferred, string? defaultTerminal)
     {
         // The terminal resolves -e's program itself. Keep the implicit command shell out of a writable PATH.
         string[] sh = ["/bin/sh", "-c", script];
-        if (Environment.GetEnvironmentVariable("TERMINAL") is { Length: > 0 } preferred) yield return (preferred, [], ["-e", .. sh], false);
+        if (preferred is { Length: > 0 }) yield return (preferred, [], ["-e", .. sh], false);
+        var known = KnownLinuxTerminals(directory, sh).ToList();
+        int behindDefault = defaultTerminal is null ? -1 : known.FindIndex(t => t.Exe == defaultTerminal);
+        if (behindDefault >= 0) yield return known[behindDefault];
         yield return ("x-terminal-emulator", [], ["-e", .. sh], true);
+        foreach (var terminal in known) yield return terminal;
+    }
+
+    /// <summary>
+    /// The program Debian's x-terminal-emulator stands for ("ptyxis", or "gnome-terminal" for its wrapper), from the
+    /// final target of its links; null where there is none.
+    /// </summary>
+    internal static string? DefaultTerminalName(Func<string, string?> finalTarget)
+    {
+        if (finalTarget("/usr/bin/x-terminal-emulator") is not { Length: > 0 } target) return null;
+        string name = Path.GetFileName(target);
+        return name.EndsWith(".wrapper", StringComparison.Ordinal) ? name[..^".wrapper".Length] : name;
+    }
+
+    private static string? FinalLinkTarget(string path)
+    {
+        try { return File.ResolveLinkTarget(path, returnFinalTarget: true)?.FullName; }
+        catch (IOException) { return null; }
+        catch (UnauthorizedAccessException) { return null; }
+    }
+
+    private static IEnumerable<(string Exe, string[] Open, string[] Run, bool System)> KnownLinuxTerminals(string directory, string[] sh)
+    {
+        yield return ("ptyxis", ["--new-window", "--working-directory=" + directory], ["--new-window", "--working-directory=" + directory, "--", .. sh], true);
+        yield return ("kgx", ["--working-directory=" + directory], ["--working-directory=" + directory, "--", .. sh], true);
         yield return ("gnome-terminal", ["--working-directory=" + directory], ["--working-directory=" + directory, "--", .. sh], true);
         yield return ("konsole", ["--workdir", directory], ["--workdir", directory, "-e", .. sh], true);
         yield return ("xfce4-terminal", ["--working-directory=" + directory], ["--working-directory=" + directory, "-x", .. sh], true);
+        yield return ("mate-terminal", ["--working-directory=" + directory], ["--working-directory=" + directory, "-x", .. sh], true);
         yield return ("kitty", ["--directory", directory], ["--directory", directory, .. sh], true);
         yield return ("alacritty", ["--working-directory", directory], ["--working-directory", directory, "-e", .. sh], true);
         yield return ("wezterm", ["start", "--cwd", directory], ["start", "--cwd", directory, "--", .. sh], true);
@@ -150,7 +183,8 @@ public class PortableShellServices : IShellServices
     /// <summary>Starts the first Linux terminal that exists; false when none does.</summary>
     private static bool StartLinuxTerminal(string directory, string? script)
     {
-        foreach (var (exe, open, run, system) in LinuxTerminals(directory, script ?? string.Empty))
+        foreach (var (exe, open, run, system) in LinuxTerminals(directory, script ?? string.Empty,
+                     Environment.GetEnvironmentVariable("TERMINAL"), DefaultTerminalName(FinalLinkTarget)))
         {
             try
             {
@@ -269,15 +303,12 @@ public class PortableShellServices : IShellServices
         Path.IsPathFullyQualified(exe) ? exe
         : Network.SmbTools.Find(exe) ?? throw new System.ComponentModel.Win32Exception(2, $"The program \"{exe}\" was not found.");
 
+    /// <summary>Where implicit desktop helpers come from: <see cref="SystemPrograms.Directories"/>.</summary>
+    internal static IReadOnlyList<string> SystemToolDirectories => SystemPrograms.Directories;
+
     /// <summary>Implicit desktop helpers must come from OS tool directories, not an absolute but writable PATH entry.</summary>
-    internal static string ResolveSystemTool(string exe)
-    {
-        if (Path.GetFileName(exe) == exe && !Path.IsPathFullyQualified(exe))
-            foreach (string directory in new[] { "/usr/bin", "/bin", "/usr/sbin", "/sbin" })
-            {
-                string candidate = Path.Combine(directory, exe);
-                if (File.Exists(candidate)) return candidate;
-            }
-        throw new System.ComponentModel.Win32Exception(2, $"The system program \"{exe}\" was not found.");
-    }
+    internal static string ResolveSystemTool(string exe) =>
+        !Path.IsPathFullyQualified(exe) && SystemPrograms.Find(exe) is { } found
+            ? found
+            : throw new System.ComponentModel.Win32Exception(2, $"The system program \"{exe}\" was not found.");
 }

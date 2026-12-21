@@ -611,6 +611,12 @@ public sealed class CommandRegistry
         K(CommandIds.FindFiles, "search", "locate", "look for", "grep", "find in files");
         K(CommandIds.Settings, "options", "preferences", "configuration", "configure", "setup", "columns");
         K(CommandIds.BulkRename, "multi rename", "mass rename", "batch rename", "renamer");
+        // The panels, status line and help speak of marks; the selection commands keep their classic titles.
+        K(CommandIds.MarkNone, "unmark all", "clear marks", "deselect all", "select none");
+        K(CommandIds.MarkAll, "mark all");
+        K(CommandIds.MarkInvert, "invert marks");
+        K(CommandIds.MarkSelectMask, "mark by mask", "mark group");
+        K(CommandIds.MarkUnselectMask, "unmark by mask");
         K(CommandIds.CompareDirectories, "diff", "differences", "synchronize", "sync", "compare folders");
         K(CommandIds.CompareFiles, "diff", "differences", "compare two files", "same name", "text compare", "binary compare");
         K(CommandIds.Checksum, "hash", "sha256", "sha1", "md5", "crc");
@@ -621,9 +627,9 @@ public sealed class CommandRegistry
         K(CommandIds.Attributes, "read-only", "hidden", "timestamps", "dates", "touch", "modified time");
         K(CommandIds.StorageAttributes, "NTFS", "compression", "remove compression", "uncompress");
         r.Describe(CommandIds.StorageAttributes, "Changes NTFS compression in place for the captured selected items: main file data or folder defaults. Optional folder scope includes existing contents. Alternate data streams keep their own compression settings.");
-        K(CommandIds.EfsProtection, "EFS", "encrypt", "decrypt");
+        K(CommandIds.EfsProtection, "EFS", "encrypt", "decrypt", "encryption", "decryption", "NTFS encryption");
         r.Describe(CommandIds.EfsProtection, "Reviews the selected files and folders before changing Windows EFS protection.");
-        K(CommandIds.EfsFileBackup, "EFS", "key backup", "certificate", "private key");
+        K(CommandIds.EfsFileBackup, "EFS", "key backup", "certificate", "private key", "EFS encryption key");
         r.Describe(CommandIds.EfsFileBackup, "Reviews the certificates associated with selected encrypted files and opens the Windows key export wizard.");
         K(CommandIds.CreateLink, "symlink", "symbolic link", "junction", "hard link", "shortcut");
         K(CommandIds.ApplyCommand, "run for each", "batch", "execute for each");

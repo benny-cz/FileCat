@@ -243,6 +243,9 @@ public sealed class VerificationCache(string? file)
 public sealed class VerificationService(VerificationCache cache, Func<long> threshold, Func<IReadOnlyList<string>> keyFolders)
 {
     private static readonly TimeSpan Fresh = TimeSpan.FromSeconds(5);
+
+    // Cache stamps are monotonic (Stopwatch), 0 when stale: a wall-clock step back kept them fresh for as long as the step.
+    private static bool IsFresh(long readAt) => readAt != 0 && System.Diagnostics.Stopwatch.GetElapsedTime(readAt) < Fresh;
     // This is a short-lived scan cache, not a history of every folder visited during an app session.
     private const int MaxCachedFolders = 512;
     // A folder-count limit alone can retain millions of parsed claims from legal (<4 MiB) manifests.
@@ -252,7 +255,7 @@ public sealed class VerificationService(VerificationCache cache, Func<long> thre
     private readonly object _folderLock = new();
     // Exact keys keep names in a Windows per-directory case-sensitive parent separate. On ordinary Windows
     // folders, differently spelled aliases can occupy separate bounded entries; that is a conservative rescan.
-    private readonly Dictionary<string, (FolderSidecars Sidecars, long Stamp, DateTime ReadAt, long Access)> _folders = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, (FolderSidecars Sidecars, long Stamp, long ReadAt, long Access)> _folders = new(StringComparer.Ordinal);
     private long _folderAccess;
     private long _folderUnits;
 
@@ -293,7 +296,7 @@ public sealed class VerificationService(VerificationCache cache, Func<long> thre
         long stamp = Directory.GetLastWriteTimeUtc(folder).Ticks;
         lock (_folderLock)
         {
-            if (!forceRefresh && _folders.TryGetValue(folder, out var known) && known.Stamp == stamp && DateTime.UtcNow - known.ReadAt < Fresh)
+            if (!forceRefresh && _folders.TryGetValue(folder, out var known) && known.Stamp == stamp && IsFresh(known.ReadAt))
             {
                 _folders[folder] = known with { Access = ++_folderAccess };
                 return known.Sidecars;
@@ -312,7 +315,7 @@ public sealed class VerificationService(VerificationCache cache, Func<long> thre
             }
             if (sidecars.RetainedUnits <= MaxCachedSidecarUnits)
             {
-                _folders[folder] = (sidecars, stamp, DateTime.UtcNow, ++_folderAccess);
+                _folders[folder] = (sidecars, stamp, System.Diagnostics.Stopwatch.GetTimestamp(), ++_folderAccess);
                 _folderUnits += sidecars.RetainedUnits;
             }
             // Keep the folder just scanned when it fits. An exceptionally large scan is returned
@@ -339,7 +342,7 @@ public sealed class VerificationService(VerificationCache cache, Func<long> thre
         lock (_folderLock)
         {
             evicted = !_folders.TryGetValue(folder, out var known);
-            if (!evicted) _folders[folder] = known with { ReadAt = DateTime.MinValue };
+            if (!evicted) _folders[folder] = known with { ReadAt = 0 };
         }
         SidecarsOf(folder, ct);
         // A prior result may still be on screen after its parsed folder was evicted. With no old source list
@@ -382,9 +385,9 @@ public sealed class VerificationService(VerificationCache cache, Func<long> thre
         internal const int MaxFolders = 16;
         private readonly Dictionary<string, FolderSidecars> _folders = new(StringComparer.Ordinal);
         private readonly Queue<string> _order = new();
-        internal readonly Dictionary<(string Folder, bool Minisign, bool OpenPgp), (IReadOnlyList<(string Name, long Size, long Modified, string Fingerprint)> Trust, DateTime ReadAt)> Trust = [];
+        internal readonly Dictionary<(string Folder, bool Minisign, bool OpenPgp), (IReadOnlyList<(string Name, long Size, long Modified, string Fingerprint)> Trust, long ReadAt)> Trust = [];
         internal readonly Dictionary<ListSignature, (SignatureResult Result, bool HeldOff)> Signatures = [];
-        internal readonly Dictionary<(string Folder, string Trust), (IReadOnlyList<Minisign.PublicKey> Keys, DateTime ReadAt)> Keys = [];
+        internal readonly Dictionary<(string Folder, string Trust), (IReadOnlyList<Minisign.PublicKey> Keys, long ReadAt)> Keys = [];
 
         internal FolderSidecars SidecarsOf(VerificationService service, string folder, CancellationToken ct)
         {
@@ -625,9 +628,9 @@ public sealed class VerificationService(VerificationCache cache, Func<long> thre
         {
             if (_keys is not null) return _keys;
             var memo = (folder, TrustKey);
-            if (scope is not null && scope.Keys.TryGetValue(memo, out var kept) && DateTime.UtcNow - kept.ReadAt < Fresh) return _keys = kept.Keys;
+            if (scope is not null && scope.Keys.TryGetValue(memo, out var kept) && IsFresh(kept.ReadAt)) return _keys = kept.Keys;
             _keys = [.. Minisign.KeysIn(_trusted, trusted: true), .. Minisign.KeysIn([folder])];
-            if (scope is not null) scope.Keys[memo] = (_keys, DateTime.UtcNow);
+            if (scope is not null) scope.Keys[memo] = (_keys, System.Diagnostics.Stopwatch.GetTimestamp());
             return _keys;
         }
     }
@@ -696,7 +699,7 @@ public sealed class VerificationService(VerificationCache cache, Func<long> thre
         if (!minisign && !openPgp) return [];
         // Within one job, what vouches for signers is not read for every file (a keyring can be megabytes, and a folder thousands of files).
         var known = (sidecars.Folder, minisign, openPgp);
-        if (scope is not null && scope.Trust.TryGetValue(known, out var kept) && DateTime.UtcNow - kept.ReadAt < Fresh) return kept.Trust;
+        if (scope is not null && scope.Trust.TryGetValue(known, out var kept) && IsFresh(kept.ReadAt)) return kept.Trust;
         var files = new List<FileInfo>();
         if (minisign)
             foreach (string folder in keyFolders().Append(sidecars.Folder))
@@ -708,7 +711,7 @@ public sealed class VerificationService(VerificationCache cache, Func<long> thre
             }
         if (openPgp) files.AddRange(OpenPgp.KeyringFiles());
         var trust = files.Select(f => ("trust:" + f.FullName, f.Length, f.LastWriteTimeUtc.Ticks, FolderSidecars.Fingerprint(f, ct))).ToList();
-        if (scope is not null) scope.Trust[known] = (trust, DateTime.UtcNow);
+        if (scope is not null) scope.Trust[known] = (trust, System.Diagnostics.Stopwatch.GetTimestamp());
         return trust;
     }
 

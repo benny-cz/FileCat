@@ -328,7 +328,8 @@ public sealed partial class DiskSpaceWindow
             _resultSummary.Children.Add(ReadingSurface(new StackPanel { Spacing = 2,
                 Children = { _readingScope, _summary, _readingStatus, _readingDetails } },
                 new Thickness(7, 3), new Thickness(2, 0, 0, 0), "Accent"));
-            _resultSummary.Children.Add(new ScrollViewer { Content = _breadcrumbs, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto });
+            var trail = new ScrollViewer { Content = _breadcrumbs, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto };
+            _resultSummary.Children.Add(Services.DesktopReleaseFeatures.IndexedPathEntry ? IndexedTypedPathControl(trail) : trail);
             Children.Add(_resultSummary);
             var controls = new StackPanel { Spacing = 6, Children = { toolbar, navigation, filters, _volumeCapacityRibbon, actions, _legend, provenanceLabel, _historyNotice } };
             AddRuntimeChangeHint(controls);
@@ -557,6 +558,7 @@ public sealed partial class DiskSpaceWindow
         private string? _rebuildStatus;
         private Task RebuildAsync(CapturedFolderRequest? capturedFolder = null, RebuildChange change = RebuildChange.Query)
         {
+            CancelIndexedPathRequest();
             _persistenceNotice = null;
             if (_disposed || _actualWork.HasUnconfirmedClose) return Task.CompletedTask; _again = true; _buildCancel?.Cancel();
             _requestedFolder = capturedFolder;
@@ -695,8 +697,10 @@ public sealed partial class DiskSpaceWindow
             finally { _building = false; }
         }
         private async Task<bool> NavigateAsync(ulong parent, ulong offset = 0, bool record = true, AnalysisHierarchySort? sort = null,
-            bool? descending = null, CancellationToken cancellation = default, int? geometrySkipped = null, Action? onPublished = null)
+            bool? descending = null, CancellationToken cancellation = default, int? geometrySkipped = null, Action? onPublished = null,
+            bool typedPath = false)
         {
+            if (!typedPath) CancelIndexedPathRequest();
             if (_grouping is not null) return await NavigateGroupAsync(_groupKey, offset, record);
             if (_disposed || _actualWork.HasUnconfirmedClose) return false;
             CancelRequestedFolder();
@@ -1040,6 +1044,12 @@ public sealed partial class DiskSpaceWindow
         {
             // Explorer disposal cancels its inspection/page/chart lanes. View continuations
             // must also unwind before their admission can be reused in another window.
+            try { await CloseIndexedPathLookupAsync(); }
+            finally { await CloseIndexedViewAsync(actualWork); }
+        }
+
+        private async Task CloseIndexedViewAsync(Task actualWork)
+        {
             try { await _buildTask; }
             finally { try { await _explorer.DisposeAsync(); } finally { try { await actualWork; } finally { try { if (_grouping is not null) await _grouping.DisposeAsync(); } finally { try { await _source.DisposeAsync(); } finally { try { if (_historyOwner is not null) await _historyOwner.DisposeAsync(); } finally { _selectionLifetime.Dispose(); } } } } } }
         }

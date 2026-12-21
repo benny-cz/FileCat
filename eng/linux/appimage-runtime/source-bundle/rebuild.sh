@@ -1,18 +1,19 @@
 #!/usr/bin/env bash
-# Rebuilds the AppImage type2-runtime of FileCat's x86_64 AppImage from the sources in this archive, in the Alpine
-# container the upstream build used, and relinks a FileCat AppImage with a rebuilt runtime. See README.
+# Rebuilds the AppImage type2-runtime of FileCat's x86_64 and aarch64 AppImages from the sources in this archive, in
+# the Alpine container the upstream build used, and relinks a FileCat AppImage with a rebuilt runtime. See README.
 #
-#   ./rebuild.sh [--out DIR] [--expect-shipped]   build DIR/runtime-x86_64 (default DIR: ./out, new or empty)
-#   LIBFUSE_DIR=TREE ./rebuild.sh [--out DIR]      the same with a modified libfuse source tree
+#   ./rebuild.sh [--arch ARCH] [--out DIR] [--expect-shipped]   build DIR/runtime-ARCH (default DIR: ./out, new or empty)
+#   LIBFUSE_DIR=TREE ./rebuild.sh [--arch ARCH] [--out DIR]      the same with a modified libfuse source tree
 #   ./rebuild.sh --unpack-libfuse TREE             unpack libfuse 3.15.0 with the type2-runtime patch, for editing
 #   ./rebuild.sh --relink APPIMAGE RUNTIME OUTPUT  write OUTPUT: RUNTIME followed by the payload of APPIMAGE
 #
-# CONTAINER_ENGINE selects the container command (default: docker, else podman), for example "podman" or "sudo docker".
+# ARCH is x86_64 (the default) or aarch64: build each on a machine of that architecture, or one that runs its containers
+# in emulation. CONTAINER_ENGINE selects the container command (default: docker, else podman), for example "podman".
 set -euo pipefail
 
 BUNDLE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# The multi-architecture index of Alpine 3.21 that the upstream build used; each architecture runs its own image of it.
 IMAGE=docker.io/library/alpine:3.21@sha256:ce64758a109eb420d874a118f87920e625e12d3634e03b4a5573fd9f6e5d3507
-SHIPPED_SHA256=617aa77314d57c8b8e4fae9c3f0b35af7b30d5529cb69e98f64f92510ed98a46
 TYPE2_COMMIT=fedfad51acc2860b2916a1eef32ba4a500ff31ef
 TYPE2_ARCHIVE="sources/type2-runtime-$TYPE2_COMMIT.tar.gz"
 # The package list of the upstream scripts/docker/Dockerfile at that commit.
@@ -20,7 +21,20 @@ PACKAGES="bash alpine-sdk util-linux strace file autoconf automake libtool xz eu
   zstd-dev zstd-static zlib-dev zlib-static clang musl-dev mimalloc-dev"
 
 die() { echo "rebuild.sh: $*" >&2; exit 1; }
-usage() { sed -n '5,10p' "$BUNDLE/rebuild.sh" | sed 's/^# \{0,1\}//' >&2; exit "${1:-2}"; }
+usage() { sed -n '5,11p' "$BUNDLE/rebuild.sh" | sed 's/^# \{0,1\}//' >&2; exit "${1:-2}"; }
+
+# Per architecture: the container platform, the SHA-256 of the runtime FileCat's AppImage carries, and the package list
+# of the build that produced it (x86_64: the upstream job's log; aarch64: FileCat's own build; see README).
+platform_of() {
+  case "$1" in x86_64) echo linux/amd64 ;; aarch64) echo linux/arm64 ;; *) die "ARCH is x86_64 or aarch64, not $1" ;; esac
+}
+shipped_of() {
+  case "$1" in
+    x86_64) echo 617aa77314d57c8b8e4fae9c3f0b35af7b30d5529cb69e98f64f92510ed98a46 ;;
+    aarch64) echo 4d2792fd802176804998cb54ad789ab96e3a367713bb292577b3fee976d64c48 ;;
+  esac
+}
+producer_of() { case "$1" in x86_64) echo producer-packages.txt ;; aarch64) echo producer-packages-aarch64.txt ;; esac; }
 
 verify_sources() {
   (cd "$BUNDLE" && grep '  sources/' SHA256SUMS | sha256sum --check --strict --quiet -) ||
@@ -72,7 +86,7 @@ relink() {
 # recipe at $TYPE2_COMMIT: the workflow's version file, scripts/common/install-dependencies.sh with its two downloads
 # replaced by the bundled archives (or LIBFUSE_DIR's tree), then scripts/build-runtime.sh unchanged.
 container_build() {
-  local owner src
+  local owner src arch="${FILECAT_RUNTIME_ARCH:-x86_64}"
   [ -f /etc/alpine-release ] && [ -d /out ] || die "--in-container runs only inside the container rebuild.sh starts"
   # Hand the results to the owner of the output directory: the caller with Docker, root with rootless Podman.
   owner="$(stat -c %u:%g /out)"
@@ -124,11 +138,16 @@ container_build() {
   # The upstream workflow writes this file before it builds.
   printf 'https://github.com/AppImage/type2-runtime/commit/%s\n' "${TYPE2_COMMIT:0:7}" > "$src/src/runtime/version"
   (cd "$src" && bash scripts/build-runtime.sh)
-  cp "$src/out/runtime-x86_64" "$src/out/runtime-x86_64.debug" /out/
+  # build-runtime.sh names the runtime after the container's userland, which the platform chose.
+  [ -f "$src/out/runtime-$arch" ] || die "the container built no runtime-$arch; is it an $arch container?"
+  cp "$src/out/runtime-$arch" "$src/out/runtime-$arch.debug" /out/
 }
 
 build() {
-  local out="$1" expect="$2" engine labels="" sha
+  local out="$1" expect="$2" arch="$3" engine labels="" sha shipped producer platform
+  platform="$(platform_of "$arch")"
+  shipped="$(shipped_of "$arch")"
+  producer="$(producer_of "$arch")"
   local -a engine_command mounts
   verify_sources
   if [ -e "$out" ] && [ -n "$(ls -A "$out")" ]; then die "$out must be new or empty"; fi
@@ -149,34 +168,37 @@ build() {
     [ ! -e "$LIBFUSE_DIR/build" ] || die "LIBFUSE_DIR must not contain a build directory"
     mounts+=(-v "$(cd "$LIBFUSE_DIR" && pwd):/libfuse:ro$labels")
   fi
-  "${engine_command[@]}" run --rm --platform linux/amd64 "${mounts[@]}" "$IMAGE" /bin/sh -c "set -e
+  "${engine_command[@]}" run --rm --platform "$platform" -e "FILECAT_RUNTIME_ARCH=$arch" "${mounts[@]}" "$IMAGE" \
+    /bin/sh -c "set -e
     apk add --no-cache $(echo $PACKAGES)
     mkdir /build
     tar -xzf /bundle/$TYPE2_ARCHIVE -C /build
     exec bash /bundle/rebuild.sh --in-container"
 
-  LC_ALL=C comm -23 <(LC_ALL=C sort "$BUNDLE/producer-packages.txt") <(LC_ALL=C sort "$out/installed-packages.txt") \
+  LC_ALL=C comm -23 <(LC_ALL=C sort "$BUNDLE/$producer") <(LC_ALL=C sort "$out/installed-packages.txt") \
     > "$out/package-differences.txt"
-  sha="$(sha256sum "$out/runtime-x86_64" | cut -d ' ' -f 1)"
+  sha="$(sha256sum "$out/runtime-$arch" | cut -d ' ' -f 1)"
   echo
-  echo "Rebuilt $out/runtime-x86_64"
+  echo "Rebuilt $out/runtime-$arch"
   echo "  SHA-256 $sha"
-  if [ "$sha" = "$SHIPPED_SHA256" ]; then
-    echo "  identical to the runtime in FileCat's AppImage"
+  if [ "$sha" = "$shipped" ]; then
+    echo "  identical to the runtime in FileCat's $arch AppImage"
   else
-    echo "  differs from the runtime in FileCat's AppImage ($SHIPPED_SHA256)"
+    echo "  differs from the runtime in FileCat's $arch AppImage ($shipped)"
   fi
   if [ -s "$out/package-differences.txt" ]; then
     echo "  producer packages not installed at their recorded versions (package-differences.txt):"
     sed 's/^/    /' "$out/package-differences.txt"
   fi
-  if [ "$expect" = 1 ] && [ "$sha" != "$SHIPPED_SHA256" ]; then exit 3; fi
+  if [ "$expect" = 1 ] && [ "$sha" != "$shipped" ]; then exit 3; fi
 }
 
 out=./out
 expect=0
+arch=x86_64
 while [ $# -gt 0 ]; do
   case "$1" in
+    --arch) [ $# -ge 2 ] || usage; arch="$2"; platform_of "$arch" > /dev/null; shift 2 ;;
     --out) [ $# -ge 2 ] || usage; out="$2"; shift 2 ;;
     --expect-shipped) expect=1; shift ;;
     --unpack-libfuse) [ $# -eq 2 ] || usage; unpack_libfuse "$2"; exit 0 ;;
@@ -186,4 +208,4 @@ while [ $# -gt 0 ]; do
     *) usage ;;
   esac
 done
-build "$out" "$expect"
+build "$out" "$expect" "$arch"

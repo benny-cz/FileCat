@@ -81,16 +81,31 @@ public static class ContextMenuFactory
     [
         CommandIds.Duplicate, CommandIds.DeletePermanent, "-",
         CommandIds.CopyNames, CommandIds.OpenInNewTab, CommandIds.OpenTerminal, CommandIds.Checksum, CommandIds.VerifyChecksums, CommandIds.StorageAttributes,
+        // Beside compression where this build offers EFS; elsewhere their availability omits them, as the main menu hides them.
+        CommandIds.EfsProtection, CommandIds.EfsFileBackup,
     ];
 
     public static ContextMenu Build(MainViewModel vm, string? invokedAnalysisRoot = null, IReadOnlyList<string>? markedAnalysisRoots = null) =>
         Build(vm, invokedAnalysisRoot, markedAnalysisRoots, vm.ActiveTab is { Location: not null } tab ? MainViewModel.CapturePermissionsSelection(tab) : null,
-            MainViewModel.OpenWithTarget(vm.ActiveTab));
+            MainViewModel.OpenWithTarget(vm.ActiveTab), vm.CaptureExtractContextSelection(vm.ActiveTab));
 
     internal static ContextMenu Build(MainViewModel vm, string? invokedAnalysisRoot, IReadOnlyList<string>? markedAnalysisRoots,
-        MainViewModel.PermissionSelection? permissions, ItemRef? openWithTarget)
+        MainViewModel.PermissionSelection? permissions, ItemRef? openWithTarget,
+        MainViewModel.ExtractContextSelection? extractSelection)
     {
         var items = BuildItems(vm, Items, permissions, openWithTarget);
+        if (extractSelection is { Archives.Count: > 0 } extraction)
+        {
+            var extract = new MenuItem { Header = "Extract to…", Icon = MenuIconFactory.Create(CommandIds.Unpack) };
+            string help = $"Extract {Formatters.Plural(extractSelection.Archives.Count, "archive", "archives")}. The destination starts at {extractSelection.SourceFolder}." +
+                (extractSelection.ExcludedCount > 0 ? $" {Formatters.Plural(extractSelection.ExcludedCount, "marked nonarchive item", "marked nonarchive items")} will be excluded." : string.Empty);
+            ToolTip.SetTip(extract, help);
+            AutomationProperties.SetHelpText(extract, help);
+            extract.Click += async (_, _) => await vm.ExtractToAsync(extraction);
+            string? delete = vm.Services.Commands.Get(CommandIds.Delete)?.Title;
+            int afterDelete = items.FindIndex(c => c is MenuItem { Header: string h } && h == delete);
+            items.Insert(afterDelete < 0 ? 0 : afterDelete + 1, extract);
+        }
         if (invokedAnalysisRoot is not null || markedAnalysisRoots is { Count: > 0 })
         {
             var analysis = new List<Control>();

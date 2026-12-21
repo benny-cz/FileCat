@@ -13,6 +13,7 @@ import sys
 import tarfile
 import tempfile
 import unittest
+import xml.etree.ElementTree as ET
 import zipfile
 
 HERE = Path(__file__).resolve().parent
@@ -30,10 +31,15 @@ DOCS = {
                    "\n<!-- a comment the site drops -->\n",
     "docs/PRIVACY.md": f"# FileCat privacy policy\n\nEmail {CONTACT}; see [Removing FileCat](DOWNLOAD.md#removing-filecat), "
                        "the [update channel](UPDATE_CHANNEL.md) and the [security policy](../SECURITY.md#reporting).\n",
+    "docs/SUPPORT.md": f"# FileCat support\n\nEmail [{CONTACT}](mailto:{CONTACT}). See [downloads](DOWNLOAD.md) "
+                       "and [security reporting](../SECURITY.md#reporting).\n",
     "docs/DOWNLOAD.md": f"# Download FileCat\n\nGet [FileCat {VERSION}](https://www.filecat.eu/releases/{VERSION}/): the "
                         f"[installer](https://www.filecat.eu/releases/{VERSION}/FileCat-{VERSION}-win-x64-setup.exe). "
                         "Read the [privacy policy](PRIVACY.md) and the [README](../README.md#build).\n\n"
-                        "| System | File |\n|---|---|\n| Windows | `setup.exe` |\n\n## Removing FileCat\n\nDelete it.\n",
+                        "| System | File |\n|---|---|\n| Windows | `setup.exe` |\n\n"
+                        "#### Install with Scoop on Windows x64\n\n## Removing FileCat\n\nDelete it.\n"
+                        "\n### The terminal UI (filecat-tui)\n\n#### Install with mise on Windows or Linux x64\n"
+                        "\n### First start: the launch guard\n",
     f"docs/release/{VERSION}/RELEASE_NOTES_{VERSION}.md":
         f"# FileCat {VERSION}\n\nSome **notes**: the [download page](https://www.filecat.eu/download/), "
         "[all releases](https://www.filecat.eu/releases/) and the [limits](#known-limitations).\n\n"
@@ -55,10 +61,15 @@ SOURCES = {
 }
 THEMES = ["windows/Terminal.png", "windows/Classic.png", "windows/Psychedelic.png", "windows/DosCommander.png",
           "macos/ClassicDark.png", "windows/Cyberpunk.png", "windows/Steampunk.png", "windows/HighContrast.png"]
+TERMINAL_THEME_PICTURES = [
+    f"screenshots/terminal/filecat-tui-theme-{theme}.png"
+    for theme in ("classic-dark", "classic", "cyberpunk", "dos-commander", "high-contrast",
+                  "psychedelic", "steampunk", "terminal")
+]
 PICTURES = ["docs/screenshots/windows/WorkspaceSelected-20261030.png", "docs/screenshots/terminal/filecat-tui-panels.png",
             "docs/screenshots/terminal/filecat-tui-copy-review.png", "docs/screenshots/ubuntu/ClassicDark.png",
             "docs/images/filecat-icon-72.png", "src/FileCat.App/Assets/filecat.ico"] + \
-           ["docs/screenshots/" + theme for theme in THEMES]
+           ["docs/screenshots/" + theme for theme in THEMES] + ["docs/" + path for path in TERMINAL_THEME_PICTURES]
 RELEASE_FILES = {
     "windows": {f"FileCat-{VERSION}-win-x64-setup.exe": b"MZ a made-up installer",
                 f"sbom-{VERSION}-win-x64-setup-payload.spdx.json": b'{"spdxVersion": "SPDX-2.3"}\n'},
@@ -160,19 +171,26 @@ class SiteWithoutRelease(Fixture):
         out, manifest = self.build(releases=(), without=("download",))
         site = out / "site"
         paths = [item["path"] for item in manifest["files"]]
-        self.assertEqual(paths, [".htaccess", "favicon.ico", "filecat-icon-72.png", "index.html", "privacy/index.html",
-                                 "releases/index.html", "screenshots/macos/ClassicDark.png",
+        self.assertEqual(paths, [".htaccess", "favicon.ico", "filecat-icon-72.png", "filecat-tui/index.html",
+                                 "index.html", "privacy/index.html", "releases/index.html", "robots.txt",
+                                 "screenshots/macos/ClassicDark.png",
                                  "screenshots/terminal/filecat-tui-copy-review.png",
-                                 "screenshots/terminal/filecat-tui-panels.png", "screenshots/ubuntu/ClassicDark.png",
+                                 "screenshots/terminal/filecat-tui-panels.png", *TERMINAL_THEME_PICTURES,
+                                 "screenshots/ubuntu/ClassicDark.png",
                                  "screenshots/windows/Classic.png", "screenshots/windows/Cyberpunk.png",
                                  "screenshots/windows/DosCommander.png", "screenshots/windows/HighContrast.png",
                                  "screenshots/windows/Psychedelic.png", "screenshots/windows/Steampunk.png",
                                  "screenshots/windows/Terminal.png",
-                                 "screenshots/windows/WorkspaceSelected-20261030.png", "security/index.html", "site.css"])
+                                 "screenshots/windows/WorkspaceSelected-20261030.png", "security/index.html", "site.css",
+                                 "sitemap.xml", "support/index.html"])
         # The home page's theme gallery, as the README has it.
         home = (site / "index.html").read_text(encoding="utf-8")
         for theme in THEMES:
             self.assertIn(f'<img src="/screenshots/{theme}"', home)
+        self.assertIn('href="/filecat-tui/#themes"', home)
+        terminal = (site / "filecat-tui/index.html").read_text(encoding="utf-8")
+        for path in TERMINAL_THEME_PICTURES:
+            self.assertIn(f'<a href="/{path}"><img src="/{path}"', terminal)
         for item in manifest["files"]:
             data = (site / item["path"]).read_bytes()
             self.assertEqual((len(data), hashlib.sha256(data).hexdigest()), (item["bytes"], item["sha256"]))
@@ -185,7 +203,7 @@ class SiteWithoutRelease(Fixture):
         self.assertIn("The first release on this website is being prepared.", home)
         self.assertNotIn('href="/download/"', home)
         self.assertNotIn("/download/", (site / "privacy/index.html").read_text(encoding="utf-8"))
-        for page in ("index.html", "privacy/index.html", "security/index.html"):
+        for page in ("index.html", "privacy/index.html", "security/index.html", "support/index.html"):
             self.assertIn(CONTACT, (site / page).read_text(encoding="utf-8"))
         self.assertNotIn(CONTACT, releases)
         self.assertFalse((site / "update").exists())
@@ -238,6 +256,53 @@ class SiteWithoutRelease(Fixture):
 
 
 class SiteWithRelease(Fixture):
+    def test_download_links_follow_the_stable_release(self):
+        baseline = "9.9.8"
+        guide = self.repo / "docs/DOWNLOAD.md"
+        guide.write_text(f"<!-- filecat-download-release: {baseline} -->\n"
+                         + DOCS["docs/DOWNLOAD.md"].replace(VERSION, baseline), encoding="utf-8")
+        out, _ = self.build()
+        html = (out / "site/download/index.html").read_text(encoding="utf-8")
+        self.assertIn(f'href="https://www.filecat.eu/releases/{VERSION}/FileCat-{VERSION}-win-x64-setup.exe"', html)
+        self.assertNotIn(f"/releases/{baseline}/", html)
+        self.assertRefused("the download guide needs a stable release", releases=())
+
+    def test_search_files_use_canonical_page_urls(self):
+        out, _ = self.build()
+        site = out / "site"
+        origin = "https://www.filecat.eu"
+        pages = ["/", "/download/", "/filecat-tui/", "/privacy/", "/releases/",
+                 f"/releases/{VERSION}/", "/security/", "/support/"]
+        sitemap = ET.parse(site / "sitemap.xml")
+        listed = {entry.text for entry in sitemap.findall("{*}url/{*}loc")}
+        self.assertEqual(listed, {origin + path for path in pages + ["/arch/", "/snap/"]})
+        for path in pages:
+            html = (site / (path.lstrip("/") + "index.html")).read_text(encoding="utf-8")
+            self.assertIn(f'<link rel="canonical" href="{origin}{path}">', html)
+            self.assertIn('<meta name="description"', html)
+            nav = html.split('<nav aria-label="Site">', 1)[1].split('</nav>', 1)[0]
+            support_current = ' aria-current="page"' if path == "/support/" else ""
+            self.assertIn(f'<a href="/support/"{support_current}>Support</a>', nav)
+        self.assertIn(f"Sitemap: {origin}/sitemap.xml\n", (site / "robots.txt").read_text(encoding="utf-8"))
+
+    def test_share_previews_point_to_published_screenshots(self):
+        out, _ = self.build()
+        site = out / "site"
+        origin = "https://www.filecat.eu"
+        for path, screenshot in (
+            ("/", "windows/WorkspaceSelected-20261030.png"),
+            ("/download/", "windows/WorkspaceSelected-20261030.png"),
+            ("/filecat-tui/", "terminal/filecat-tui-panels.png"),
+        ):
+            with self.subTest(path=path):
+                html = (site / (path.lstrip("/") + "index.html")).read_text(encoding="utf-8")
+                image_path = f"screenshots/{screenshot}"
+                self.assertIn(f'<meta property="og:url" content="{origin}{path}">', html)
+                self.assertIn(f'<meta property="og:image" content="{origin}/{image_path}">', html)
+                for property_name in ("title", "description", "image:alt", "image:width", "image:height"):
+                    self.assertIn(f'<meta property="og:{property_name}"', html)
+                self.assertTrue((site / image_path).is_file())
+
     def test_latest_appimage_redirect_uses_the_published_asset(self):
         appimage = f"FileCat-{VERSION}-x86_64.AppImage"
         files = {**RELEASE_FILES, "linux": {**RELEASE_FILES["linux"], appimage: b"test AppImage"}}
@@ -250,7 +315,26 @@ class SiteWithRelease(Fixture):
         )
         self.assertIn('Header always set Cache-Control "no-store"', config)
         without_appimage, _ = self.build()
-        self.assertNotIn("/download/latest/", (without_appimage / "site/.htaccess").read_text(encoding="utf-8"))
+        config = (without_appimage / "site/.htaccess").read_text(encoding="utf-8")
+        self.assertNotIn("/download/latest/FileCat-x86_64.AppImage", config)
+        self.assertIn(
+            rf"RewriteRule ^download/latest/FileCat-win-x64-setup\.exe$ "
+            f"/releases/{VERSION}/FileCat-{VERSION}-win-x64-setup.exe [R=302,L]",
+            config,
+        )
+
+    def test_latest_windows_installer_redirect_skips_preview_builds(self):
+        def release(version):
+            file = build_site.ReleaseFile(f"FileCat-{version}-win-x64-setup.exe", 10, "a" * 64, "windows")
+            return build_site.Release(version, Path("."), f"v{version}", "0" * 40, 0, [file], "")
+
+        preview = release("1.2.0-preview.1")
+        config = build_site.latest_download_redirects([preview, release("1.1.1"), release("1.1.0")])
+        self.assertIn("/releases/1.1.1/FileCat-1.1.1-win-x64-setup.exe [R=302,L]", config)
+        self.assertIn('Header always set Cache-Control "no-store"', config)
+        self.assertNotIn("/releases/1.1.0/", config)
+        self.assertNotIn(preview.version, config)
+        self.assertEqual("", build_site.latest_download_redirects([preview]))
 
     def test_static_download_counts_show_pending_then_verified_totals(self):
         snapshot = self.temp / "download-counts-test.json"
@@ -281,16 +365,25 @@ class SiteWithRelease(Fixture):
 
     def test_live_counts_route_only_published_site_links(self):
         out = self.out("live-counts")
-        manifest = build_site.Builder(self.repo, out, [(VERSION, self.release)], None, set(),
+        portable = f"FileCat-{VERSION}-win-x64-portable.zip"
+        files = {**RELEASE_FILES, "windows": {**RELEASE_FILES["windows"], portable: b"PK made-up"}}
+        release = make_release(self.out("release-with-portable"), self.commit, files)
+        manifest = build_site.Builder(self.repo, out, [(VERSION, release)], None, set(),
                                       live_counts=True).build()
         site = out / "site"
         path = f"releases/{VERSION}/FileCat-{VERSION}-win-x64-setup.exe"
         id_ = hashlib.sha256(path.encode("ascii")).hexdigest()[:24]
         page = (site / f"releases/{VERSION}/index.html").read_text(encoding="utf-8")
         download = (site / "download/index.html").read_text(encoding="utf-8")
+        home = (site / "index.html").read_text(encoding="utf-8")
         endpoint = (site / "download/counter.php").read_text(encoding="utf-8")
         self.assertIn(f'href="/download/counter.php?id={id_}"', page)
         self.assertIn(f'href="/download/counter.php?id={id_}"', download)
+        self.assertIn(f'href="/download/counter.php?id={id_}" class="home-download-primary"', home)
+        portable_path = f"releases/{VERSION}/{portable}"
+        portable_id = hashlib.sha256(portable_path.encode("ascii")).hexdigest()[:24]
+        self.assertIn(f'href="/download/counter.php?id={portable_id}" aria-label="Portable ZIP for Windows x64"', home)
+        self.assertIn(f"'{portable_id}' => '/{portable_path}'", endpoint)
         self.assertIn(f'data-count-id="{id_}"', page)
         self.assertIn(f"'{id_}' => '/{path}'", endpoint)
         self.assertIn('<script src="/download/live-counts.js" defer></script>', page)
@@ -333,7 +426,9 @@ class SiteWithRelease(Fixture):
         self.assertIn(f'<a href="/releases/{VERSION}/">FileCat {VERSION}</a> · release · 2026-12-20', releases)
         home = (site / "index.html").read_text(encoding="utf-8")
         self.assertIn(f'<a href="/releases/{VERSION}/">FileCat {VERSION}</a>, released 2026-12-20', home)
-        self.assertIn('<a href="/download/">Download FileCat</a>', home)
+        self.assertIn('<a href="/download/">All download options</a>', home)
+        self.assertIn(f'href="/releases/{VERSION}/FileCat-{VERSION}-win-x64-setup.exe"', home)
+        self.assertNotIn(">Portable ZIP</a>", home)
         self.assertEqual(manifest["releases"], [VERSION])
 
     def test_same_inputs_give_the_same_bytes(self):
@@ -470,6 +565,32 @@ class UpdateFiles(Fixture):
                              f'  "page": "https://www.filecat.eu/releases/{VERSION}/",\n'
                              '  "published": "2026-12-20T13:00:00Z"\n'
                              "}\n")
+        feed = json.loads((site / "update/v1/freshcode/release.json").read_text(encoding="utf-8"))
+        self.assertEqual(feed, {
+            "version": VERSION,
+            "state": "stable",
+            "changes": "Some notes: the download page, all releases and the limits.",
+            "download": f"https://www.filecat.eu/releases/{VERSION}/",
+        })
+        canonical_pad = site / build_site.WINDOWS_X64_PAD
+        self.assertEqual(canonical_pad.read_bytes(), (site / build_site.SOFT112_FEED).read_bytes())
+        pad = ET.parse(canonical_pad)
+        self.assertEqual(pad.findtext("Program_Info/Program_Version"), VERSION)
+        self.assertEqual(pad.findtext("Program_Info/Program_Language"), "English")
+        for language in ("English", "German"):
+            descriptions = pad.find(f"Program_Descriptions/{language}")
+            self.assertTrue(descriptions.findtext("Keywords"))
+            for limit in (45, 80, 250, 450, 2000):
+                description = descriptions.findtext(f"Char_Desc_{limit}")
+                self.assertTrue(description)
+                self.assertLessEqual(len(description), limit)
+        self.assertEqual(pad.findtext("Web_Info/Application_URLs/Application_XML_File_URL"),
+                         "https://www.filecat.eu/pad/filecat-win-x64.xml")
+        download_urls = pad.find("Web_Info/Download_URLs")
+        self.assertEqual([(child.tag, child.text) for child in download_urls], [(
+            "Primary_Download_URL", f"https://www.filecat.eu/releases/{VERSION}/FileCat-{VERSION}-win-x64-setup.exe",
+        )])
+        self.assertEqual(pad.findtext("Company_Info/Support_Info/Support_Email"), CONTACT)
         self.assertEqual(manifest["update_files"], VERSION)
         plain, _ = self.build("plain")
         self.assertFalse((plain / "site" / "update").exists())
@@ -483,16 +604,24 @@ class UpdateFiles(Fixture):
 
         class Site:
             def write(self, rel, data):
-                written[rel] = json.loads(data)
+                written[rel] = json.loads(data) if rel.endswith(".json") else data
+
+            def copy(self, rel, source):
+                written[rel] = source.read_bytes()
 
         def release(version):
-            asset = build_site.ReleaseFile(f"FileCat-{version}-win-x64-portable.zip", 10, "a" * 64, "windows")
-            return build_site.Release(version, Path("."), f"v{version}", "0" * 40, 0, [asset], "")
+            assets = [build_site.ReleaseFile(name, 10, "a" * 64, "windows") for name in (
+                f"FileCat-{version}-win-x64-portable.zip", f"filecat-tui-{version}-win-x64.zip",
+                f"filecat-tui-{version}-linux-x64.tar.gz")]
+            return build_site.Release(version, Path("."), f"v{version}", "0" * 40, 0, assets, "")
 
         builder.site = Site()
         builder.update_files([release("1.2.0-preview.1"), release("1.1.0"), release("1.0.0")])
         self.assertEqual(written["update/v1/preview.json"]["version"], "1.2.0-preview.1")
         self.assertEqual(written["update/v1/stable.json"]["version"], "1.1.0")
+        self.assertEqual(written["update/v1/freshcode/release.json"]["version"], "1.1.0")
+        self.assertNotIn(build_site.WINDOWS_X64_PAD, written)
+        self.assertNotIn(build_site.SOFT112_FEED, written)
         scoop = written["scoop/filecat.json"]
         self.assertEqual(scoop["version"], "1.1.0")
         self.assertEqual(scoop["persist"], "Data")
@@ -500,11 +629,32 @@ class UpdateFiles(Fixture):
             "url": "https://www.filecat.eu/releases/1.1.0/FileCat-1.1.0-win-x64-portable.zip",
             "hash": "a" * 64,
         })
+        bucket = build_site.SCOOP_BUCKET
+        previous_tip = written[f"{bucket}/refs/heads/main"].decode().strip()
+        self.assertEqual(written[f"{bucket}/HEAD"], b"ref: refs/heads/main\n")
+        version_file = f"{build_site.MISE_TUI}/versions.json"
+        self.assertEqual([item["version"] for item in written[version_file]["releases"]], ["1.1.0"])
         written.clear()
         builder.update_version = "1.1.0"
         builder.update_files([release("1.2.0-preview.1"), release("1.1.0")])
         self.assertEqual(written["update/v1/stable.json"]["version"], "1.1.0")
         self.assertEqual(written["update/v1/preview.json"]["version"], "1.2.0-preview.1")
+        self.assertEqual(written["update/v1/freshcode/release.json"]["version"], "1.1.0")
+        self.assertEqual(written[f"{bucket}/refs/heads/main"].decode().strip(), previous_tip)
+
+        written.clear()
+        builder.update_version = "1.2.0-preview.1"
+        builder.update_files([release("1.2.0-preview.1")])
+        self.assertNotIn("update/v1/freshcode/release.json", written)
+
+        builder.update_version = "1.2.0"
+        builder.update_files([release("1.2.0"), release("1.1.0")])
+        feed = written["update/v1/freshcode/release.json"]
+        self.assertEqual(feed["version"], "1.2.0")
+        self.assertEqual(feed["download"], "https://www.filecat.eu/releases/1.2.0/")
+        self.assertNotEqual(written[f"{bucket}/refs/heads/main"].decode().strip(), previous_tip)
+        self.assertIn(f"{bucket}/objects/{previous_tip[:2]}/{previous_tip[2:]}", written)
+        self.assertEqual([item["version"] for item in written[version_file]["releases"]], ["1.1.0", "1.2.0"])
 
 
 class PackedSources(Fixture):
@@ -584,13 +734,20 @@ class Htaccess(unittest.TestCase):
     def test_redirects(self):
         lines = self.lines()
         rule = lines.index("RewriteRule ^(.*)$ https://www.filecat.eu/$1 [R=301,L]")
-        self.assertEqual(lines[rule - 4: rule], [
-            "RewriteEngine On",
+        self.assertEqual(lines[rule - 3: rule], [
             "RewriteCond %{REQUEST_URI} !^/\\.well-known/",
             "RewriteCond %{HTTPS} !=on [OR]",
             "RewriteCond %{HTTP_HOST} !^www\\.filecat\\.eu$ [NC]",
         ])
-        self.assertEqual(sum(line.startswith("RewriteRule") for line in lines), 1)
+        alias = lines.index(r"RewriteRule ^(.*/)?index\.html$ https://www.filecat.eu/$1 [R=301,L]")
+        self.assertEqual(lines[alias - 4: alias], [
+            "RewriteEngine On",
+            r"RewriteCond %{REQUEST_URI} !^/\.well-known/",
+            r'RewriteCond %{THE_REQUEST} "\s/+[^?\s]*index\.html[?\s]"',
+            "RewriteCond %{REQUEST_FILENAME} -f",
+        ])
+        self.assertLess(alias, rule)
+        self.assertEqual(sum(line.startswith("RewriteRule") for line in lines), 2)
         self.assertNotIn("https://filecat.eu", self.text)  # never from www to the bare name
 
     def test_security_headers(self):
@@ -610,7 +767,7 @@ class Htaccess(unittest.TestCase):
 
     def test_types_and_caching(self):
         lines = self.lines()
-        for line in ("AddType application/json .json", "AddType application/vnd.appimage .AppImage",
+        for line in ("AddType video/mp4 .mp4", "AddType text/vtt .vtt", "AddType application/json .json", "AddType application/vnd.appimage .AppImage",
                      "AddType application/vnd.debian.binary-package .deb", "AddType application/x-apple-diskimage .dmg",
                      "AddType application/vnd.microsoft.portable-executable .exe", "AddType application/zip .zip",
                      "AddType application/gzip .gz", "RemoveEncoding .gz", "ForceType application/spdx+json"):
@@ -692,7 +849,9 @@ class RealRepository(unittest.TestCase):
         readme = (REPO / "README.md").read_text(encoding="utf-8")
         downloads = (REPO / "docs/DOWNLOAD.md").read_text(encoding="utf-8")
         for channel in ("### Install on Arch Linux", "#### Install with Scoop on Windows x64",
-                        "#### Run the AppImage on Linux x86_64", "#### Install from the signed APT repository"):
+                        "#### Run the AppImage on Linux x86_64", "#### Install on NixOS",
+                        "##### Run the original AppImage on NixOS",
+                        "#### Install from the signed APT repository"):
             with self.subTest(channel=channel):
                 heading = f"\n{channel}\n"
                 self.assertEqual(readme.count(heading), 1)
@@ -711,6 +870,20 @@ class RealRepository(unittest.TestCase):
             home = (temp / "out/site/index.html").read_text(encoding="utf-8")
             self.assertIn(f"<strong>Contact:</strong> {contact}", home)
             self.assertNotIn("/download/", home)
+            sitemap = ET.parse(temp / "out/site/sitemap.xml")
+            indexed = {entry.text for entry in sitemap.findall("{*}url/{*}loc")}
+            for name, info in build_site.VIDEO_INFO.items():
+                path = f'videos/{info["slug"]}/index.html'
+                page = (temp / "out/site" / path).read_text(encoding="utf-8")
+                self.assertIn(f'<source src="/videos/{name}.mp4" type="video/mp4">', page)
+                self.assertIn(f'<track src="/videos/{name}.vtt" kind="captions"', page)
+                self.assertIn(f'<link rel="canonical" href="https://www.filecat.eu/videos/{info["slug"]}/">', page)
+                metadata = json.loads(page.split('<script type="application/ld+json">', 1)[1].split('</script>', 1)[0])
+                self.assertEqual(metadata["@type"], "VideoObject")
+                self.assertEqual(metadata["duration"], info["duration"])
+                self.assertEqual(metadata["contentUrl"], f"https://www.filecat.eu/videos/{name}.mp4")
+                self.assertTrue((temp / "out/site/videos" / f"{name}.mp4").is_file())
+                self.assertIn(f'https://www.filecat.eu/videos/{info["slug"]}/', indexed)
         finally:
             shutil.rmtree(temp, ignore_errors=True)
 

@@ -129,6 +129,11 @@ public sealed partial class DiskSpaceWindow
             const string queryHelp = "Use name/path/ext/type, size/allocated/delta, modified, root, state or change with AND/OR/NOT. Paths are root-relative; dates use the selected side's recorded timezone. A shared row matches when any recorded alias satisfies the complete expression; its full amount and aliases remain together. Unknown predicates appear in the uncertain cohort. Select one side when root IDs or labels differ.";
             ToolTip.SetTip(query, new RichTip("Comparison query", detail: queryHelp)); AutomationProperties.SetHelpText(query, queryHelp);
             var apply = new Button { Content = "Apply comparison query" };
+            // R3-3: the query controls whose outcome the status line reports: those it opened with, last applied or tried, or
+            // cleared. Avalonia raises TextChanged through the dispatcher, after the change that caused it, and a quick query can
+            // finish first; only controls that differ from these are an edit still to apply.
+            (string Query, bool CaseSensitive, int Side) reported = (savedView.Query, savedView.CaseSensitive, (int)savedView.QuerySide);
+            (string, bool, int) Controls() => (query.Text ?? "", sensitive.IsChecked == true, querySide.SelectedIndex);
             var growth = CreateGrowthInsight();
             ((Button)growth.Child!).Click += (_, _) =>
             {
@@ -147,6 +152,7 @@ public sealed partial class DiskSpaceWindow
                 int generation = ++_comparisonQueryGeneration; apply.IsEnabled = false;
                 SetGrowthInsightAvailability(growth, comparison.Compatibility, ready: false);
                 string expression = query.Text ?? ""; bool caseSensitive = sensitive.IsChecked == true; var side = (AnalysisComparisonSide)querySide.SelectedIndex;
+                reported = (expression, caseSensitive, (int)side);
                 queryError.Text = "Applying query to recorded observations…";
                 try
                 {
@@ -185,12 +191,13 @@ public sealed partial class DiskSpaceWindow
             {
                 if (!_disposed) Model.SetComparisonDraftChanged(query.Text != Model.ComparisonView.Query || (sensitive.IsChecked == true) != Model.ComparisonView.CaseSensitive || querySide.SelectedIndex != (int)Model.ComparisonView.QuerySide);
             }
-            void Edited() { Draft(); if (!_disposed && apply.IsEnabled) queryError.Text = "Query changed. Choose Apply comparison query; the last applied rows remain visible."; }
+            void Edited() { Draft(); if (!_disposed && apply.IsEnabled && Controls() != reported) queryError.Text = "Query changed. Choose Apply comparison query; the last applied rows remain visible."; }
             query.TextChanged += (_, _) => Edited(); querySide.SelectionChanged += (_, _) => Edited(); sensitive.IsCheckedChanged += (_, _) => Edited();
             var queryControls = new WrapPanel { ItemSpacing = 8, LineSpacing = 6, Children = { querySide, sensitive, apply } };
             queryControls.Children.Add(ActionButton("Clear comparison query", () =>
             {
-                _comparisonQueryCancel?.Cancel(); ++_comparisonQueryGeneration; query.Text = ""; unknown.IsChecked = false; unknown.IsVisible = false;
+                _comparisonQueryCancel?.Cancel(); ++_comparisonQueryGeneration; reported = ("", sensitive.IsChecked == true, querySide.SelectedIndex);
+                query.Text = ""; unknown.IsChecked = false; unknown.IsVisible = false;
                 list.ItemsSource = null; _comparisonQueryResult?.Dispose(); _comparisonQueryResult = null;
                 Model.SetComparisonView(Model.ComparisonView with { Query = "", ShowUnknown = false }); Draft(); queryError.Text = "All observations · no query applied."; Filter();
             }, "Remove the comparison query and uncertain cohort. The full-inventory totals and original accounting rows remain unchanged."));

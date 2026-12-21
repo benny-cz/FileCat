@@ -421,9 +421,12 @@ internal static class TerminalText
     /// a "u{" right after it shows its 'u' as <c>\u{75}</c>, so typed text never reads as an escape. Elsewhere '\' is a
     /// name character and shows as <c>\\</c>, as it does in names.
     /// </summary>
-    internal static string FieldElementEvidence(string element, string? previous, string? next)
+    /// <param name="literalBackslash">A shell command (the <c>;</c> and <c>!</c> lines and their review): <c>'\'</c> is the
+    /// shell's escape character there, on every desktop, so it shows as itself under the same injective rule as on
+    /// Windows. Doubled, a reviewed <c>printf '%s\n'</c> read as a different command (RC rehearsal, 18 December 2026).</param>
+    internal static string FieldElementEvidence(string element, string? previous, string? next, bool literalBackslash = false)
     {
-        if (LocalPathStyle == PathStyle.Windows)
+        if (literalBackslash || LocalPathStyle == PathStyle.Windows)
         {
             if (element == "\\") return "\\";
             if (element == "u" && previous == "\\" && next == "{") return @"\u{75}";
@@ -433,13 +436,13 @@ internal static class TerminalText
     }
 
     /// <summary>Typed text as a field shows it when it is not being edited: <see cref="FieldElementEvidence"/> per element.</summary>
-    internal static string FieldEvidence(string text)
+    internal static string FieldEvidence(string text, bool literalBackslash = false)
     {
         string[] elements = Graphemes(text).ToArray();
         var shown = new StringBuilder(text.Length + 8);
         for (int i = 0; i < elements.Length; i++)
             shown.Append(FieldElementEvidence(elements[i], i > 0 ? elements[i - 1] : null,
-                i + 1 < elements.Length ? elements[i + 1] : null));
+                i + 1 < elements.Length ? elements[i + 1] : null, literalBackslash));
         return shown.ToString();
     }
 

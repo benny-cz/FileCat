@@ -74,6 +74,7 @@ public sealed class ListingModel : IDisposable
     private long _metadataCaptures, _metadataCapturedRows;
     private SortSpec _sort = new();
     private Mask? _filter;
+    private NameMatch? _quickNameFilter;
     private bool _showHidden = true;
     private int _focusStore = -1;
     private int _focusVisibleHint;
@@ -245,6 +246,18 @@ public sealed class ListingModel : IDisposable
         {
             if (ReferenceEquals(_filter, value)) return;
             _filter = value is { IsMatchAll: true } ? null : value;
+            PushSpec();
+        }
+    }
+
+    /// <summary>A transient name projection for the current tab's quick search; never persisted as a mask.</summary>
+    public NameMatch? QuickNameFilter
+    {
+        get => _quickNameFilter;
+        set
+        {
+            if (ReferenceEquals(_quickNameFilter, value)) return;
+            _quickNameFilter = value;
             PushSpec();
         }
     }
@@ -682,7 +695,7 @@ public sealed class ListingModel : IDisposable
         _refreshQueued = false;
     }
 
-    private ViewSpec CurrentSpec() => new(_sort, _filter, _showHidden, _specVersion, _orderingVersion);
+    private ViewSpec CurrentSpec() => new(_sort, _filter, _showHidden, _quickNameFilter, _specVersion, _orderingVersion);
 
     private void PushSpec()
     {
@@ -1371,12 +1384,16 @@ public sealed class ListingModel : IDisposable
     }
 
     /// <summary>
-    /// Marked items in display order (hidden marked items last), or the focused item when none are marked. Large
-    /// selections come back as a <see cref="SelectionSnapshot"/> that the caller releases when done with it.
+    /// Marked items in display order (hidden marked items last), or the focused item when none are marked. A transient
+    /// quick-search projection never supplies hidden marks implicitly. Large selections come back as a
+    /// <see cref="SelectionSnapshot"/> that the caller releases when done with it.
     /// </summary>
-    public IReadOnlyList<ItemRef> GetSelection(bool includeHiddenMarks = true)
+    public IReadOnlyList<ItemRef> GetSelection(bool includeHiddenMarks = true, bool includeQuickSearchHiddenMarks = false)
     {
         if (Provider is null || Location is null) return [];
+        if (_quickNameFilter is not null && AppliedViewSpecVersion != ViewSpecVersion && !includeQuickSearchHiddenMarks)
+            return []; // The visible rows still represent the previous query; wait before choosing an implicit target.
+        if (_quickNameFilter is not null && !includeQuickSearchHiddenMarks) includeHiddenMarks = false;
         if (_marks.Count > 0)
         {
             var indices = new int[_marks.Count];
@@ -1395,6 +1412,10 @@ public sealed class ListingModel : IDisposable
                     if (si < _appliedCount && n < indices.Length && (seen[si >> 6] & (1UL << (si & 63))) == 0) indices[n++] = si;
                 }
             }
+            // Hidden marks stay marked, but a visible focused row remains actionable without pulling those marks into
+            // an unreviewed command. An empty projected panel still has no implicit target.
+            if (n == 0 && _quickNameFilter is not null && TryGetFocused(out var focus) && focus.Kind != EntryKind.Parent)
+                return [GetItemRef(_focusStore)];
             if (n > SnapshotThreshold) return new SelectionSnapshot(Provider, Location, _store, n == indices.Length ? indices : indices[..n]);
             var list = new List<ItemRef>(n);
             for (int i = 0; i < n; i++) list.Add(GetItemRef(indices[i]));
@@ -1642,7 +1663,8 @@ public sealed class ListingModel : IDisposable
 
     // ---- Background pipeline -------------------------------------------------------------------------------
 
-    private sealed record ViewSpec(SortSpec Sort, Mask? Filter, bool ShowHidden, int Version, int OrderingVersion);
+    private sealed record ViewSpec(SortSpec Sort, Mask? Filter, bool ShowHidden, NameMatch? QuickNameFilter,
+        int Version, int OrderingVersion);
 
     /// <param name="Completion">True exactly once per pipeline: the first result after enumeration ended.</param>
     private sealed record PipelineResult(int[] Visible, int Count, bool Done, Exception? Error, bool Canceled, bool Completion = false, DiskView? External = null, bool PreserveCurrent = false, bool ProgressOnly = false, int SpecVersion = 0, MetadataOrderCoverage? MetadataCoverage = null);
@@ -1859,7 +1881,7 @@ public sealed class ListingModel : IDisposable
                             Interlocked.Exchange(ref _externalSortBytes, externalSorted.Bytes);
                         }
                         var external = ExternalViewBuilder.BuildView(Store, n, externalSorted, spec.Filter,
-                            spec.ShowHidden, _owner._scratchDirectory!, ct);
+                            spec.ShowHidden, _owner._scratchDirectory!, ct, spec.QuickNameFilter);
                         if (_spec.Version != spec.Version)
                         {
                             external.Dispose();
@@ -1965,7 +1987,7 @@ public sealed class ListingModel : IDisposable
 
         private int[] BuildVisible(int[] sorted, ViewSpec spec, bool hasParent)
         {
-            if (spec.Filter is null && spec.ShowHidden)
+            if (spec.Filter is null && spec.ShowHidden && spec.QuickNameFilter is null)
             {
                 if (!hasParent) return sorted;
                 var all = new int[sorted.Length + 1];
@@ -1974,15 +1996,15 @@ public sealed class ListingModel : IDisposable
                 return all;
             }
             var list = new List<int>(sorted.Length + 1);
-            if (hasParent) list.Add(0);
+            if (hasParent && spec.QuickNameFilter is null) list.Add(0);
             int limit = 0;
             foreach (int si in sorted) limit = Math.Max(limit, si + 1);
             using var reader = Store.OpenSpillReader(limit);
             foreach (int si in sorted)
             {
                 bool keep = reader is not null
-                    ? ExternalViewBuilder.Passes(reader.Get(si), spec.Filter, spec.ShowHidden)
-                    : ExternalViewBuilder.Passes(new EntryView(Store[si]), spec.Filter, spec.ShowHidden);
+                    ? ExternalViewBuilder.Passes(reader.Get(si), spec.Filter, spec.ShowHidden, spec.QuickNameFilter)
+                    : ExternalViewBuilder.Passes(new EntryView(Store[si]), spec.Filter, spec.ShowHidden, spec.QuickNameFilter);
                 if (keep) list.Add(si);
             }
             return list.ToArray();

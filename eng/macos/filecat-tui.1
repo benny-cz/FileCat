@@ -20,6 +20,12 @@ filecat-tui \- FileCat two-panel file manager for the terminal
 .RB [ \-\-charset
 .IR CHARSET ]
 .br
+.B filecat-tui-admin
+.RB [ \-\-left
+.IR DIR ]
+.RB [ \-\-right
+.IR DIR ]
+.br
 .B filecat-tui
 .RB \-\-help " | " \-\-version
 .SH DESCRIPTION
@@ -40,7 +46,16 @@ FileCat only opens them for reading and locks them.
 .B filecat-tui
 refuses to start if the guard is missing, if a FileCat scan holds it, or if it
 finds another FileCat process that does not take the guard (an older FileCat,
-for example). It also refuses to run as root.
+for example). Root starts through the native
+.BR filecat-tui-admin
+from an administrator-owned payload; the launcher clears the inherited .NET
+runtime environment before starting the managed command. The managed apphost
+refuses a direct root start.
+That mode keeps private session state under
+.I /private/tmp
+and admits only local-folder browsing and F3 read-only file inspection. It does
+not load an ordinary profile or run changes, workers, shells, editors, openers
+or update checks. No ordinary requester is inferred from sudo environment values.
 .SH OPTIONS
 .TP
 .BI \-\-left " DIR"
@@ -88,6 +103,17 @@ and minimal SSH sessions often set no locale at all; with
 .B utf\-8
 names show their characters as themselves there.
 .TP
+.B \-\-elevated
+Reserved for the native administrator launcher. It requires root and starts the
+read-only, session-only inspection mode. This mode
+refuses
+.BR \-\-profile ,
+.BR \-\-data ,
+.BR \-\-choosedir
+and
+.BR \-\-theme .
+Its right panel defaults to the current folder rather than a profile home.
+.TP
 .BR \-\-help ", " \-h
 Print usage and exit.
 .TP
@@ -108,6 +134,27 @@ then
 opens the theme picker. In Terminal, turn on
 .B "Use Option as Meta key"
 for the Alt shortcuts.
+.B F3
+opens a file in the read-only viewer; there,
+.B S
+toggles syntax colors for C#, JSON, XML, Markdown, shell, Python and PowerShell.
+It starts off. Hex, monochrome and lines whose lexical state cannot be established within the viewer's limits stay plain.
+.TP
+.BR ";" ", " !
+Open the command field in the active local folder. Enter runs a line entered with
+.BR ";" .
+With
+.BR ! ,
+Enter reviews the working folder, visible marks and expanded line, and R runs it.
+F2 opens field Actions, including Insert focused name at the caret. Esc returns
+to the panels. The command shell is
+.BR "/bin/sh \-c" .
+.B %f
+inserts the focused item as one argument,
+.B %s
+inserts the visible marks as separate arguments, and
+.B %%
+stands for one percent. The one-shot command waits for a key by default.
 .SH ENVIRONMENT
 .TP
 .B NO_COLOR
@@ -197,6 +244,25 @@ does.
 Key overrides in the settings folder: a JSON object mapping command ids to key
 chords, for example
 .BR "{ \(dqfile.copy\(dq: [\(dqF5\(dq, \(dqAlt+C\(dq] }" .
+.TP
+.I terminal-commands.json
+Optional settings beside
+.IR terminal-keys.json .
+Set
+.B waitAfterCommand
+to false to skip the one-shot wait. To review an opener when Enter is pressed
+on a file, set
+.B enterToOpen
+to true and provide an
+.B openers
+array of objects with
+.BR extension ,
+an absolute
+.BR program ,
+and optional structured
+.BR arguments .
+FileCat appends the file path as its own argument. O confirms the reviewed
+program, file and working folder. Folder navigation still uses Enter.
 .TP
 .I terminal-theme.json
 The terminal's theme, beside

@@ -11,6 +11,10 @@
     <Setter Property="FontSize" Value="{DynamicResource FcUiFontSize}" />
   </Style>
 
+  <Style Selector="fc|FileListControl">
+    <Setter Property="FontFamily" Value="{DynamicResource FcListFontFamily}" />
+  </Style>
+
   <Style Selector="Border.panel">
     <Setter Property="Background" Value="{DynamicResource FcPanel}" />
     <Setter Property="BorderBrush" Value="{DynamicResource FcPanelFrameBorder}" />
@@ -89,7 +93,15 @@
   <Style Selector="TextBox.path:focus">
     <Setter Property="Background" Value="{DynamicResource FcCard}" />
   </Style>
+  <!-- Boundaries are transparent until focused or active. A style, not a local value, so the states below can draw them. -->
+  <Style Selector="GridSplitter.panelResize, GridSplitter.resizeBoundary">
+    <Setter Property="Background" Value="Transparent" />
+  </Style>
   <Style Selector="GridSplitter.panelResize:focus">
+    <Setter Property="Background" Value="{DynamicResource FcFocusBorder}" />
+  </Style>
+  <!-- A boundary between two parts of a view shows its keyboard focus (a drag leaves no mark). -->
+  <Style Selector="GridSplitter.resizeBoundary:focus-visible">
     <Setter Property="Background" Value="{DynamicResource FcFocusBorder}" />
   </Style>
   <Style Selector="GridSplitter.panelResize.resizeActive">
@@ -464,6 +476,11 @@
   </Style>
   <Style Selector="ButtonSpinner /template/ RepeatButton#PART_DecreaseButton">
     <Setter Property="AutomationProperties.Name" Value="Decrease" />
+  </Style>
+  <!-- The number box's text field is what takes the keyboard: it is labeled by its box, so a screen reader names it as
+       the box ("Color opacity") instead of "TextBox" (Orca) or nothing (RC rehearsal, 18 December 2026). -->
+  <Style Selector="NumericUpDown /template/ TextBox#PART_TextBox">
+    <Setter Property="AutomationProperties.LabeledBy" Value="{Binding $parent[NumericUpDown]}" />
   </Style>
 
   <Style Selector="ListBox.choices">

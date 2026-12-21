@@ -239,7 +239,7 @@ public static class OpenPgp
             }
             else if (OperatingSystem.IsMacOS())
                 installed.AddRange(["/opt/homebrew/bin/gpg", "/usr/local/bin/gpg", "/usr/local/MacGPG2/bin/gpg", "/usr/bin/gpg", "/usr/bin/gpg2"]);
-            else installed.AddRange(["/usr/bin/gpg", "/usr/bin/gpg2", "/bin/gpg", "/bin/gpg2"]);
+            else installed.AddRange(["/usr/bin/gpg", "/usr/bin/gpg2", "/bin/gpg", "/bin/gpg2", "/run/current-system/sw/bin/gpg", "/run/current-system/sw/bin/gpg2"]);
             _tool = SelectAutomaticTool(Environment.GetEnvironmentVariable("PATH"), installed);
             return _tool;
         }

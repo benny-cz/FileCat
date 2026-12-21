@@ -26,6 +26,16 @@ public abstract class SerialSecretStore : ISecretStore
 
     public abstract bool IsPersistent { get; }
 
+    /// <summary>
+    /// How long a read or write may wait for the store, a person's unlock prompt included. A store that never answers a
+    /// cancelled prompt (oo7, Fedora 45's Secret Service, 18 December 2026) would otherwise hold the connection that asked,
+    /// and every later call queued behind it, for good.
+    /// </summary>
+    protected virtual TimeSpan AnswerLimit => TimeSpan.FromMinutes(2);
+
+    /// <summary>The store as the person knows it, for the message when it does not answer.</summary>
+    protected virtual string StoreName => "password store";
+
     public string? Read(string key) => Run(() => ReadCore(key));
 
     public void Write(string key, string secret, string? label = null) =>
@@ -62,9 +72,18 @@ public abstract class SerialSecretStore : ISecretStore
 
     private T Run<T>(Func<T> call)
     {
+        var pending = Enqueue(call);
         try
         {
-            return Enqueue(call).GetAwaiter().GetResult();
+            if (Task.WaitAny([pending], AnswerLimit) < 0)
+            {
+                // The unanswered call keeps its thread until the store answers, if it ever does; later calls stop
+                // waiting for it (one already queued behind it gives up in its own time).
+                lock (_order)
+                    if (ReferenceEquals(_tail, pending)) _tail = Task.CompletedTask;
+                throw new IOException($"The {StoreName} did not answer within {Describe(AnswerLimit)}.");
+            }
+            return pending.GetAwaiter().GetResult();
         }
         catch (Exception ex) when (ex is not IOException)
         {
@@ -72,6 +91,10 @@ public abstract class SerialSecretStore : ISecretStore
             throw new IOException(ex.Message, ex);
         }
     }
+
+    private static string Describe(TimeSpan limit) => limit.TotalMinutes >= 2
+        ? string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{limit.TotalMinutes:0} minutes")
+        : string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{limit.TotalSeconds:0.#} seconds");
 }
 
 /// <summary>
@@ -92,6 +115,8 @@ internal sealed unsafe partial class MacKeychainStore : SerialSecretStore
     private static readonly Lazy<Symbols> Cf = new(() => new Symbols());
 
     public override bool IsPersistent => true;
+
+    protected override string StoreName => "keychain";
 
     protected override string? ReadCore(string key)
     {
@@ -286,6 +311,38 @@ internal sealed unsafe partial class MacKeychainStore : SerialSecretStore
 }
 
 /// <summary>
+/// What a libsecret error means to the person whose password it concerns. The raw D-Bus text ("Object does not exist at
+/// path /org/freedesktop/secrets/collection/login") went to the screen when GNOME's "Choose password for new keyring"
+/// prompt was cancelled on a desktop that signs in automatically and so has no login keyring yet; the log keeps it.
+/// </summary>
+internal static class KeyringErrors
+{
+    /// <summary>GDBusError's UnknownMethod and UnknownObject, as a Secret Service answers for a collection it does not have.</summary>
+    private const int DBusUnknownMethod = 19, DBusUnknownObject = 41;
+    /// <summary>SecretError's IS_LOCKED and NO_SUCH_OBJECT.</summary>
+    private const int SecretIsLocked = 2, SecretNoSuchObject = 3;
+    /// <summary>GIOErrorEnum's CANCELLED.</summary>
+    private const int IoCancelled = 19;
+
+    public static string Describe(string action, string? domain, int code, string message)
+    {
+        // The collection's object path is the same in every language; the server's message around it is not. KDE's
+        // ksecretd names the default alias instead when the wallet's creation was cancelled (Fedora 45 KDE, 18 December 2026).
+        bool missingCollection = domain == "g-dbus-error-quark" && code is DBusUnknownMethod or DBusUnknownObject &&
+                                 (message.Contains("/org/freedesktop/secrets/collection/", StringComparison.Ordinal) ||
+                                  message.Contains("/org/freedesktop/secrets/aliases/", StringComparison.Ordinal));
+        return (domain, code) switch
+        {
+            _ when missingCollection => $"The desktop keyring could not {action}: there is no keyring to keep it in (creating one was cancelled or failed).",
+            ("secret-error-quark", SecretNoSuchObject) => $"The desktop keyring could not {action}: there is no keyring to keep it in (creating one was cancelled or failed).",
+            ("secret-error-quark", SecretIsLocked) => $"The desktop keyring could not {action}: the keyring stayed locked.",
+            ("g-io-error-quark", IoCancelled) => $"The desktop keyring could not {action}: it was cancelled.",
+            _ => $"The desktop keyring could not {action}: {message}",
+        };
+    }
+}
+
+/// <summary>
 /// Linux: the freedesktop Secret Service (GNOME Keyring, KWallet, KeePassXC) through libsecret. Items belong to FileCat's
 /// own schema and carry the attributes application=filecat and key=…, so password managers show them as FileCat's.
 /// </summary>
@@ -303,6 +360,7 @@ internal sealed unsafe class SecretServiceStore : SerialSecretStore
     private readonly delegate* unmanaged<nint, nint, nint, int> _hashTableInsert;
     private readonly delegate* unmanaged<nint, void> _hashTableUnref;
     private readonly delegate* unmanaged<nint, void> _errorFree;
+    private readonly delegate* unmanaged<uint, nint> _quarkToString;
     private readonly nint _strHash, _strEqual, _schema;
     private readonly Lazy<Task<bool>> _available;
 
@@ -316,6 +374,7 @@ internal sealed unsafe class SecretServiceStore : SerialSecretStore
         _hashTableInsert = (delegate* unmanaged<nint, nint, nint, int>)NativeLibrary.GetExport(glib, "g_hash_table_insert");
         _hashTableUnref = (delegate* unmanaged<nint, void>)NativeLibrary.GetExport(glib, "g_hash_table_unref");
         _errorFree = (delegate* unmanaged<nint, void>)NativeLibrary.GetExport(glib, "g_error_free");
+        _quarkToString = (delegate* unmanaged<uint, nint>)NativeLibrary.GetExport(glib, "g_quark_to_string");
         _strHash = NativeLibrary.GetExport(glib, "g_str_hash");
         _strEqual = NativeLibrary.GetExport(glib, "g_str_equal");
         _schema = Schema.Value;
@@ -335,6 +394,8 @@ internal sealed unsafe class SecretServiceStore : SerialSecretStore
             return null;
         }
     }
+
+    protected override string StoreName => "desktop keyring";
 
     /// <summary>
     /// Whether a Secret Service answers on the session bus. Asked once, when first needed (the connection dialog), and
@@ -421,9 +482,12 @@ internal sealed unsafe class SecretServiceStore : SerialSecretStore
     {
         if (error == 0) return;
         // GError: GQuark domain, gint code, gchar *message.
+        string? domain = Marshal.PtrToStringUTF8(_quarkToString(*(uint*)error));
+        int code = *(int*)(error + 4);
         string message = Marshal.PtrToStringUTF8(*(nint*)(error + 8)) ?? "unknown error";
         _errorFree(error);
-        throw new IOException($"The desktop keyring could not {action}: {message}");
+        AppLog.Info($"The desktop keyring could not {action} ({domain} {code}): {message}");
+        throw new IOException(KeyringErrors.Describe(action, domain, code, message));
     }
 
     /// <summary>

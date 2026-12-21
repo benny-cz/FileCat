@@ -1,5 +1,5 @@
 pkgbase = filecat-bin
-	pkgdesc = Keyboard-first two-panel file manager (upstream Linux preview)
+	pkgdesc = Keyboard-first two-panel file manager
 	pkgver = 1.1.0
 	pkgrel = 1
 	url = https://www.filecat.eu/

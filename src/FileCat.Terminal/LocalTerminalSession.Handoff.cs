@@ -97,6 +97,11 @@ internal sealed partial class LocalTerminalSession
     {
         handoff.Dispose();
         if (_disposed) return;
+        if (FinishCommand(handoff, failure))
+        {
+            Changed?.Invoke();
+            return;
+        }
         // A child run for the session's own sake (the root census, terminal gate 1) reports to the flow that asked for it.
         if (handoff.Completed is { } completed)
         {
@@ -106,7 +111,8 @@ internal sealed partial class LocalTerminalSession
         }
         string program = Path.GetFileName(handoff.Executable);
         StatusEvidence(failure is not null ? TerminalText.Evidence(program) + " could not run: " + TerminalText.Evidence(failure) :
-            exitCode == 0 ? (handoff.EditedPath is null ? "Back from the shell; panels rechecked." : "Back from " + TerminalText.Evidence(program) + "; panels rechecked.")
+            exitCode == 0 ? (handoff.IsCommand ? "Command finished; panels rechecked." : handoff.EditedPath is null
+                ? "Back from the shell; panels rechecked." : "Back from " + TerminalText.Evidence(program) + "; panels rechecked.")
             : $"{TerminalText.Evidence(program)} exited with code {exitCode}; panels rechecked.");
         foreach (var listing in _panels)
             if (listing.State is ListingState.Complete or ListingState.Failed) listing.Refresh();

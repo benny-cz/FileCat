@@ -132,6 +132,7 @@ internal sealed partial class LocalTerminalSession
                     ? "Approval paused. Only Esc and F10 act until the terminal is larger."
                     : "Enlarge the terminal to continue. Only Esc and F10 act until then.", Math.Max(1, _width)))
                     frame.Put(notice++, 0, line, tone: FrameTone.Warning);
+            DrawElevatedBanner(frame);
             return frame;
         }
         _sizeBlockedApproval = false;
@@ -148,7 +149,23 @@ internal sealed partial class LocalTerminalSession
             frame.Put(_height - 1, 0, FitKeys(_width,
                 "Press Ctrl+Q again within 3 seconds to quit (F10 quits at once).",
                 "Ctrl+Q again within 3 seconds quits; F10 quits at once."), tone: FrameTone.Warning);
+        DrawElevatedBanner(frame);
         return frame;
+    }
+
+    private void DrawElevatedBanner(TerminalFrame frame)
+    {
+        if (!_elevatedReadOnly) return;
+        string banner = _width < 32 ? OperatingSystem.IsWindows() ? "ADMIN" : "ROOT" : ElevatedBanner;
+        frame.Put(0, Math.Max(0, _width - TerminalText.Width(banner)), banner, role: TerminalRole.Warning);
+        string? keys = VisiblePage switch
+        {
+            Page.Panels => "F3 View  Alt+F3 Hex  Enter Folder  Backspace Parent  Tab Panel  F1 Help  F10 Exit",
+            Page.Viewer => "Arrows Move  / Search  Tab Text/Hex  F1 Help  Esc Back  F10 Exit",
+            Page.Help when !_helpSearching => "Arrows Read  / Search  Esc Back  F10 Exit",
+            _ => null,
+        };
+        if (keys is not null) frame.Put(_height - 1, 0, keys, tone: FrameTone.Warning);
     }
 
     /// <summary>
@@ -183,6 +200,8 @@ internal sealed partial class LocalTerminalSession
         switch (page)
         {
             case Page.Panels: DrawPanels(frame); break;
+            case Page.CommandLine: DrawCommandLine(frame); break;
+            case Page.OpenerReview: DrawOpenerReview(frame); break;
             case Page.Properties: DrawProperties(frame); break;
             case Page.HiddenData: DrawHiddenData(frame); break;
             case Page.PermissionInspect: DrawWindowsPermissionInspection(frame); break;
@@ -629,9 +648,24 @@ internal sealed partial class LocalTerminalSession
     private void DrawHelp(TerminalFrame frame)
     {
         frame.Put(0, 0, "=^.^=  FILECAT / KEY ATLAS", true, tone: FrameTone.Accent);
-        frame.Put(1, 0, "  /\\_/\\    Two panels. One reviewed action at a time.", tone: FrameTone.Target);
-        frame.Put(2, 0, " ( o.o )   ACTIVE reads here; TARGET receives the copy.", tone: FrameTone.Muted);
-        frame.Put(3, 0, "  > ^ <    Text labels still work without color.", tone: FrameTone.Mark);
+        if (_elevatedReadOnly)
+        {
+            frame.Put(1, 0, "Elevated: read only; no profile or recovery state.", tone: FrameTone.Warning);
+            frame.Put(2, 0, "Browse folders; F3 views files. No changes or programs.", tone: FrameTone.Warning);
+            frame.Put(3, 0, "F10 exits. The topics below describe ordinary sessions.", tone: FrameTone.Muted);
+        }
+        else if (HelpReadabilityEnabled)
+        {
+            frame.Put(1, 0, "1 Panels   2 Copy and move   3 Viewer", tone: FrameTone.Target);
+            frame.Put(2, 0, "4 Inspect files   5 Operations and recovery", tone: FrameTone.Target);
+            frame.Put(3, 0, "Left/Right More topics   / Search all Help", tone: FrameTone.Muted);
+        }
+        else
+        {
+            frame.Put(1, 0, "  /\\_/\\    Two panels. One reviewed action at a time.", tone: FrameTone.Target);
+            frame.Put(2, 0, " ( o.o )   ACTIVE reads here; TARGET receives the copy.", tone: FrameTone.Muted);
+            frame.Put(3, 0, "  > ^ <    Text labels still work without color.", tone: FrameTone.Mark);
+        }
 
         var (lines, sections, paragraphOffsets) = ComposeHelp(_width);
         int bodyHeight = Math.Max(1, _height - 6);
@@ -712,7 +746,8 @@ internal sealed partial class LocalTerminalSession
         (string Text, FrameTone Tone)[] paragraphs =
         [
             ("PANELS", FrameTone.Accent),
-            .. HelpTable(("Tab", "swaps ACTIVE and TARGET"), ("Enter", "opens a folder or follows a link"),
+            .. HelpTable(("Tab", HelpReadabilityEnabled ? "switch which panel you use" : "swaps ACTIVE and TARGET"),
+                ("Enter", "opens a folder or follows a link"),
                 ("Backspace", "goes to the parent folder"), ("Space/Insert", "marks a row; U unmarks both panels"),
                 // In vi mode / is the name search and the filter is in the palette (M-47).
                 _viKeys ? ("/ or S", "jumps to a name as you type it") : ("S", "jumps to a name as you type it"),
@@ -826,6 +861,11 @@ internal sealed partial class LocalTerminalSession
             ("G opens the focused item's folder in the active panel with the item focused, where F8 or Shift+F8 review removing it. E reviews an export of the captured folder view to a new Markdown, HTML or CSV report. Disk usage never changes an analyzed item.", FrameTone.Default),
             ("Esc returns to the panels and keeps the analysis, as G does: D comes back to it, and X discards it after asking. N, S, F and T order the table by name, size, file count or modification time, and the same key reverses the order; P groups the folder's files by extension, type or age, as the desktop does, and back. From 100 columns each row shows its file count and time, and the bar widens with the terminal; the line below the table gives the focused row's whole name. D in the table reviews moving the focused item to the bin in its panel, as F8 does there, and returns to the analysis; R then reads it again for new totals. R reads the folder shown again: at the top the whole analysis; below it, once the scan has finished, that folder as its own analysis, with the whole one kept for [ to return to. Analyzing another folder keeps a finished analysis too, up to four, as the desktop keeps tabs: [ and ] step through them, and D in a folder one covers returns to it. A kept analysis lets its scan go to free memory for the next; it still opens folders and switches the measure, and R reads it again to export it. The line above the table leads with the folder's total and its own unread and boundary items, with the rest of the analysis's counted as elsewhere. Hard links whose bytes a shared row counts once are marked H, with the size they share.", FrameTone.Default),
             ("REVIEWED TRANSFERS", FrameTone.Accent),
+            .. HelpReadabilityEnabled ? new[]
+            {
+                ("Copy to the other panel. Open the destination there, mark items here and press " + copy +
+                    ". Check the listed paths, then press F8 to start or Esc to go back.", FrameTone.Default),
+            } : Array.Empty<(string, FrameTone)>(),
             .. HelpTable((copy + "/" + move, "reviews a copy / a move"), ("F2", "renames the focused item"),
                 ("Shift+F5", "duplicates it"), ("Enter or F8", "starts; F9 queues"), ("Esc", "cancels the review")),
             ($"{copy} freezes the effective source selection and suggests the TARGET directory. No write starts on this key.", FrameTone.Default),
@@ -862,6 +902,12 @@ internal sealed partial class LocalTerminalSession
             ("I opens interrupted-copy evidence. C opens a cleanup review, which deletes only the exact approved incomplete artifact: type delete, then Enter.", FrameTone.Warning),
             ("EDITOR & SHELL", FrameTone.Accent),
             .. HelpTable(("F4", "edits in your editor"), ("Ctrl+O", "opens a shell in this folder"), ("E", "lists retained edits")),
+            .. HelpTable((";", "focuses the inline command line"), ("!", "reviews one shell command"), ("F2", "opens command Actions")),
+            (OperatingSystem.IsWindows()
+                ? "Typed commands use System32 cmd.exe /d /v:off /s /c in the displayed local folder."
+                : "Typed commands use /bin/sh -c in the displayed local folder.", FrameTone.Default),
+            ("%f passes the focused name, %s passes each visible marked name, and %% passes a literal percent. In the command field use F2, then Insert focused name, to add a literal name at the caret. Esc returns to the panels.", FrameTone.Default),
+            ("The ! review shows the folder and visible marked count. R runs it and a key returns to FileCat. In terminal-commands.json set waitAfterCommand to false to return immediately. Set enterToOpen to true and configure an opener to review a file with Enter.", FrameTone.Default),
             (OperatingSystem.IsWindows()
                 ? "F4 opens a focused local file in VISUAL or EDITOR (else nvim, vim or nano). For a server or qualified archive member, F4 prepares a private copy and Enter opens the editor. Choose one that stays running until save; FileCat rechecks when it exits."
                 : "F4 opens a focused local file in $VISUAL or $EDITOR (else sensible-editor, editor, nano or vi). For a server or qualified archive member, F4 prepares a private copy and Enter deliberately opens the editor. The panels are rechecked afterwards.", FrameTone.Default),
@@ -872,12 +918,13 @@ internal sealed partial class LocalTerminalSession
                 ? "Programs must be ordinary .exe files on local drives without junctions in the path. VISUAL or EDITOR may quote a program path or argument containing spaces."
                 : "Programs must be absolute paths or found on an absolute PATH entry, owned by root or you and not writable by others. Quotes and other shell syntax in VISUAL or EDITOR are refused.", FrameTone.Muted),
             ("VIEWER", FrameTone.Accent),
+            .. HelpReadabilityEnabled ? HelpTable(("Shift+H", "open this Help and return with Esc")) : Array.Empty<(string, FrameTone)>(),
             .. HelpTable(("PgUp/PgDn", "pages; Up/Down a line"), ("/ and ?", "search forward and backward"),
                 ("n/N", "go to the next match / the other way"),
                 // In vi mode : is the viewer's command palette, which takes a line number too (M-47, M-35).
                 (":", _viKeys ? "lists its commands; :120 goes to line 120" : "goes to a line or byte"), ("F", "follows a growing file"),
-                ("q or Esc", "closes the viewer")),
-            ("PgUp/PgDn, Space and b move through bounded pages; Up/Down, j/k and e/y move a line, d/u half a page; Home or g goes to the top and End or G to the end. Left/Right pan long lines; -S wraps them instead, -N hides or shows the line numbers, and -x sets tab stops of 8, 4 or 2 cells (file diff uses them too). -M switches to the minimal view, as less shows a file: the content on every row and one status row at the bottom, for this session. The header names the encoding (UTF-8, ASCII, UTF-16 LE BOM) and the last key's message. Tab changes text/hex mode; C marks tabs.", FrameTone.Default),
+                ("S", "toggles syntax colors for supported text files"), ("q or Esc", "closes the viewer")),
+            ("PgUp/PgDn, Space and b move through bounded pages; Up/Down, j/k and e/y move a line, d/u half a page; Home or g goes to the top and End or G to the end. Left/Right pan long lines; -S wraps them instead, -N hides or shows the line numbers, and -x sets tab stops of 8, 4 or 2 cells (file diff uses them too). -M switches to the minimal view, as less shows a file: the content on every row and one status row at the bottom, for this session. The header names the encoding (UTF-8, ASCII, UTF-16 LE BOM) and the last key's message. Tab changes text/hex mode; C marks tabs. S turns on syntax colors for C#, JSON, XML, Markdown, shell, Python and PowerShell; it starts off, and hex, monochrome and uncertain lines stay plain.", FrameTone.Default),
             ("/ searches forward and ? backward, in text or hex bytes, and shows a hit from the start of its line in reverse video; n repeats the search, N repeats it the other way, p finds the previous one. : goes to a line or byte; F follows the end of a growing file until a key is pressed; R rechecks the held file. F8 changes the text encoding. q or Esc closes the viewer.", FrameTone.Default),
             ("TERMINAL NOTES", FrameTone.Accent),
             .. HelpTable((help, "opens or closes this atlas"), ("/ and ?", "find text here forward / backward; n/N again"),
@@ -948,6 +995,7 @@ internal sealed partial class LocalTerminalSession
         string place = (viewer.Hex ? "" : viewer.TopLine is { } top ? $"line {UiCount(top)} at " : "line … at ") +
             $"0x{viewer.Offset:X} / {UiCount(viewer.Length)} B   " +
             (viewer.Hex ? "" : viewer.Wrap ? "wrapped   " : viewer.HorizontalGraphemes > 0 ? $"pan +{viewer.HorizontalGraphemes}   " : "") +
+            (!viewer.Hex && viewer.SyntaxEnabled ? "syntax   " : "") +
             // The encoding's name, as "UTF-8", not the detection's evidence (L-33).
             viewer.EncodingLabel;
         var (lines, next, loading) = viewer.Screen(_width, ViewerRows);
@@ -1009,8 +1057,16 @@ internal sealed partial class LocalTerminalSession
             ? "I Static facts" : "I Facts";
         // C marks tabs in the text (H-08); where the row is short it gives way first, as Help names it.
         string marks = viewer.Hex ? "" : "  C Tabs";
+        string syntax = viewer.Hex || !viewer.SyntaxAvailable ? "" : "  S Syntax";
         frame.Put(_height - 2, 0, keys, limit: _width, tone: FrameTone.Accent);
-        frame.Put(_height - 1, 0, FitKeys(_width, tab + marks + "  " + facts + "  F8 Encoding  R Reload" + go + "  Esc Back",
+        if (HelpReadabilityEnabled)
+        {
+            string actions = Host.IsTaken("Ctrl+G") ? "" : "  Ctrl+G Actions";
+            frame.Put(_height - 1, 0, FitKeys(_width, tab + "  I Facts  Shift+H Help" + actions + go + "  Esc Back",
+                tab + "  Shift+H Help" + go + "  Esc Back"), tone: FrameTone.Accent);
+            return;
+        }
+        frame.Put(_height - 1, 0, FitKeys(_width, tab + marks + syntax + "  " + facts + "  F8 Encoding  R Reload" + go + "  Esc Back",
             tab + marks + "  I Facts  F8 Encoding  R Reload" + go + "  Esc Back",
             tab + "  " + facts + "  F8 Encoding  R Reload" + go + "  Esc Back",
             tab + "  I Facts  F8 Encoding  R Reload" + go + "  Esc Back",
@@ -1022,6 +1078,11 @@ internal sealed partial class LocalTerminalSession
     private void PutViewerLine(TerminalFrame frame, int row, TerminalContentViewer.ScreenLine line)
     {
         frame.Put(row, 0, line.Text, limit: _width, tone: line.Tone);
+        // Token roles change ink only. FileCat escapes and search hits are drawn after them so their cues win.
+        foreach (var (column, cells, role) in line.Syntax ?? [])
+            if (column < _width)
+                frame.Put(row, column, TerminalText.SliceCells(line.Text, column, cells),
+                    limit: _width - column, role: role);
         // FileCat's own escapes in the content, underlined in the secondary color (H-08).
         foreach (var (column, cells) in line.Escapes ?? [])
             frame.Put(row, column, TerminalText.SliceCells(line.Text, column, cells), limit: _width - column, tone: FrameTone.Escape);
@@ -1632,7 +1693,7 @@ internal sealed partial class LocalTerminalSession
         long itemsDone = job.ItemsDone + job.ItemsSkipped + job.ItemsFailed;
         var estimate = estimator.Update(new ProgressSample(job.ElapsedSinceStart,
             workDone, workTotal, itemsDone, job.ItemsTotal, job.TotalsFinal,
-            job.State == JobState.Running && !job.IsPaused));
+            job.State == JobState.Running && !job.IsPaused, job.IsPacing));
         int row = bottom - 3;
         if (job.State is JobState.Failed or JobState.Interrupted)
         {

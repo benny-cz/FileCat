@@ -194,6 +194,8 @@ public static class TerminalEntry
                 if (UnixTerminalEndpoint.IsLost() || session.TakeHandoff() is not { } handoff) break;
                 // The shell or editor gets the normal cursor-key mode, as at exit (the toolkit left application mode on).
                 RestoreTerminalKeyboard();
+                // Windows: the closed screen's input loop may still wait in a console read that would take the next key.
+                TerminalCommandInput.ReleaseScreenRead();
                 try { session.HandoffFinished(handoff, handoff.Run()); }
                 catch (Exception ex) when (ex is IOException or InvalidOperationException or System.ComponentModel.Win32Exception)
                 { session.HandoffFinished(handoff, -1, ex.Message); }

@@ -32,6 +32,18 @@ internal sealed class LinuxArchiveProcess : IArchiveWorkerProcess
     internal string FinalMemoryEvents { get; private set; } = "";
     internal string FinalMemoryPeak { get; private set; } = "";
     internal Task<string> ErrorForQualification => errorDrain;
+
+    /// <summary>
+    /// The confined worker's whole environment. DOTNET_LTTng=0 keeps the runtime from loading its LTTng tracing provider
+    /// where the provider finds liblttng-ust.so.0 (LTTng 2.12, which FileCat's NixOS package carries): the provider maps
+    /// /dev/shm/lttng-ust-wait-*, outside the files the worker may map, and the worker then refused to start (NixOS, Linux
+    /// stable rehearsal, 18 December 2026).
+    /// </summary>
+    internal static readonly (string Name, string Value)[] WorkerEnvironment =
+    [
+        ("DOTNET_EnableDiagnostics", "0"), ("DOTNET_LTTng", "0"), ("DOTNET_SYSTEM_GLOBALIZATION_INVARIANT", "1"),
+        ("DOTNET_GCHeapHardLimit", "18000000"), ("TZ", "UTC"), ("LANG", "C"), ("LC_ALL", "C"), ("PATH", "/nonexistent"),
+    ];
     public Stream Input => process.StandardInput.BaseStream;
     public Stream Output => process.StandardOutput.BaseStream;
     public bool HasExited { get { lock (gate) return disposed || process.HasExited; } }
@@ -72,11 +84,7 @@ internal sealed class LinuxArchiveProcess : IArchiveWorkerProcess
                     RedirectStandardError = true,
                 };
                 start.Environment.Clear();
-                foreach (var (key, value) in new (string, string)[]
-                {
-                    ("DOTNET_EnableDiagnostics", "0"), ("DOTNET_SYSTEM_GLOBALIZATION_INVARIANT", "1"),
-                    ("DOTNET_GCHeapHardLimit", "18000000"), ("TZ", "UTC"), ("LANG", "C"), ("LC_ALL", "C"), ("PATH", "/nonexistent"),
-                }) start.Environment[key] = value;
+                foreach (var (key, value) in WorkerEnvironment) start.Environment[key] = value;
                 if (qualificationDiagnostics) start.Environment["FILECAT_ARCHIVE_LINUX_QUAL_DIAGNOSTICS"] = "1";
                 start.ArgumentList.Add(LinuxArchiveIsolation.LauncherArgument); start.ArgumentList.Add(nonce.ToString("D"));
                 start.ArgumentList.Add(Environment.ProcessId.ToString(CultureInfo.InvariantCulture));

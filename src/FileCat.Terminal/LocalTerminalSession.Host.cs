@@ -12,6 +12,13 @@ namespace FileCat.Terminal;
 /// </summary>
 internal sealed partial class LocalTerminalSession
 {
+    internal static bool HelpReadabilityEnabled =>
+#if FILECAT_TERMINAL_HELP_READABILITY
+        true;
+#else
+        false;
+#endif
+
     private TerminalHost? _host;
     private bool _hostSet, _hostKitty;
 
@@ -150,6 +157,14 @@ internal sealed partial class LocalTerminalSession
     {
         Page.Review => ReviewPageActions(),
         Page.RemoteTransferReview => RemoteTransferPageActions(),
+        Page.Viewer when HelpReadabilityEnabled && !_viewerInspectMode && !_viewerDash &&
+            _viewerSearchStop is null && _viewerGoStop is null && !Host.IsTaken("Ctrl+G") =>
+        [
+            ("Shift+H", "Read viewer Help", new("H", KeyMods.Shift)),
+            ("/", "Search forward", new("/", KeyMods.None)),
+            ("?", "Search backward", new("?", KeyMods.None)),
+            ("Esc", "Close the viewer", new("Escape", KeyMods.None)),
+        ],
         Page.RemoteEdit or Page.ArchiveEdit =>
         [
             ("Enter", "Edit, or review the commit", new("Enter", KeyMods.None)),

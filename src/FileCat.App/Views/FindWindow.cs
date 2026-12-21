@@ -42,7 +42,8 @@ public sealed partial class FindWindow : Window, IViewActions
     [
         CommandIds.View, CommandIds.ViewAlternate, CommandIds.Edit, CommandIds.HexEdit, CommandIds.Copy, CommandIds.Move,
         CommandIds.Delete, CommandIds.DeletePermanent, CommandIds.Properties, CommandIds.UserMenu, CommandIds.OpenWithSystem, CommandIds.OpenWith,
-        CommandIds.FileRecord, CommandIds.HiddenData, CommandIds.StorageAttributes, CommandIds.PermissionsOwnership,
+        CommandIds.FileRecord, CommandIds.HiddenData, CommandIds.StorageAttributes, CommandIds.EfsProtection, CommandIds.EfsFileBackup,
+        CommandIds.PermissionsOwnership,
         CommandIds.Reveal, CommandIds.CopyNames, CommandIds.CopyPaths, CommandIds.CopyUncPaths, CommandIds.CopyToClipboard,
         CommandIds.CutToClipboard, CommandIds.MarkToggleDown, CommandIds.MarkAll, CommandIds.MarkNone, CommandIds.MarkInvert,
         CommandIds.MarkInvertAll, CommandIds.MarkSelectMask, CommandIds.MarkUnselectMask, CommandIds.MarkSameExt,
@@ -133,7 +134,7 @@ public sealed partial class FindWindow : Window, IViewActions
     private string[] _startedIgnoredFolders = [];
     private DateTime _startedAtUtc;
     private CancellationTokenSource? _cts;
-    private DateTime _lastRefresh;
+    private long _lastRefresh; // a Stopwatch stamp: a wall-clock step back held new finds back for as long as the step
     private int _shownCount = -1;
     private bool _closed;
     // Duplicates: what makes files alike (asked before the search), the groups found, and their comparison's cancel.
@@ -545,7 +546,8 @@ public sealed partial class FindWindow : Window, IViewActions
             CommandItem(CommandIds.Copy), CommandItem(CommandIds.Move), CommandItem(CommandIds.Delete), CommandItem(CommandIds.DeletePermanent),
             new Separator(),
             CommandItem(CommandIds.Properties), CommandItem(CommandIds.PermissionsOwnership), CommandItem(CommandIds.FileRecord), CommandItem(CommandIds.HiddenData),
-            CommandItem(CommandIds.UserMenu), CommandItem(CommandIds.Checksum), CommandItem(CommandIds.StorageAttributes), CommandItem(CommandIds.Pack),
+            CommandItem(CommandIds.UserMenu), CommandItem(CommandIds.Checksum), CommandItem(CommandIds.StorageAttributes), .. EfsItems(),
+            CommandItem(CommandIds.Pack),
             new Separator(),
             CommandItem(CommandIds.CopyNames), CommandItem(CommandIds.CopyPaths), CommandItem(CommandIds.CopyToClipboard),
             CommandItem(CommandIds.AddToWorkingSet),
@@ -553,6 +555,10 @@ public sealed partial class FindWindow : Window, IViewActions
         if (openWith is not null) items.Insert(1, openWith);
         return items;
     }
+
+    /// <summary>EFS protection and key backup follow NTFS compression where this build offers EFS, as in the main menu.</summary>
+    private IEnumerable<Control> EfsItems() =>
+        new[] { CommandIds.EfsProtection, CommandIds.EfsFileBackup }.Where(_vm.AdvertisesEfsCommand).Select(id => (Control)CommandItem(id));
 
     private static MenuItem Submenu(string header, List<Control> items)
     {
@@ -913,7 +919,7 @@ public sealed partial class FindWindow : Window, IViewActions
             _tab.Navigate(location, record: false);
         }
         _shownCount = 0;
-        _lastRefresh = DateTime.UtcNow;
+        _lastRefresh = System.Diagnostics.Stopwatch.GetTimestamp();
     }
 
     private void Stop()
@@ -1096,9 +1102,9 @@ public sealed partial class FindWindow : Window, IViewActions
     {
         if (_tab is null || _set is null) return;
         int count = _set.Count;
-        if (!force && (count == _shownCount || (_shownCount > 0 && DateTime.UtcNow - _lastRefresh < TimeSpan.FromMilliseconds(900)))) return;
+        if (!force && (count == _shownCount || (_shownCount > 0 && System.Diagnostics.Stopwatch.GetElapsedTime(_lastRefresh) < TimeSpan.FromMilliseconds(900)))) return;
         _shownCount = count;
-        _lastRefresh = DateTime.UtcNow;
+        _lastRefresh = System.Diagnostics.Stopwatch.GetTimestamp();
         _tab.Refresh();
     }
 
@@ -1247,7 +1253,7 @@ public sealed partial class FindWindow : Window, IViewActions
     private void ShowInPanel()
     {
         if (_set is null) return;
-        _vm.OpenResultSet(_set, IsSearching ? _cts : null);
+        _vm.OpenResultSet(_set, IsSearching ? _cts : null, searchFinished: !IsSearching);
         if (_vm.View.TopLevel is Window main) main.Activate();
         _vm.View.FocusActivePanel();
     }
@@ -1303,6 +1309,9 @@ public sealed partial class FindWindow : Window, IViewActions
     private void OnPreviewKeyDown(object? sender, KeyEventArgs e)
     {
         if (_dialogs.IsOpen || KeyMapper.IsModifierKey(e.Key)) return;
+        // An open menu has the keys: Esc closes the menu, not the Find window and its results (RC rehearsal,
+        // 18 December 2026: Files menu open, one Esc closed both). Once the menu is closed, Esc closes the window.
+        if (_menu.IsOpen || _menu.Items.OfType<MenuItem>().Any(item => item.IsSubMenuOpen)) return;
         if (_completion.Shown.Count > 0 && e.Key is Key.Escape or Key.Enter or Key.Up or Key.Down or Key.Tab) return;
         bool inList = _tab is not null && (_list.IsFocused || _list.IsKeyboardFocusWithin);
         if (!inList && e.Key == Key.Enter && FocusManager?.GetFocusedElement() is Button) return;

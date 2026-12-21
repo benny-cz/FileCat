@@ -45,6 +45,10 @@ $Names = @(switch ($Platform) {
             # The terminal frontend's console archive (eng/package-terminal-windows.ps1).
             "filecat-tui-$Version-win-$Architecture.zip"
             "sbom-$Version-win-$Architecture-terminal-zip.spdx.json"
+            if ($CandidateRef -and [version]$Version -gt [version]'1.1.1') {
+                "filecat-tui-$Version-win-$Architecture-setup.exe"
+                "sbom-$Version-win-$Architecture-terminal-setup-payload.spdx.json"
+            }
         }
     }
     linux {
@@ -61,6 +65,29 @@ $Names = @(switch ($Platform) {
         "filecat-tui_${Version}_amd64.deb"
         "sbom-$Version-linux-x64-terminal-tar.spdx.json"
         "sbom-$Version-linux-x64-terminal-deb.spdx.json"
+        # From 1.2.0: the Fedora RPMs and Linux arm64 packages.
+        if ([version]$NumericVersion -ge [version]'1.2.0') {
+            # The Fedora RPMs from the x64 tarballs (eng/fedora/build-rpms.sh), unsigned; a preview X.Y.Z-<pre> is RPM X.Y.Z-0.<pre>.
+            $Rpm = if ($Version -cmatch '^(\d+\.\d+\.\d+)-([0-9A-Za-z]+(?:\.[0-9A-Za-z]+)*)$') { "$($Matches[1])-0.$($Matches[2])" } else { "$Version-1" }
+            "filecat-$Rpm.fc45.x86_64.rpm"
+            "filecat-tui-$Rpm.fc45.x86_64.rpm"
+            "filecat-launch-guard-$Rpm.fc45.x86_64.rpm"
+            "sbom-$Version-linux-x64-rpm.spdx.json"
+            "sbom-$Version-linux-x64-terminal-rpm.spdx.json"
+            "sbom-$Version-linux-x64-launch-guard-rpm.spdx.json"
+            # Linux arm64: the tarballs, the .debs and the AppImage, whose runtime is FileCat's own aarch64 build.
+            "FileCat-$Version-linux-arm64.tar.gz"
+            "filecat_${Version}_arm64.deb"
+            "sbom-$Version-linux-arm64-tar.spdx.json"
+            "sbom-$Version-linux-arm64-deb.spdx.json"
+            "FileCat-$Version-aarch64.AppImage"
+            "FileCat-$Version-linux-arm64-appimage-runtime-source.tar.gz"
+            "sbom-$Version-linux-arm64-appimage.spdx.json"
+            "filecat-tui-$Version-linux-arm64.tar.gz"
+            "filecat-tui_${Version}_arm64.deb"
+            "sbom-$Version-linux-arm64-terminal-tar.spdx.json"
+            "sbom-$Version-linux-arm64-terminal-deb.spdx.json"
+        }
     }
     macos {
         "FileCat-$Version-osx-arm64.zip"; "sbom-$Version-osx-arm64-macos-app.spdx.json"

@@ -20,6 +20,12 @@ filecat-tui \- FileCat two-panel file manager for the terminal
 .RB [ \-\-charset
 .IR CHARSET ]
 .br
+.B filecat-tui-admin
+.RB [ \-\-left
+.IR DIR ]
+.RB [ \-\-right
+.IR DIR ]
+.br
 .B filecat-tui
 .RB \-\-help " | " \-\-version
 .SH DESCRIPTION
@@ -38,6 +44,17 @@ The package creates them at install time and on every boot.
 refuses to start if the guard is missing, if a FileCat scan holds it, or if it
 finds another FileCat process that does not take the guard (an older FileCat,
 for example).
+.PP
+Root starts through the separately installed native
+.BR filecat-tui-admin ,
+which checks the root-owned payload and clears the inherited .NET runtime
+environment before starting the managed command with its explicit elevated flag.
+The managed apphost refuses a direct root start.
+That mode takes the machine guard exclusively, keeps private session state under
+.IR /tmp ,
+and admits only local-folder browsing and F3 read-only file inspection. It does
+not load an ordinary profile or run changes, workers, shells, editors, openers
+or update checks. No ordinary requester is inferred from sudo environment values.
 .SH OPTIONS
 .TP
 .BI \-\-left " DIR"
@@ -85,6 +102,17 @@ and minimal SSH sessions often set no locale at all; with
 .B utf\-8
 names show their characters as themselves there.
 .TP
+.B \-\-elevated
+Reserved for the native administrator launcher. It requires root and starts the
+read-only, session-only inspection mode. This mode
+refuses
+.BR \-\-profile ,
+.BR \-\-data ,
+.BR \-\-choosedir
+and
+.BR \-\-theme .
+Its right panel defaults to the current folder rather than a profile home.
+.TP
 .BR \-\-help ", " \-h
 Print usage and exit.
 .TP
@@ -117,6 +145,10 @@ View a file (text or hex); edit it in
 .B $VISUAL
 or
 .BR $EDITOR .
+In the read-only text viewer,
+.B S
+toggles syntax colors for C#, JSON, XML, Markdown, shell, Python and PowerShell.
+It starts off. Hex, monochrome and lines whose lexical state cannot be established within the viewer's limits stay plain.
 .TP
 .BR F5 ", " F6 ", " F2
 Review a copy, a move, a rename. In a review,
@@ -142,6 +174,22 @@ Operations (progress, pause, cancel, details, interrupted jobs); review an Undo.
 Open your shell in the active folder. Type
 .B exit
 to return.
+.TP
+.BR ";" ", " !
+Open the command field in the active local folder. Enter runs a line entered with
+.BR ";" .
+With
+.BR ! ,
+Enter reviews the working folder, visible marks and expanded line, and R runs it.
+F2 opens field Actions, including Insert focused name at the caret. Esc returns
+to the panels. The command shell is
+.BR "/bin/sh \-c" .
+.B %f
+inserts the focused item as one argument,
+.B %s
+inserts the visible marks as separate arguments, and
+.B %%
+stands for one percent. The one-shot command waits for a key by default.
 .TP
 .B Q
 Quick view: the focused item where the target panel was (a file's first lines or
@@ -284,6 +332,25 @@ and user themes under
 which the theme picker lists before System. The theme picker
 .RB ( F1 ", then " T )
 saves it; FileCat never changes the desktop's settings.
+.TP
+.I terminal-commands.json
+Optional settings beside
+.IR terminal-keys.json .
+Set
+.B waitAfterCommand
+to false to skip the one-shot wait. To review an opener when Enter is pressed
+on a file, set
+.B enterToOpen
+to true and provide an
+.B openers
+array of objects with
+.BR extension ,
+an absolute
+.BR program ,
+and optional structured
+.BR arguments .
+FileCat appends the file path as its own argument. O confirms the reviewed
+program, file and working folder. Folder navigation still uses Enter.
 .TP
 .I /run/lock/filecat-launch-v1.admission
 .TQ

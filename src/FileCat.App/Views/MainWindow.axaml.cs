@@ -22,7 +22,8 @@ using Location = FileCat.Core.Resources.Location;
 
 namespace FileCat.App.Views;
 
-public partial class MainWindow : Window, IViewActions, IWorkspaceViewportProvider, IPanelResizeActions, IBreadcrumbActions
+public partial class MainWindow : Window, IViewActions, IWorkspaceViewportProvider, IPanelResizeActions, IBreadcrumbActions,
+    IDecisionFocusActions
 {
     // Screen readers follow a list's focused row and, on Linux, hear focus after window activation.
     protected override Avalonia.Automation.Peers.AutomationPeer OnCreateAutomationPeer() =>
@@ -94,6 +95,7 @@ public partial class MainWindow : Window, IViewActions, IWorkspaceViewportProvid
         AddHandler(KeyDownEvent, (_, _) => vm.QuietConnect = false, Avalonia.Interactivity.RoutingStrategies.Tunnel, handledEventsToo: true);
         AddHandler(PointerPressedEvent, (_, _) => vm.QuietConnect = false, Avalonia.Interactivity.RoutingStrategies.Tunnel, handledEventsToo: true);
         AddHandler(PointerPressedEvent, RecordPointerFocusIntent, RoutingStrategies.Tunnel, handledEventsToo: true);
+        AddHandler(PointerPressedEvent, (_, _) => Interlocked.Increment(ref _inputSerial), RoutingStrategies.Tunnel, handledEventsToo: true);
         AddHandler(KeyDownEvent, (_, e) =>
         {
             // Avalonia can deliver the same Tab press again to the newly
@@ -219,6 +221,9 @@ public partial class MainWindow : Window, IViewActions, IWorkspaceViewportProvid
         CommandLine.AddHandler(KeyDownEvent, OnCommandLineKeyDown, RoutingStrategies.Tunnel);
         Deactivated += (_, _) =>
         {
+            // Releases can reach another window; a decision no longer waits for keys this window may never see released.
+            _keysDown.Clear();
+            _pendingDecisionFocus = null;
             EndPanelResize(restore: false, returnFocus: false);
             _vm.ReconcileKeyBar(KeyMods.None);
             ThemeAnimation.SetWindowActive(this, false);
@@ -845,17 +850,72 @@ public partial class MainWindow : Window, IViewActions, IWorkspaceViewportProvid
         }
     }
 
+    // ---- A waiting operation's decision (owner report, 18 December 2026) ----------------------------------------------
+
+    // Each key this window saw pressed and not released, with the time of its last press or repeat. Avalonia reports no
+    // repeat flag: a press of a key still down is its repeat. A release can reach another top level (a popup that the
+    // key opened), so a key without a repeat for longer than any auto-repeat delay (at most 1 s) counts as released.
+    private readonly Dictionary<Key, long> _keysDown = [];
+    private static readonly long KeyHeldWindow = Stopwatch.Frequency * 3 / 2;
+    private long _inputSerial;
+    private (Core.Jobs.Job Job, long Serial)? _pendingDecisionFocus;
+    private bool _decisionFocusRecheck;
+
+    long IDecisionFocusActions.InputSerial => Interlocked.Read(ref _inputSerial);
+
+    void IDecisionFocusActions.FocusWaitingDecision(Core.Jobs.Job job, long inputSerial)
+    {
+        _pendingDecisionFocus = (job, inputSerial);
+        // Background priority: after a closing dialog gives the keyboard back to the panel (posted at Input priority).
+        Dispatcher.UIThread.Post(FocusWaitingDecision, DispatcherPriority.Background);
+    }
+
+    private bool AnyKeyHeld()
+    {
+        long now = Stopwatch.GetTimestamp();
+        return _keysDown.Values.Any(at => now - at < KeyHeldWindow);
+    }
+
+    private void FocusWaitingDecision()
+    {
+        if (_pendingDecisionFocus is not { } pending) return;
+        // A key still held (typically the Enter that started the operation) would repeat into the focused action: wait
+        // for its release, or for it to count as released.
+        if (AnyKeyHeld())
+        {
+            if (!_decisionFocusRecheck)
+            {
+                _decisionFocusRecheck = true;
+                DispatcherTimer.RunOnce(() => { _decisionFocusRecheck = false; FocusWaitingDecision(); }, TimeSpan.FromMilliseconds(500));
+            }
+            return;
+        }
+        _pendingDecisionFocus = null;
+        if (pending.Serial != Interlocked.Read(ref _inputSerial) || !IsActive || _dialogs.IsOpen ||
+            pending.Job.Decision is not { Task.IsCompleted: false } ||
+            ActivePanelView()?.List is not { IsRenaming: false } list || !ReferenceEquals(FocusManager?.GetFocusedElement(), list)) return;
+        OperationsPane.FocusDecisionFromPanel(pending.Job, list);
+    }
+
     // ---- Keyboard routing (plan §4.4) ---------------------------------------------------------------------
 
     private void OnPreviewKeyUp(object? sender, KeyEventArgs e)
     {
+        if (_keysDown.Remove(e.Key) && _pendingDecisionFocus is not null)
+            Dispatcher.UIThread.Post(FocusWaitingDecision, DispatcherPriority.Background);
+        if (OperationsPane.GuardDecisionKeyUp(e, FocusManager?.GetFocusedElement())) e.Handled = true;
         _vm.ReconcileKeyBar(KeyMapper.ToMods(KeyMapper.IsModifierKey(e.Key)
             ? KeyMapper.AfterModifierKey(e.Key, e.KeyModifiers, pressed: false) : e.KeyModifiers));
     }
 
     private void OnPreviewKeyDown(object? sender, KeyEventArgs e)
     {
+        // A held key's repeats are not new input.
+        long pressedAt = Stopwatch.GetTimestamp();
+        if (!_keysDown.TryGetValue(e.Key, out long previous) || pressedAt - previous >= KeyHeldWindow) Interlocked.Increment(ref _inputSerial);
+        _keysDown[e.Key] = pressedAt;
         _suppressTextInput = null;
+        if (OperationsPane.GuardDecisionKeyDown(e, FocusManager?.GetFocusedElement())) { e.Handled = true; return; }
         // An ordinary key reports the held modifiers even if a popup consumed their releases.
         if (!KeyMapper.IsModifierKey(e.Key)) _vm.ReconcileKeyBar(KeyMapper.ToMods(e.KeyModifiers));
         if ((_panelDrag is not null || _tabDrag is not null) && e.Key == Key.Escape)
@@ -888,6 +948,9 @@ public partial class MainWindow : Window, IViewActions, IWorkspaceViewportProvid
         if (KeyMapper.ToChord(e.Key, e.KeyModifiers) is not { } chord) return;
 
         var focused = FocusManager?.GetFocusedElement();
+        if (chord == new KeyChord("J", KeyMods.Ctrl | KeyMods.Shift) &&
+            _vm.Services.Keymap.Resolve(chord, CommandContext.Panel) is null && OperationsPane.FocusCompactForKeyboard())
+        { e.Handled = true; return; }
         // Operations keeps its own keys: Tab moves between its controls, Esc returns to the panel, and only global
         // shortcuts act. Panel commands (Enter, Delete, F8, arrows) never reach the panel's file from an operation row.
         if (OperationsPane.ContainsFocus(focused))

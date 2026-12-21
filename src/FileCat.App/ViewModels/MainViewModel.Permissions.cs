@@ -509,9 +509,9 @@ public sealed partial class MainViewModel
         ct.ThrowIfCancellationRequested();
         if (current.Count == 0) return;
         var clipboard = View.Clipboard;
-        await dialogs.ShowCustomAsync("Current permissions and times", new PermissionInspectorView(current.ToArray(),
-            clipboard is null ? null : clipboard.SetTextAsync, principalNames: Services.PermissionPrincipalNames),
-            [new("Close", "close", IsDefault: true, IsCancel: true)], resizable: true,
+        var inspector = new PermissionInspectorView(current.ToArray(),
+            clipboard is null ? null : clipboard.SetTextAsync, principalNames: Services.PermissionPrincipalNames);
+        await dialogs.ShowCustomAsync("Current permissions and times", inspector, [inspector.CloseButton()], resizable: true,
             behavior: new DialogBehavior { DismissOnBackdrop = false, PreferredSize = new Avalonia.Size(860, 640), SizeKey = "permissions.current" });
     }
 

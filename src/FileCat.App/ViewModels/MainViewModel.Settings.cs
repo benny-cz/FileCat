@@ -30,6 +30,7 @@ public sealed partial class MainViewModel
             {
                 t.Listing.ShowHidden = s.ShowHidden;
                 t.Listing.Sort = t.Listing.Sort with { MixDirectories = !s.DirectoriesFirst, Ordinal = !s.NaturalSort };
+                t.RefreshQuickSearchFilter();
             }
         }
         Services.ReloadKeymap();
@@ -40,6 +41,7 @@ public sealed partial class MainViewModel
     internal void RefreshAppearance()
     {
         var s = Services.Settings;
+        ThemeManager.ConfigureAppearance(s.Appearance, s.FontFamily);
         ThemeManager.Apply(s.Theme);
         ReadabilityPolicy.ApplyDensity(s.RowDensity);
         ThemeAnimation.SetAllowed(s.ThemeAnimations);

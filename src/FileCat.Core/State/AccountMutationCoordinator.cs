@@ -45,6 +45,18 @@ public sealed partial class AccountMutationCoordinator(string root) : IDisposabl
     public static AccountMutationCoordinator OpenInstalledLinux(MachineLaunchGuard permit) =>
         OpenAfterPermit(permit, InstalledLinuxRoot, requireTmpfs: true);
 
+    /// <summary>The host broker already opened and checked this account's native lock inode before profile writes.</summary>
+    internal static AccountMutationCoordinator OpenFlatpakAfterPermit(FlatpakBridgeGuard permit)
+    {
+        if (!OperatingSystem.IsLinux()) throw new PlatformNotSupportedException("The Flatpak account owner is Linux-only.");
+        ArgumentNullException.ThrowIfNull(permit);
+        return ((ILaunchPermit)permit).WithOrdinaryStartupPermit(() => new AccountMutationCoordinator(AppContext.BaseDirectory)
+        {
+            _installedPermit = permit,
+            _kernelOwner = permit.TryHoldAccountOwner,
+        });
+    }
+
     internal static AccountMutationCoordinator OpenLinuxSingleHost(MachineLaunchGuard permit)
     {
         if (!permit.IsSingleHost)

@@ -3,7 +3,7 @@
 
     python -I eng/website/upload_site.py --site OUT                      the plan only (a dry run)
     python -I eng/website/upload_site.py --site OUT --publish --backup-dir DIR
-        [--allow-update-files] [--allow-release VERSION]... [--delete PATH]...
+        [--allow-update-files] [--allow-release VERSION]... [--delete PATH]... [--indexnow-page PATH]...
     python -I eng/website/upload_site.py --site OUT --verify            the HTTPS checks only
 
 OUT is build_site.py's output: OUT/site/ and OUT/site-manifest.json, which must agree byte for byte.
@@ -16,11 +16,12 @@ DPAPI; it is never printed, logged, stored or put on a command line.
 
 The plan lists each file as upload, replace or unchanged, and the remote files the site does not have (extra).
 --publish uploads each file to a temporary name and renames it into place, .htaccess last; a replaced file's old
-bytes are saved under --backup-dir first. A remote file is deleted only when --delete names it. Files under /update/
-and a release's files (/releases/VERSION/) are refused unless --allow-update-files or --allow-release VERSION allows
+bytes are saved under --backup-dir first. A remote file is deleted only when --delete names it. Update metadata
+and release files (/releases/VERSION/) are refused unless --allow-update-files or --allow-release VERSION allows
 them. After a publish, every uploaded file is fetched over HTTPS and compared by SHA-256, and the redirects and the
 HSTS header are checked. An HTML upload requires a site build with a fresh --updated-at UTC timestamp in the
 visible page header; the timestamp must advance from any existing page.
+With a configured IndexNow key, a successful publish notifies Bing of changed pages in the live sitemap.
 """
 from __future__ import annotations
 
@@ -41,6 +42,7 @@ import ssl
 import sys
 import time
 from urllib.parse import urlsplit
+import xml.etree.ElementTree as ET
 
 HOST = "ftp.filecat.eu"
 PORT = 21
@@ -51,6 +53,8 @@ PIN_SHA256 = "f7a59969d270fb3e5182d270416f3998185ddea7eeb79544e667196cec2cbb77"
 WEB_ROOT = "/public_html"
 SITE = "https://www.filecat.eu"
 PASSWORD_FILE = Path(os.environ.get("USERPROFILE", "")) / ".filecat-website-ftp.dpapi"
+INDEXNOW_KEY_FILE = Path.home() / ".filecat-website-indexnow.key"
+INDEXNOW_HOST = "www.bing.com"
 COMPARE_LIMIT = 16 * 1024 * 1024
 TEMP_PREFIX = "fc-upload-"
 USER_AGENT = "filecat-website-check"
@@ -60,6 +64,8 @@ REDIRECT_CHECKS = (
     ("https://filecat.eu/", "https://www.filecat.eu/"),
     ("http://filecat.eu/releases/", "https://www.filecat.eu/releases/"),
     ("https://filecat.eu/security/", "https://www.filecat.eu/security/"),
+    ("https://www.filecat.eu/index.html", "https://www.filecat.eu/"),
+    ("https://www.filecat.eu/releases/index.html", "https://www.filecat.eu/releases/"),
 )
 
 
@@ -125,9 +131,15 @@ def release_of(path: str) -> str | None:
     return match.group(1) if match else None
 
 
+SCOOP_BUCKET = "scoop/bucket.git/"
+SCOOP_REFS = SCOOP_BUCKET + "info/refs"
+MISE_VERSIONS = "mise/filecat-tui/versions.json"
+
+
 def gate_of(path: str) -> str | None:
     """Return the publication gate for release, update, and APT files."""
-    if path.startswith("update/") or path == "scoop/filecat.json":
+    if path.startswith(("update/", "pad/", "mise/filecat-tui/", SCOOP_BUCKET)) or path in (
+            "scoop/filecat.json", "nix/filecat-flake.tar.gz"):
         return "update"
     if path.startswith("apt/"):
         return "apt"
@@ -140,9 +152,13 @@ def order_key(path: str):
     .htaccess at the end, so that nothing links to a file that is not there yet."""
     if path == ".htaccess":
         return (9, 0, path)
-    if path.startswith("update/"):
+    if path == SCOOP_REFS or path == MISE_VERSIONS:
+        return (8, 1, path)
+    if path.startswith(SCOOP_BUCKET):
+        return (1, 0, path)
+    if path.startswith(("update/", "pad/")):
         return (8, 0, path)
-    if path == "scoop/filecat.json":
+    if path in ("scoop/filecat.json", "nix/filecat-flake.tar.gz"):
         return (4, 0, path)
     if path.startswith("apt/"):
         if path.startswith("apt/pool/") or "/by-hash/" in path:
@@ -360,6 +376,24 @@ def make_plan(local: dict[str, LocalFile], remote, allow_update: bool = False, a
         else:
             plan.unchanged_by_size.append(path)
     plan.extra = sorted(p for p in files if p not in local)
+    if SCOOP_REFS in plan.replace:
+        tip = re.fullmatch(rb"([0-9a-f]{40})\trefs/heads/main\n", remote.read(SCOOP_REFS))
+        if tip is None:
+            plan.refused.append(f"{SCOOP_REFS}: unexpected published Git reference")
+        else:
+            commit = tip[1].decode("ascii")
+            if f"{SCOOP_BUCKET}objects/{commit[:2]}/{commit[2:]}" not in local:
+                plan.refused.append(f"{SCOOP_REFS}: would replace the published bucket history; "
+                                    "include all previously published Scoop releases in the build")
+    if MISE_VERSIONS in plan.replace:
+        try:
+            previous = json.loads(remote.read(MISE_VERSIONS))["releases"]
+            upcoming = json.loads(local[MISE_VERSIONS].source.read_bytes())["releases"]
+        except (ValueError, KeyError, TypeError) as error:
+            raise UploadError(f"{MISE_VERSIONS}: cannot validate the version history") from error
+        if not isinstance(previous, list) or not isinstance(upcoming, list) or upcoming[:len(previous)] != previous:
+            plan.refused.append(f"{MISE_VERSIONS}: would replace the published version history; "
+                                "include all previously published mise releases in the build")
     for path in plan.changes:
         gate = gate_of(path)
         if gate == "update" and not allow_update:
@@ -368,6 +402,8 @@ def make_plan(local: dict[str, LocalFile], remote, allow_update: bool = False, a
             plan.refused.append(f"{path}: an APT file; publishing those needs --allow-apt-files")
         elif gate == "apt" and path in plan.replace and (path.startswith("apt/pool/") or "/by-hash/" in path):
             plan.refused.append(f"{path}: an immutable APT package or by-hash index")
+        elif path in plan.replace and re.fullmatch(r"nix/\d+\.\d+\.\d+/filecat-flake\.tar\.gz", path):
+            plan.refused.append(f"{path}: an immutable versioned Nix flake")
         elif gate and gate.startswith("release:") and gate[len("release:"):] not in allow_releases:
             version = gate[len("release:"):]
             plan.refused.append(f"{path}: a file of release {version}; publishing it needs --allow-release {version}")
@@ -548,6 +584,67 @@ def url_for(path: str) -> str:
     return f"{SITE}/{path}"
 
 
+def post_indexnow(payload: dict) -> int:
+    conn = http.client.HTTPSConnection(INDEXNOW_HOST, timeout=30, context=ssl.create_default_context())
+    try:
+        conn.request("POST", "/indexnow", body=json.dumps(payload).encode("utf-8"),
+                     headers={"Content-Type": "application/json; charset=utf-8", "User-Agent": USER_AGENT})
+        with conn.getresponse() as response:
+            return response.status
+    finally:
+        conn.close()
+
+
+def notify_indexnow(paths: list[str], requested: list[str], key_file: Path, get=http_get, post=post_indexnow,
+                    log=print):
+    """Notify Bing about verified HTML pages that appear in the site's live sitemap."""
+    candidates = sorted({url_for(path) for path in paths if path.endswith(".html")})
+    if not candidates:
+        return
+    try:
+        key = key_file.read_text(encoding="ascii").strip()
+    except FileNotFoundError:
+        if requested:
+            raise UploadError("IndexNow is not configured on this publishing machine") from None
+        log("  IndexNow: no local key configured; no notification sent")
+        return
+    except (OSError, UnicodeError) as error:
+        raise UploadError("IndexNow could not read the local verification key") from error
+    if not re.fullmatch(r"[a-zA-Z0-9-]{8,128}", key):
+        raise UploadError("IndexNow verification key has an invalid format")
+
+    try:
+        status, _, sitemap = get(f"{SITE}/sitemap.xml", timeout=30, max_bytes=1 << 20)
+        if status != 200:
+            raise UploadError(f"IndexNow could not read the live sitemap (HTTP {status})")
+        root = ET.fromstring(sitemap)
+        if root.tag != "{http://www.sitemaps.org/schemas/sitemap/0.9}urlset":
+            raise UploadError("IndexNow expected a sitemap URL set")
+        listed = {entry.text for entry in root.findall("{*}url/{*}loc")}
+        missing = sorted({url_for(path) for path in requested} - listed)
+        if missing:
+            raise UploadError("IndexNow requested pages are absent from the live sitemap: " + ", ".join(missing))
+        urls = [url for url in candidates if url in listed]
+        if not urls:
+            log("  IndexNow: no changed pages in the live sitemap")
+            return
+        status, _, body = get(f"{SITE}/{key}.txt", timeout=30, max_bytes=256)
+        if status != 200 or body.strip() != key.encode("ascii"):
+            raise UploadError(f"IndexNow could not verify the public key file (HTTP {status})")
+        for offset in range(0, len(urls), 10_000):
+            batch = urls[offset:offset + 10_000]
+            log("  IndexNow submitting to Bing: " + ", ".join(batch))
+            status = post({"host": urlsplit(SITE).hostname, "key": key, "urlList": batch})
+            if status not in (200, 202):
+                raise UploadError(f"Bing IndexNow rejected the notification (HTTP {status})")
+            outcome = "received" if status == 200 else "received; Bing key validation pending"
+            log(f"  Bing IndexNow HTTP {status}: {outcome} ({len(batch)} URL(s))")
+    except ET.ParseError as error:
+        raise UploadError("IndexNow could not parse the live sitemap") from error
+    except (OSError, http.client.HTTPException) as error:
+        raise UploadError(f"IndexNow network error ({type(error).__name__})") from error
+
+
 def home_problem(get=http_get) -> str | None:
     try:
         status, headers, _ = get(SITE + "/")
@@ -675,15 +772,21 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--verify", action="store_true", help="only fetch every file over HTTPS and check it")
     parser.add_argument("--backup-dir", type=Path, help="where replaced files' old bytes are saved first")
     parser.add_argument("--allow-update-files", action="store_true",
-                        help="allow uploading /update/v1/ files and the stable Scoop manifest")
+                        help="allow uploading the update feeds, PAD, Scoop and mise metadata, and stable Nix flake")
     parser.add_argument("--allow-apt-files", action="store_true", help="allow uploading the signed /apt/ snapshot")
     parser.add_argument("--allow-release", action="append", default=[], metavar="VERSION",
                         help="allow uploading /releases/VERSION/")
     parser.add_argument("--delete", action="append", default=[], metavar="PATH",
                         help="delete this extra remote file (relative to the web root)")
+    parser.add_argument("--indexnow-page", action="append", default=[], metavar="PATH",
+                        help="also notify Bing about this verified HTML path in the site manifest, even if unchanged")
     args = parser.parse_args(argv)
+    if args.indexnow_page and (not args.publish or args.verify):
+        parser.error("--indexnow-page requires --publish")
     try:
         manifest, local = load_site(args.site)
+        if any(path not in local or not path.endswith(".html") for path in args.indexnow_page):
+            raise UploadError("--indexnow-page must be an HTML file in the site manifest")
         print(f"Site: {args.site / 'site'}: {len(local)} files; releases {manifest.get('releases') or 'none'}; "
               f"update files {manifest.get('update_files') or 'none'}")
         if args.verify:
@@ -715,12 +818,18 @@ def main(argv: list[str] | None = None) -> int:
                     check_counter=lambda: next(iter(verify(local, [], log=lambda *_: None)), None),
                     cutover_receipt=receipt)
             print("Checking over HTTPS and FTPS:")
-            problems = verify(local, changed, remote=remote,
+            verified_paths = sorted(set(changed) | set(args.indexnow_page))
+            problems = verify(local, verified_paths, remote=remote,
                               check_live_redirect="download/counter.php" in changed)
         finally:
             remote.close()
         for problem in problems:
             print(f"  PROBLEM    {problem}")
+        if not problems:
+            try:
+                notify_indexnow(verified_paths, args.indexnow_page, INDEXNOW_KEY_FILE)
+            except UploadError as error:
+                raise UploadError(f"site publish verified, but IndexNow notification failed: {error}") from error
         return 1 if problems else 0
     except UploadError as error:
         print(f"upload_site: {error}", file=sys.stderr)

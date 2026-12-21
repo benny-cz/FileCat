@@ -220,6 +220,10 @@ internal sealed partial class LocalTerminalSession
             Add("F", "Find files", "F");
             Add("W", "Open working sets", "W");
             Add("Ctrl+O", "Open shell in this folder", "O", KeyMods.Ctrl);
+            _actions.Add(new PanelAction(";", "Focus inline command line", default, () => OpenCommandLine()));
+            _actions.Add(new PanelAction("!", "Review one shell command", default, () => OpenCommandLine(oneShot: true)));
+            if (FocusedCommandName() is not null)
+                _actions.Add(new PanelAction("", "Insert focused name", default, () => OpenCommandLine(insertName: true)));
             // The chords' own actions, for hosts that keep the chord (H-14).
             Add("Ctrl+T", "Open this folder in a new tab", "T", KeyMods.Ctrl);
             if (Active.TryGetFocused(out var folder) && folder.IsContainer && folder.Kind != EntryKind.Parent)

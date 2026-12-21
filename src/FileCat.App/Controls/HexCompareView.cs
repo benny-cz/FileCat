@@ -32,7 +32,8 @@ public sealed class HexCompareView : Control
 
     private readonly ScrollBar _vbar;
     private readonly WheelRowAccumulator _wheelRows = new();
-    private readonly Typeface _typeface = new(new FontFamily("Cascadia Mono,Consolas,Menlo,DejaVu Sans Mono,monospace"));
+    private Typeface _typeface = new(new FontFamily("Cascadia Mono,Consolas,Menlo,DejaVu Sans Mono,monospace"));
+    private string? _contentFontName;
     private double _fontSize = 12;
     private double _charWidth = 7, _rowHeight = 17;
     private PagedReader? _left, _right;
@@ -243,6 +244,19 @@ public sealed class HexCompareView : Control
 
     private void ResolveBrushes()
     {
+        var family = ThemeManager.ContentFontFamily;
+        if (_contentFontName != family.Name)
+        {
+            _contentFontName = family.Name;
+            _typeface = new Typeface(family);
+            _wheelRows.Reset();
+            var sample = new FormattedText("0", CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
+                _typeface, _fontSize, Brushes.Black);
+            _charWidth = sample.WidthIncludingTrailingWhitespace;
+            _rowHeight = Math.Ceiling(_fontSize * 1.45);
+            Layout(Bounds.Width, keepTop: true, force: true);
+            InvalidateMeasure();
+        }
         IBrush B(string k, IBrush f) => this.TryFindResource(k, ActualThemeVariant, out var v) && v is IBrush b ? b : f;
         _text = B("FcText", Brushes.Black);
         _muted = B("FcTextMuted", Brushes.Gray);

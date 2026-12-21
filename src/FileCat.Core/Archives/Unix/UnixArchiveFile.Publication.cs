@@ -3,7 +3,8 @@ namespace FileCat.Core.Archives.Unix;
 internal sealed partial class UnixArchiveFile
 {
     private sealed class CreationReview(UnixArchiveFile issuer, ArchiveFileObservation stage, string targetLeaf, ArchiveUnixOuterMetadata metadata, byte[] witness)
-        : ArchiveCreatePublicationReview(issuer, stage, targetLeaf, UnixArchiveNative.Mac ? ArchiveCreationBackend.MacApfs : ArchiveCreationBackend.LinuxExt4, witness)
+        : ArchiveCreatePublicationReview(issuer, stage, targetLeaf, UnixArchiveNative.Mac ? ArchiveCreationBackend.MacApfs :
+            issuer.parent.Volume.FileSystem == "btrfs" ? ArchiveCreationBackend.LinuxBtrfs : ArchiveCreationBackend.LinuxExt4, witness)
     { internal ArchiveUnixOuterMetadata Metadata { get; } = metadata; }
 
     ArchiveFileObservation IArchiveCreatePublicationStage.ApplyCreationOrigin(ArchiveFileObservation sealedStage, ArchiveOriginSnapshot required, CancellationToken ct)

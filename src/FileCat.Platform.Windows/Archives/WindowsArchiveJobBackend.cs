@@ -81,6 +81,21 @@ internal static partial class WindowsArchiveJobBackend
         return null;
     }
 
+    /// <summary>Recognizes the path restrictions the native writer applies to a selected input.</summary>
+    internal static string? SourcePathProblem(string path)
+    {
+        if (!OperatingSystem.IsWindows() || !Path.IsPathFullyQualified(path)) return null;
+        string folder = Path.GetDirectoryName(path) ?? path;
+        if (FolderProblem(folder) is { } problem) return problem;
+        try
+        {
+            var attributes = File.GetAttributes(path);
+            if ((attributes & FileAttributes.ReparsePoint) != 0) return LinkedFolder;
+            return (attributes & FileAttributes.Directory) != 0 ? FolderProblem(path) : null;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException) { return null; }
+    }
+
     private static unsafe bool InCloudSyncRoot(string folder)
     {
         try

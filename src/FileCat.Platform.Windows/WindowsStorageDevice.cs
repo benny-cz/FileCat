@@ -6,7 +6,7 @@ namespace FileCat.Platform.Windows;
 
 /// <summary>
 /// How a volume's storage is attached, read from its volume device with no data access (STORAGE_DEVICE_DESCRIPTOR).
-/// Hot-plug transports can disappear like removable media, which storage changes have not qualified.
+/// Storage changes take hot-plug drives as they take fixed ones; only an attachment that cannot be established is refused.
 /// </summary>
 internal static unsafe partial class WindowsStorageDevice
 {

@@ -21,7 +21,7 @@ public static class DirectorySizer
         long bytes = 0, files = 0, dirs = 0;
         int inaccessible = 0;
         var every = reportEvery ?? TimeSpan.FromMilliseconds(250);
-        var last = DateTime.UtcNow;
+        long last = System.Diagnostics.Stopwatch.GetTimestamp(); // monotonic: a wall-clock step back would hold progress back
         var stack = new Stack<string>();
         stack.Push(root);
         while (stack.Count > 0)
@@ -46,9 +46,9 @@ public static class DirectorySizer
                         files++;
                         if (!isLink) bytes += ((FileInfo)info).Length;
                     }
-                    if (progress is not null && DateTime.UtcNow - last > every)
+                    if (progress is not null && System.Diagnostics.Stopwatch.GetElapsedTime(last) > every)
                     {
-                        last = DateTime.UtcNow;
+                        last = System.Diagnostics.Stopwatch.GetTimestamp();
                         progress(new SizeProgress(bytes, files, dirs, inaccessible, false));
                     }
                 }

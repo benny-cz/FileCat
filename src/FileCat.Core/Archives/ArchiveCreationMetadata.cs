@@ -2,7 +2,7 @@ using System.Security.Cryptography;
 
 namespace FileCat.Core.Archives;
 
-internal enum ArchiveCreationBackend { WindowsNtfs = 1, LinuxExt4 = 2, MacApfs = 3 }
+internal enum ArchiveCreationBackend { WindowsNtfs = 1, LinuxExt4 = 2, MacApfs = 3, LinuxBtrfs = 4 }
 
 /// <summary>Live native creation witness, issued by one fresh stage owner. It grants no update or cleanup authority.</summary>
 internal abstract class ArchiveCreatePublicationReview
@@ -26,6 +26,7 @@ internal abstract class ArchiveCreatePublicationReview
             {
                 ArchiveCreationBackend.WindowsNtfs => ArchiveOriginFormat.WindowsZoneIdentifier,
                 ArchiveCreationBackend.LinuxExt4 => ArchiveOriginFormat.LinuxOriginUrl,
+                ArchiveCreationBackend.LinuxBtrfs => ArchiveOriginFormat.LinuxOriginUrl,
                 ArchiveCreationBackend.MacApfs => ArchiveOriginFormat.MacQuarantine,
                 _ => throw new ArgumentOutOfRangeException(nameof(backend))
             }))

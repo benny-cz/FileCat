@@ -36,6 +36,11 @@ public sealed class LaunchAdmission : IDisposable
         lock (_scanGate)
         {
             refusal = null;
+            if (_machine is FlatpakBridgeGuard)
+            {
+                refusal = "A live-device scan is unavailable inside this Flatpak. Use an installed native FileCat for disk recovery.";
+                return null;
+            }
             bool entered = false;
             if (_scanHolds == 0)
             {
@@ -128,6 +133,18 @@ public sealed class LaunchAdmission : IDisposable
     public static LaunchAdmission OpenInstalledLinux(TimeSpan ownerWait, Action? waiting = null) =>
         OpenInstalledLinux(LinuxLegacyProcessCensus.LegacyFileCatRunning, ownerWait, waiting);
 
+    /// <summary>
+    /// Development-only account bridge route for a sandboxed Linux desktop. The broker performs the host census and
+    /// verifies both kernel locks before this method returns; ordinary account mutations use its account descriptor.
+    /// Publication and worker inheritance require separate qualification.
+    /// </summary>
+    internal static LaunchAdmission OpenInstalledFlatpak(Action? waiting = null) =>
+        OpenFlatpak(FlatpakBridgeGuard.OpenInstalled(waiting));
+
+    internal static LaunchAdmission OpenFlatpak(FlatpakBridgeGuard machine) =>
+        Open(machine, () => false /* completed by the host broker under admission */,
+            () => AccountMutationCoordinator.OpenFlatpakAfterPermit(machine), TimeSpan.Zero, TimeSpan.Zero, null);
+
     /// <summary>Use the shared machine guard exclusively when a confined host cannot access the per-user endpoint.</summary>
     public static LaunchAdmission OpenInstalledLinuxSingleHost(TimeSpan ownerWait, Action? waiting = null) =>
         OpenInstalledLinux(LinuxLegacyProcessCensus.LegacyFileCatRunning, ownerWait, waiting, singleHost: true);
@@ -209,10 +226,12 @@ public sealed class LaunchAdmission : IDisposable
         AccountMutationCoordinator.Lease? startup = null;
         try
         {
-            if (!CensusClears(legacyPeers, censusGrace))
-                throw new IOException("Another FileCat process is running or the legacy process census is incomplete.");
+            bool? census = RetryCensus(legacyPeers, censusGrace);
+            if (census != false)
+                throw LaunchRefusal.Error(census == true ? LaunchRefusalCause.LegacyPeer : LaunchRefusalCause.CensusIncomplete,
+                    "Another FileCat process is running or the legacy process census is incomplete.");
             owner = openOwner();
-            startup = AcquireStartup(owner, ownerWait, waiting) ?? throw new IOException(
+            startup = AcquireStartup(owner, ownerWait, waiting) ?? throw LaunchRefusal.Error(LaunchRefusalCause.SessionBusy,
                 "Another FileCat session is still changing files for this account. Start again when its operation has finished.");
             startup.Verify();
             return new LaunchAdmission(machine, legacyPeers, owner, startup);
@@ -226,14 +245,14 @@ public sealed class LaunchAdmission : IDisposable
         }
     }
 
-    /// <summary>True once a census finds no uncoordinated FileCat; repeated (writing nothing) within <paramref name="grace"/>.</summary>
-    private static bool CensusClears(Func<bool?> legacyPeers, TimeSpan grace)
+    /// <summary>The final census is conclusive only when it could inspect its peers. Retries write nothing.</summary>
+    private static bool? RetryCensus(Func<bool?> legacyPeers, TimeSpan grace)
     {
         var clock = System.Diagnostics.Stopwatch.StartNew();
         while (true)
         {
-            if (legacyPeers() == false) return true;
-            if (clock.Elapsed >= grace) return false;
+            bool? result = legacyPeers();
+            if (result == false || clock.Elapsed >= grace) return result;
             Thread.Sleep(100);
         }
     }

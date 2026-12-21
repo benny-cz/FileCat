@@ -144,7 +144,7 @@ internal static unsafe partial class LinuxArchiveIsolation
 
     /// <summary>
     /// Why the confined worker cannot run from the application at <paramref name="executable"/>, or null: the same checks a
-    /// worker start makes (ext4, a self-contained bundle, private assets), answered once per process for availability.
+    /// worker start makes (local ext4 or Btrfs, a self-contained bundle, private assets), answered once per process for availability.
     /// </summary>
     internal static string? BundleProblem(string executable) => bundleProblems.GetOrAdd(executable, path =>
     {
@@ -188,10 +188,17 @@ internal static unsafe partial class LinuxArchiveIsolation
         // of 12 November 2026).
         if (InAppImage(root))
             throw LinuxArchiveNative.Unavailable("Archive writing is not available from the AppImage: its mounted image is not a qualified place for " +
-                "the confined archive worker. Install FileCat's .deb package, or extract the AppImage (--appimage-extract) into a folder on an ext4 drive.");
+                "the confined archive worker. Install FileCat's package, or extract the AppImage (--appimage-extract) into a folder on a local ext4 or Btrfs drive.");
+        // The worker only reads and runs the bundle, so a read-only mount (NixOS's store) is as good as a writable one.
         using (var held = LinuxArchiveNative.OpenDirectory(root))
-            if (Unix.UnixArchiveVolume.Observe(held).FileSystem != "ext4")
-                throw LinuxArchiveNative.Unavailable("This Linux archive bundle filesystem has not been qualified.");
+        {
+            string? fileSystem;
+            try { fileSystem = Unix.UnixArchiveVolume.Observe(held, writable: false).FileSystem; }
+            catch (ArchiveWriteException) { fileSystem = null; }
+            if (fileSystem is not ("ext4" or "btrfs"))
+                throw LinuxArchiveNative.Unavailable("Archive writing is not available from this copy of FileCat: it is installed on a filesystem that " +
+                    "has not been qualified for the confined archive worker. Install FileCat on a local ext4 or Btrfs drive.");
+        }
         if (!File.Exists(Path.Combine(root, "libcoreclr.so")) || !File.Exists(Path.Combine(root, "FileCat.Core.dll")) ||
             !File.Exists(Path.Combine(root, "System.Private.CoreLib.dll")))
             throw LinuxArchiveNative.Unavailable("This Linux archive route requires a separately qualified self-contained worker bundle.");
@@ -238,8 +245,15 @@ internal static unsafe partial class LinuxArchiveIsolation
                 throw LinuxArchiveNative.Unavailable("A mapped runtime asset has an unsupported or deleted name.");
             if (path.StartsWith(root + "/", StringComparison.Ordinal)) continue;
             string resolved = UnixFiles.RealPath(path) ?? throw LinuxArchiveNative.Unavailable("A mapped system asset cannot be resolved.");
-            if (!resolved.StartsWith("/usr/lib/", StringComparison.Ordinal))
+            // Fedora keeps its 64-bit system libraries in /usr/lib64; the exact file still has to pass
+            // AddSystemFile's root-owner, regular-file, permissions and mapping-budget checks below.
+            if (!resolved.StartsWith("/usr/lib/", StringComparison.Ordinal) &&
+                !resolved.StartsWith("/usr/lib64/", StringComparison.Ordinal) &&
+                path is not ("/etc/ld.so.cache" or "/etc/localtime" or "/usr/share/zoneinfo/UTC"))
+            {
+                Trace("unqualified mapped runtime asset: " + resolved);
                 throw LinuxArchiveNative.Unavailable("The archive runtime mapped an asset outside its package or system libraries.");
+            }
             AddSystemFile(resolved);
         }
         foreach (string path in new[] { "/etc/ld.so.cache", "/etc/localtime", "/usr/share/zoneinfo/UTC" })

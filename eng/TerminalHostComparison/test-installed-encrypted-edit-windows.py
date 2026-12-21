@@ -97,6 +97,7 @@ def unlock():
 
 def paths(stage, archive_hash):
     expect("F3 Paths")
+    time.sleep(1.0)
     send("\x1bOR")
     expect("PRIVATE ARCHIVE / PATHS")
     assert "Enter cannot commit" in tty.text(), "The evidence page does not warn that it is read only."
@@ -169,6 +170,9 @@ try:
     assert unchanged(), "Review changed the archive or created a journal."
     print("PASS complete Commit review kept physical archive and journal unchanged", flush=True)
     send("\r")
+    expect("Commit the edit to the archive? Y commits it")
+    assert unchanged(), "Commit confirmation changed the archive or created a journal."
+    send("Y")
     end = time.monotonic() + 90
     while time.monotonic() < end:
         rows = journals()

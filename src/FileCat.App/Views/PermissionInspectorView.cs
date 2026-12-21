@@ -94,6 +94,32 @@ internal sealed class PermissionInspectorView : StackPanel
 
     internal int SelectedSubject { get; private set; }
 
+    /// <summary>
+    /// Why the selected subject could not be read (its binding problem, as the note shows it), or null once it was read.
+    /// The note is visual only, so the dialog's Close button speaks it too: Orca read just the dialog's title and "Close
+    /// button" (R2-22, Ubuntu 26.04 ARM64, 20 December 2026).
+    /// </summary>
+    internal string? Unreadable { get; private set; }
+
+    /// <summary>Raised when <see cref="Unreadable"/> changes with the selected subject.</summary>
+    internal event Action? UnreadableChanged;
+
+    /// <summary>The inspector dialog's Close button; while the selected subject could not be read, it also says why.</summary>
+    internal DialogButton CloseButton()
+    {
+        DialogButtonSnapshot Text() => new("Close", HelpText: Unreadable is { } reason ? "The permissions could not be read. " + reason : null);
+        var presentation = new DialogButtonPresentation(Text());
+        UnreadableChanged += () => presentation.Update(Text());
+        return new("Close", "close", IsDefault: true, IsCancel: true) { Presentation = presentation };
+    }
+
+    private void SetUnreadable(string? reason)
+    {
+        if (reason == Unreadable) return;
+        Unreadable = reason;
+        UnreadableChanged?.Invoke();
+    }
+
     /// <summary>One rule of a shown ACL: its cells in plain language and its exact entry.</summary>
     internal sealed class AclRow
     {
@@ -187,8 +213,10 @@ internal sealed class PermissionInspectorView : StackPanel
                 lines.Add($"Last observation from the {source} at {observedAt.ToLocalTime():g}.");
             }
             _subject.Children.Add(Note(lines, warning: true));
+            SetUnreadable(string.Join(" ", lines));
             return;
         }
+        SetUnreadable(null);
         if (snapshot.Ftp is { } ftp)
         {
             _subject.Children.Add(FtpSection(snapshot, ftp));

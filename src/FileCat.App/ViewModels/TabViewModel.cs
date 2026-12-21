@@ -3,6 +3,7 @@ using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using FileCat.App.Controls;
 using FileCat.App.Services;
+using FileCat.Core.Compare;
 using FileCat.Core.Commands;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Listing;
@@ -23,11 +24,12 @@ public sealed partial class TabViewModel : ObservableObject, IDisposable
     private long _freeBytes = -1;
     private Location? _freeBytesLocation;
     private string? _freeBytesVolume;
-    private DateTime _freeBytesCheckedUtc;
+    // Monotonic stamps (Stopwatch): a wall-clock step back kept a free-space value fresh for as long as the step.
+    private long _freeBytesCheckedAt;
     private bool _freeSpaceUnavailable;
     private Location? _freeSpaceTrackedLocation;
     private Location? _freeSpacePendingLocation;
-    private DateTime _freeSpacePendingSince;
+    private long _freeSpacePendingSince;
     private long _freeSpaceRequestId;
     private bool _freeSpaceRefreshAfterPending;
     private bool _forceFreeSpaceOnListingComplete;
@@ -39,6 +41,9 @@ public sealed partial class TabViewModel : ObservableObject, IDisposable
     private string? _bannerBeforePendingNavigation;
     private string? _listingNoteBanner;
     private PreparedLocation? _preparedLocation;
+    private Location? _highlightNameLocation;
+    private long _highlightNameRequest;
+    private NameKey? _highlightNameKey;
 
     public TabViewModel(AppServices services, PanelViewModel panel)
     {
@@ -73,6 +78,8 @@ public sealed partial class TabViewModel : ObservableObject, IDisposable
     internal TimeSpan CapacityTtl { get; set; } = TimeSpan.FromSeconds(20);
     internal string? FreeSpaceVolumeIdentity => _freeBytesVolume;
     public Location? Location => Listing.Location;
+    /// <summary>The current folder's observed name rule for presentation-only filename patterns.</summary>
+    public NameKey? HighlightNameKey => _highlightNameKey;
     /// <summary>Changes at navigation intent, before any provider/connection await; delayed path Paste checks it.</summary>
     internal long NavigationGeneration { get; private set; }
 
@@ -1076,6 +1083,7 @@ public sealed partial class TabViewModel : ObservableObject, IDisposable
         RefreshSortDescription();
         if ((change & ListingChange.State) != 0 || (change & ListingChange.Reset) != 0)
         {
+            if (Location != _highlightNameLocation) RequestHighlightNameKey(Location);
             if (Location != _freeSpaceTrackedLocation)
             {
                 _freeSpaceTrackedLocation = Location;
@@ -1132,6 +1140,7 @@ public sealed partial class TabViewModel : ObservableObject, IDisposable
                 ShowLinkTarget(refused);
             }
         }
+        OnQuickSearchListingChanged(change);
         // The focused item is described with items marked too (the marked ones are summed on the left).
         if ((change & (ListingChange.Rows | ListingChange.Marks | ListingChange.State | ListingChange.Reset | ListingChange.Focus)) != 0) UpdateStatus();
         if ((change & (ListingChange.Rows | ListingChange.State | ListingChange.Reset)) != 0) NotifySupplementaryInventory();
@@ -1146,6 +1155,36 @@ public sealed partial class TabViewModel : ObservableObject, IDisposable
         Title = provider.GetDisplayName(Location);
     }
 
+    private void RequestHighlightNameKey(Location? location)
+    {
+        _highlightNameLocation = location;
+        long request = ++_highlightNameRequest;
+        SetHighlightNameKey(null);
+        if (location is null) return;
+        var provider = Services.Providers.For(location);
+        if (provider.NameFacts is not { } facts)
+        {
+            // Providers without folder facts use exact names, as their listing and Compare routes do.
+            SetHighlightNameKey(NameKey.Exact);
+            return;
+        }
+        string device = provider.GetDeviceKey(location);
+        _ = Services.Io.Run(device, Core.Threading.IoPriority.Background,
+            ct => facts.Describe(location, ct)).ContinueWith(task => Services.Ui.Post(() =>
+        {
+            if (_disposed || Location != location || _highlightNameRequest != request) return;
+            if (task.IsCompletedSuccessfully)
+                SetHighlightNameKey(NameEquivalence.KnownKey(task.Result) ?? NameKey.Wide);
+        }));
+    }
+
+    private void SetHighlightNameKey(NameKey? key)
+    {
+        if (_highlightNameKey == key) return;
+        _highlightNameKey = key;
+        OnPropertyChanged(nameof(HighlightNameKey));
+    }
+
     private void RequestFreeSpace(bool force = false)
     {
         if (_disposed || Location is not { IsFileSystem: true } loc) return;
@@ -1157,7 +1196,7 @@ public sealed partial class TabViewModel : ObservableObject, IDisposable
             UpdateStatus();
             return;
         }
-        if (!force && _freeBytes >= 0 && DateTime.UtcNow - _freeBytesCheckedUtc < CapacityTtl)
+        if (!force && _freeBytes >= 0 && System.Diagnostics.Stopwatch.GetElapsedTime(_freeBytesCheckedAt) < CapacityTtl)
         {
             UpdateStatus();
             return;
@@ -1166,7 +1205,7 @@ public sealed partial class TabViewModel : ObservableObject, IDisposable
         _freeBytesVolume = null;
         _freeSpaceUnavailable = false;
         _freeSpacePendingLocation = loc;
-        _freeSpacePendingSince = DateTime.UtcNow;
+        _freeSpacePendingSince = System.Diagnostics.Stopwatch.GetTimestamp();
         long request = ++_freeSpaceRequestId;
         UpdateStatus();
         _ = Services.Io.Run(device, Core.Threading.IoPriority.Background, _ =>
@@ -1185,7 +1224,7 @@ public sealed partial class TabViewModel : ObservableObject, IDisposable
                 var capacity = t.IsCompletedSuccessfully ? t.Result : null;
                 _freeBytes = capacity?.AvailableBytes ?? -1;
                 _freeBytesVolume = capacity?.VolumeIdentity;
-                _freeBytesCheckedUtc = DateTime.UtcNow;
+                _freeBytesCheckedAt = System.Diagnostics.Stopwatch.GetTimestamp();
                 _freeSpaceUnavailable = _freeBytes < 0;
                 UpdateStatus();
             });
@@ -1239,9 +1278,9 @@ public sealed partial class TabViewModel : ObservableObject, IDisposable
         // consulting mapped-drive identity on every focus, mark or listing-status refresh.
         bool currentFreeSpace = fileSystem && Location == _freeBytesLocation;
         FreeSpaceText = !currentFreeSpace ? string.Empty
-            : _freeSpacePendingLocation == Location ? DateTime.UtcNow - _freeSpacePendingSince > TimeSpan.FromSeconds(10)
+            : _freeSpacePendingLocation == Location ? System.Diagnostics.Stopwatch.GetElapsedTime(_freeSpacePendingSince) > TimeSpan.FromSeconds(10)
                 ? "Free space still being checked…" : "Checking free space…"
-            : _freeBytes >= 0 && DateTime.UtcNow - _freeBytesCheckedUtc < CapacityTtl
+            : _freeBytes >= 0 && System.Diagnostics.Stopwatch.GetElapsedTime(_freeBytesCheckedAt) < CapacityTtl
                 ? $"{Formatters.SizeWithUnit(_freeBytes)} free"
             : _freeSpaceUnavailable ? "Free space unavailable"
             : "Free space needs refresh";

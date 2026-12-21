@@ -6,10 +6,16 @@ Options -Indexes
 DirectoryIndex index.html
 AddDefaultCharset utf-8
 
-# One address for every page: http to https, and filecat.eu to www.filecat.eu, keeping the path, in one 301.
-# https://www.filecat.eu itself never redirects: FileCat's update check refuses a redirect off it.
 # /.well-known/ answers on every name and scheme, for the hosting's certificate checks.
 RewriteEngine On
+
+# Redirect only explicit requests for an existing index file, including requests on the noncanonical host.
+RewriteCond %{REQUEST_URI} !^/\.well-known/
+RewriteCond %{THE_REQUEST} "\s/+[^?\s]*index\.html[?\s]"
+RewriteCond %{REQUEST_FILENAME} -f
+RewriteRule ^(.*/)?index\.html$ https://www.filecat.eu/$1 [R=301,L]
+
+# Keep other paths intact when redirecting to HTTPS and www, including the FileCat update feed.
 RewriteCond %{REQUEST_URI} !^/\.well-known/
 RewriteCond %{HTTPS} !=on [OR]
 RewriteCond %{HTTP_HOST} !^www\.filecat\.eu$ [NC]
@@ -21,17 +27,24 @@ Header always set X-Content-Type-Options "nosniff"
 Header always set Referrer-Policy "no-referrer"
 Header always set Content-Security-Policy "default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 
+# Keep these helper URLs out of search results while allowing crawlers to fetch them.
+Header always set X-Robots-Tag "noindex" "expr=%{REQUEST_URI} =~ m#^/(download/counter\.php|nix/filecat-launch-guard\.conf|releases/[^/]+/SHA256SUMS)$#"
+
 # Pages are checked again on every visit; the update files for an hour; a release's files never change.
 Header set Cache-Control "no-cache" "expr=%{REQUEST_URI} =~ m#(/|\.html)$#"
 Header set Cache-Control "max-age=3600" "expr=%{REQUEST_URI} =~ m#^/update/v1/[^/]+\.json$#"
+Header set Cache-Control "no-cache" "expr=%{REQUEST_URI} =~ m#^/(scoop/bucket\.git/(HEAD|info/refs|refs/heads/main)|mise/filecat-tui/versions\.json)$#"
 Header set Cache-Control "public, max-age=31536000, immutable" "expr=%{REQUEST_URI} =~ m#^/releases/[^/]+/[^/]+$# && %{REQUEST_URI} !~ m#/index\.html$#"
 
 # Media types of the release files and the update files.
 AddType text/css .css
 AddCharset utf-8 .css
+AddType video/mp4 .mp4
+AddType text/vtt .vtt
 AddType text/javascript .js
 AddCharset utf-8 .js
 AddType application/json .json
+AddType application/xml .xml
 AddType application/vnd.appimage .AppImage
 AddType application/vnd.debian.binary-package .deb
 AddType application/x-apple-diskimage .dmg

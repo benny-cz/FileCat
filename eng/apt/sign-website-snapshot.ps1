@@ -11,7 +11,7 @@ $snapshot = (Get-Item -LiteralPath $SnapshotPath).FullName
 $signingHome = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'FileCat\AptSigning'
 $protectedFile = Join-Path $signingHome 'signing-passphrase.dpapi'
 $fingerprint = '72007348715FBBAC82476A5A74DC017E83E60E41'
-$releases = foreach ($suite in @('noble', 'resolute')) {
+$releases = foreach ($suite in @('trixie', 'noble', 'resolute')) {
     (Get-Item -LiteralPath (Join-Path $snapshot "dists/$suite/Release")).FullName
 }
 

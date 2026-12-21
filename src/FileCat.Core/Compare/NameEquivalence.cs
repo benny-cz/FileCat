@@ -81,8 +81,9 @@ public sealed class NameEquivalence
         return Combine(leftItems, rightItems, exact, lr, rl);
     }
 
-    /// <summary>The key a known class of file system decides by itself; null where the folder's probe decides.</summary>
-    internal static NameKey? KnownKey(FolderFacts facts) => facts.Class switch
+    /// <summary>The key a known class of file system decides by itself; null where the folder's probe decides.
+    /// A presentation matcher may use the wide key conservatively for that unknown case.</summary>
+    public static NameKey? KnownKey(FolderFacts facts) => facts.Class switch
     {
         FolderClass.Ext or FolderClass.F2fs or FolderClass.Tmpfs or FolderClass.Xfs => facts.CaseFold == false ? NameKey.Exact : NameKey.Wide,
         FolderClass.Btrfs => NameKey.Exact,

@@ -147,12 +147,14 @@ class Planning(Base):
 
     def test_update_and_release_files_need_their_flags(self):
         files = {**SITE, "update/v1/stable.json": b"{}", "update/v1/preview.json": b"{}", "scoop/filecat.json": b"{}",
+                 "pad/filecat-win-x64.xml": b"<pad />",
                  "releases/1.1.0/index.html": b"page", "releases/1.1.0/FileCat-1.1.0-win-x64-setup.exe": b"MZ"}
         local = self.site(files)
         plan = upload_site.make_plan(local, FakeRemote())
         refused = "\n".join(plan.refused)
         self.assertIn("update/v1/stable.json: an update file; publishing those needs --allow-update-files", refused)
         self.assertIn("scoop/filecat.json: an update file; publishing those needs --allow-update-files", refused)
+        self.assertIn("pad/filecat-win-x64.xml: an update file; publishing those needs --allow-update-files", refused)
         self.assertIn("releases/1.1.0/index.html: a file of release 1.1.0; publishing it needs --allow-release 1.1.0",
                       refused)
         self.assertIn("releases/1.1.0/FileCat-1.1.0-win-x64-setup.exe: a file of release 1.1.0", refused)
@@ -167,6 +169,41 @@ class Planning(Base):
         local = self.site(files)
         remote = FakeRemote(dict(files), dirs={"releases", "releases/1.1.0"})
         self.assertEqual(upload_site.make_plan(local, remote).refused, [])
+
+    def test_package_manager_history_and_publication_order(self):
+        old = "a" * 40
+        refs = upload_site.SCOOP_REFS
+        versions = upload_site.MISE_VERSIONS
+        commit = f"{upload_site.SCOOP_BUCKET}objects/{old[:2]}/{old[2:]}"
+        config = "mise/filecat-tui/mise.toml"
+        def feed(*items):
+            return json.dumps({"releases": [{"version": version} for version in items]}).encode()
+
+        remote = FakeRemote({refs: f"{old}\trefs/heads/main\n".encode(), versions: feed("1.1.0")})
+        next_refs = ("b" * 40 + "\trefs/heads/main\n").encode()
+        local = self.site({refs: next_refs, versions: feed("1.1.1")})
+        refused = upload_site.make_plan(local, remote, allow_update=True).refused
+        self.assertTrue(any("published bucket history" in item for item in refused))
+        self.assertTrue(any("published version history" in item for item in refused))
+        out = write_site(self.temp / "complete", {refs: next_refs, commit: b"old object", config: b"config",
+                                                versions: feed("1.1.0", "1.1.1")})
+        local = upload_site.load_site(out)[1]
+        order = upload_site.make_plan(local, remote, allow_update=True)
+        self.assertEqual(order.refused, [])
+        self.assertLess(order.changes.index(commit), order.changes.index(refs))
+        self.assertLess(order.changes.index(config), order.changes.index(versions))
+
+    def test_nix_updates_preserve_versioned_archives(self):
+        stable = "nix/filecat-flake.tar.gz"
+        versioned = "nix/1.1.1/filecat-flake.tar.gz"
+        landing = "nix/index.html"
+        local = self.site({stable: b"flake", versioned: b"flake", landing: b"page"})
+        plan = upload_site.make_plan(local, FakeRemote())
+        self.assertEqual(plan.upload, [versioned, stable, landing])
+        self.assertEqual(plan.refused, [f"{stable}: an update file; publishing those needs --allow-update-files"])
+
+        plan = upload_site.make_plan(local, FakeRemote({versioned: b"other"}), allow_update=True)
+        self.assertEqual(plan.refused, [f"{versioned}: an immutable versioned Nix flake"])
 
     def test_apt_snapshot_keeps_immutable_inputs_and_publishes_entrypoints_last(self):
         package = "apt/pool/main/f/filecat/filecat_1.1.0_amd64.deb"
@@ -435,6 +472,58 @@ class Verification(Base):
         self.assertEqual(upload_site.home_problem(lambda url: (500, {}, b"")), "status 500")
         self.assertEqual(upload_site.home_problem(lambda url: (301, {"location": ["https://www.filecat.eu/"]}, b"")),
                          "status 301 to https://www.filecat.eu/")
+
+
+class IndexNow(Base):
+    SITE = "https://www.filecat.eu"
+    KEY = "sample-key"
+
+    def test_notifies_only_changed_sitemap_pages(self):
+        key_file = self.temp / "indexnow.key"
+        key_file.write_text(self.KEY, encoding="ascii")
+        sitemap = f"""<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+          <url><loc>{self.SITE}/</loc></url>
+          <url><loc>{self.SITE}/support/</loc></url>
+          <url><loc>{self.SITE}/download/</loc></url>
+        </urlset>""".encode()
+        get = mock.Mock(side_effect=[(200, {}, sitemap), (200, {}, self.KEY.encode())])
+        post = mock.Mock(return_value=200)
+        upload_site.notify_indexnow(["support/index.html", "index.html", "site.css", "private/index.html",
+                                     "support/index.html"], [], key_file, get, post, log=mock.Mock())
+        post.assert_called_once_with({"host": "www.filecat.eu", "key": self.KEY,
+                                      "urlList": [f"{self.SITE}/", f"{self.SITE}/support/"]})
+
+    def test_fails_when_bing_rejects_submission(self):
+        key_file = self.temp / "indexnow.key"
+        key_file.write_text(self.KEY, encoding="ascii")
+        sitemap = f"""<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+          <url><loc>{self.SITE}/</loc></url>
+        </urlset>""".encode()
+        get = mock.Mock(side_effect=[(200, {}, sitemap), (200, {}, self.KEY.encode())])
+        with self.assertRaisesRegex(upload_site.UploadError, "HTTP 403"):
+            upload_site.notify_indexnow(["index.html"], [], key_file, get, mock.Mock(return_value=403),
+                                        log=mock.Mock())
+
+    def test_regular_publish_calls_indexnow_only_after_verification(self):
+        out = write_site(self.temp, {"index.html": b"<html>home</html>"})
+        events = mock.Mock()
+        with (mock.patch.object(upload_site.FtpRemote, "connect", return_value=events.remote),
+              mock.patch.object(upload_site, "make_plan", return_value=upload_site.Plan(upload=["index.html"])),
+              mock.patch.object(upload_site, "require_fresh_page_headers"),
+              mock.patch.object(upload_site, "publish", events.publish),
+              mock.patch.object(upload_site, "verify", events.verify),
+              mock.patch.object(upload_site, "notify_indexnow", events.notify),
+              mock.patch("builtins.print")):
+            for problems in ([], ["HTTPS did not match"]):
+                events.reset_mock()
+                events.verify.return_value = problems
+                self.assertEqual(upload_site.main(["--site", str(out), "--publish"]), bool(problems))
+                expected = ["publish", "verify", "remote.close"]
+                if not problems:
+                    expected.append("notify")
+                    events.notify.assert_called_once_with(["index.html"], [], upload_site.INDEXNOW_KEY_FILE)
+                self.assertEqual([call[0] for call in events.mock_calls if call[0] in (*expected, "notify")],
+                                 expected)
 
 
 if __name__ == "__main__":

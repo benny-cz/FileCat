@@ -32,12 +32,14 @@ internal static class Program
             Console.WriteLine("FileCat " + version.Split('+')[0]);
             return 0;
         }
+        // Release finding F24: started in a login session's cgroup (Cinnamon), FileCat runs again once inside a scope of the
+        // systemd user manager, where its archive worker may go, before it takes the launch guard.
+        if (OperatingSystem.IsLinux()) Core.Archives.Linux.LinuxUserScope.EnterIfOutside(args);
         using var startupAdmission = DesktopAdmission.TryOpenInstalled(out string? startupRefusal);
         if (startupRefusal is not null)
         {
             Core.Diagnostics.TraceCheckpoints.Record("startup refused: " + startupRefusal);
-            DesktopAdmission.ShowRefusal(startupRefusal);
-            return 1;
+            return DesktopAdmission.ShowRefusal(startupRefusal);
         }
         // Admitted (machine permit, legacy census, account owner on /run/user), before the first profile write.
         Core.Diagnostics.TraceCheckpoints.Pass("startup-before-write");

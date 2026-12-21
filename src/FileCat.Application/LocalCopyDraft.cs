@@ -25,7 +25,8 @@ public sealed record LocalCopyInput(
     bool UsePanelSuggestion = false,
     bool ExpandPath = false,
     JobKind Kind = JobKind.Copy,
-    bool RequireSameParent = false);
+    bool RequireSameParent = false,
+    bool ReviewSameItem = false);
 
 public sealed record LocalCopyMapping(string Source, string Destination, bool DestinationExists,
     bool MergesDirectory = false);
@@ -73,6 +74,9 @@ public sealed class LocalCopyReview
     internal IReadOnlyDictionary<string, SourcePathReview>? SourceDirectories { get; }
     internal IReadOnlyDictionary<string, SourcePathReview>? SourceEntries { get; }
     internal IReadOnlyDictionary<string, IReadOnlySet<string>>? SourceChildren { get; }
+    internal IReadOnlyList<int>? ActionablePositions { get; init; }
+    internal IReadOnlyDictionary<ItemRef, string>? ReviewedIncomingNames { get; init; }
+    public int SameItemSkipped { get; init; }
 
     /// <summary>
     /// Links in a reviewed Linux copy: the copy keeps them at their source (it cannot yet create a link it can prove it
@@ -151,7 +155,8 @@ public sealed class LocalCopyDraft : IDisposable
     }
 
     public static LocalCopyDraft? Capture(ListingModel source, Location? suggestion, Func<bool>? suggestionIsCurrent,
-        IUiDispatcher owner, DeviceIoScheduler io, IFileSystemOperations files, Func<string, string?>? pathRefusal = null)
+        IUiDispatcher owner, DeviceIoScheduler io, IFileSystemOperations files, Func<string, string?>? pathRefusal = null,
+        bool pinCapturedSelection = false)
     {
         if (!owner.CheckAccess()) throw new InvalidOperationException("Capture the listing on its owning loop.");
         if (source.Location is not { } location ||
@@ -159,7 +164,7 @@ public sealed class LocalCopyDraft : IDisposable
             source.CaptureTransferRoots() is not { } selection) return null;
         return new(source, location, selection.Roots, selection.VisibleRoots, suggestion, suggestionIsCurrent, owner, io, files,
             pathRefusal, source.Generation, source.MarkRevision, source.AppliedViewSpecVersion,
-            source.HasMarks ? -1 : source.FocusedStoreIndex);
+            source.HasMarks ? -1 : source.FocusedStoreIndex, pinCapturedSelection);
     }
 
     /// <summary>
@@ -187,10 +192,10 @@ public sealed class LocalCopyDraft : IDisposable
     /// <summary>Dense-mark capture runs off the owner loop; a changed listing discards its frozen projection.</summary>
     public static async Task<LocalCopyDraft?> CaptureAsync(ListingModel source, Location? suggestion,
         Func<bool>? suggestionIsCurrent, IUiDispatcher owner, DeviceIoScheduler io, IFileSystemOperations files,
-        Func<string, string?>? pathRefusal = null, CancellationToken ct = default)
+        Func<string, string?>? pathRefusal = null, CancellationToken ct = default, bool pinCapturedSelection = false)
     {
         if (!owner.CheckAccess()) throw new InvalidOperationException("Capture the listing on its owning loop.");
-        if (source.MarkedCount <= 64) return Capture(source, suggestion, suggestionIsCurrent, owner, io, files, pathRefusal);
+        if (source.MarkedCount <= 64) return Capture(source, suggestion, suggestionIsCurrent, owner, io, files, pathRefusal, pinCapturedSelection);
         if (source.Location is not { } location ||
             !location.IsFileSystem && !ResultSetProvider.IsResultSet(location)) return null;
         var captured = await source.CaptureTransferRootsAsync(ct).ConfigureAwait(false);
@@ -218,7 +223,7 @@ public sealed class LocalCopyDraft : IDisposable
                         {
                             var draft = new LocalCopyDraft(source, captured.Location, roots,
                                 captured.VisibleRoots, suggestion, suggestionIsCurrent, owner, io, files, pathRefusal,
-                                captured.Generation, captured.MarkRevision, captured.AppliedView, captured.FocusedStore);
+                                captured.Generation, captured.MarkRevision, captured.AppliedView, captured.FocusedStore, pinCapturedSelection);
                             if (!completion.TrySetResult(draft)) draft.Dispose();
                         }
                         catch { roots.Release(); throw; }
@@ -424,6 +429,8 @@ public sealed class LocalCopyDraft : IDisposable
                 int skippedLinks = 0, unreadable = 0;
                 string? firstUnreadable = null;
                 var exists = new bool[items.Count];
+                List<int>? actionable = input.ReviewSameItem ? new(items.Count) : null;
+                Dictionary<ItemRef, string>? keepBothNames = null;
                 int progressStep = 1 + (items.Count - 1) / 64;
                 for (int i = 0; i < items.Count; i++)
                 {
@@ -440,6 +447,45 @@ public sealed class LocalCopyDraft : IDisposable
                         ?? throw new IOException("A selected source is missing. Refresh the panel and select it again.");
                     if (OperatingSystem.IsLinux() && evidence.MountId is null)
                         throw new IOException("The selected source's Linux mount identity is unavailable. The reviewed transfer cannot start.");
+                    string target = destination.PathFor(item, input.Options?.Flatten == true);
+                    bool caseChange = false;
+                    if (input.ReviewSameItem && LocalCopyDestination.IsSameItem(source, target, evidence, destination.Evidence, _files,
+                            distinguishCase: true))
+                    {
+                        if (!SourcePathReview.MatchesSelectionMetadata(item, _files))
+                            throw new IOException("A source changed since it was listed. Refresh the panel and select it again.");
+                        string targetParent = ParentOf(target);
+                        if (input.Kind == JobKind.Move)
+                        {
+                            string? sourceParent = evidence.ParentIdentity ?? _files.GetFileIdentity(ParentOf(source));
+                            bool sameParent = sourceParent is not null && sourceParent == _files.GetFileIdentity(targetParent);
+                            if (OperatingSystem.IsLinux()) sameParent &= evidence.MountId == UnixFiles.LinuxMountId(targetParent);
+                            caseChange = sameParent && destination.NewName is { } exact &&
+                                exact.Equals(item.Name, StringComparison.OrdinalIgnoreCase) && !exact.Equals(item.Name, StringComparison.Ordinal) &&
+                                (!OperatingSystem.IsWindows() || WindowsCaseSensitivity.NamesIn(targetParent).Equals(exact, item.Name));
+                            if (!caseChange)
+                            {
+                                if (sameParent && (destination.NewName is null || destination.NewName == item.Name)) continue;
+                                throw new IOException("The move would replace another name for the source itself. Choose a free name.");
+                            }
+                        }
+                        else if (input.Options?.Conflicts == ConflictPolicy.Skip) continue;
+                        else if (input.Options?.Conflicts == ConflictPolicy.KeepBothRenameIncoming)
+                        {
+                            int tries = 0;
+                            string keepName = PathUtil.MakeUniqueName(Path.GetFileName(target), name =>
+                            {
+                                ct.ThrowIfCancellationRequested();
+                                if (++tries > 1024) throw new IOException("Choose an exact new name. The Keep both search reached its limit.");
+                                string candidate = Path.Join(targetParent, name);
+                                return targets.Contains(candidate) || _files.TryGetInfo(candidate) is not null;
+                            }, evidence.Info.IsDirectory);
+                            if (PathUtil.ValidateNewName(keepName) is { } nameError) throw new IOException(nameError);
+                            (keepBothNames ??= new()).Add(item, keepName);
+                            target = Path.Join(targetParent, keepName);
+                        }
+                        else throw new IOException("The copy would write onto its own source. Choose an exact new name, Skip, or Keep both (rename incoming).");
+                    }
                     // A link renamed within its folder stays on its mount and is renamed as itself, by identity. A reviewed
                     // Linux copy keeps links at their source and copies the rest; moving one elsewhere needs a reviewed link
                     // backend, which the reviewed move does not have yet.
@@ -467,10 +513,9 @@ public sealed class LocalCopyDraft : IDisposable
                         throw new IOException(routeProblem);
                     if (!SourcePathReview.MatchesSelectionMetadata(item, _files))
                         throw new IOException("A source changed since it was listed. Refresh the panel and select it again.");
-                    string target = destination.PathFor(item, input.Options?.Flatten == true);
                     if (OperatingSystem.IsWindows() && input.Kind == JobKind.Move)
                     {
-                        if (evidence.ParentIdentity is null || destination.Evidence.Identity is null ||
+                        if (evidence.Identity is null || evidence.ParentIdentity is null || destination.Evidence.Identity is null ||
                             !PathUtil.SafetyComparer.Equals(ParentOf(target), destination.Evidence.Directory) ||
                             !PathUtil.SafetyComparer.Equals(_files.GetVolumeRoot(source), _files.GetVolumeRoot(target)))
                             throw new IOException("Windows F2/F6 needs a same-volume rename into the reviewed destination folder.");
@@ -508,9 +553,14 @@ public sealed class LocalCopyDraft : IDisposable
                         !PathUtil.SafetyComparer.Equals(Path.GetDirectoryName(source), Path.GetDirectoryName(target)))
                         throw new IOException("Rename keeps the item in its original directory. Choose a sibling name.");
                     if (_pathRefusal?.Invoke(ParentOf(target)) is { } targetProblem) throw new IOException(targetProblem);
-                    LocalCopyDestination.CheckMapping(source, target, evidence, destination.Evidence, _files);
+                    if (!caseChange && LocalCopyDestination.IsSameItem(source, target, evidence, destination.Evidence, _files,
+                            distinguishCase: input.ReviewSameItem))
+                        throw new IOException("The destination is the source itself or inside it. Choose a different destination.");
                     var targetInfo = _files.TryGetInfo(target);
-                    exists[i] = targetInfo is not null;
+                    if (targetInfo is not null && keepBothNames?.ContainsKey(item) == true)
+                        throw new IOException("The Keep both name was taken during review. Review the destination again.");
+                    exists[actionable?.Count ?? i] = targetInfo is not null && !caseChange;
+                    actionable?.Add(i);
                     if (OperatingSystem.IsLinux() && input.Kind == JobKind.Copy &&
                         evidence.Info.IsDirectory && !evidence.Info.IsLink)
                         ReviewLinuxFolderTargets(source, target, evidence, destination.Evidence, sourceDirectories,
@@ -544,7 +594,7 @@ public sealed class LocalCopyDraft : IDisposable
                             else existingRelativeFolders.Add(mapped, approved);
                         }
                     }
-                    if (input.Kind == JobKind.Move && evidence.Info.IsDirectory && exists[i])
+                    if (input.Kind == JobKind.Move && evidence.Info.IsDirectory && targetInfo is not null && !caseChange)
                         throw new IOException("A folder move does not merge or replace: \"" + Path.GetFileName(target) + "\" already exists there. Choose another name.");
                     if (!evidence.Info.IsLink && !CanRead(source, evidence.Info.IsDirectory))
                     {
@@ -561,15 +611,22 @@ public sealed class LocalCopyDraft : IDisposable
                         });
                 }
                 ct.ThrowIfCancellationRequested();
-                if (skippedLinks == items.Count)
+                int count = actionable?.Count ?? items.Count;
+                int sameItemSkipped = items.Count - count;
+                if (count == 0)
+                    return new LocalCopyReview(this, revision, input, 0, input.Kind == JobKind.Move
+                        ? "The selected items are already in this folder. There is nothing to move."
+                        : "All selected copies would write onto their own sources. Skip leaves them in place.") { SameItemSkipped = sameItemSkipped };
+                if (skippedLinks == count)
                     throw new IOException("A reviewed Linux copy keeps links at their source, and every selected item is a link.");
                 newRelativeFolders.UnionWith(newTreeFolders);
-                return new LocalCopyReview(this, revision, input, items.Count, null, destination, reviews, exists, skippedLinks,
+                return new LocalCopyReview(this, revision, input, count, null, destination, reviews, exists, skippedLinks,
                     unreadable, firstUnreadable, newRelativeFolders.Count, existingRelativeFolders,
                     sourceTrees.Count == 0 ? null : sourceTrees, absentDirectoryTargets,
                     sourceDirectories.Count == 0 ? null : sourceDirectories,
                     sourceEntries.Count == 0 ? null : sourceEntries,
-                    sourceChildren.Count == 0 ? null : sourceChildren);
+                    sourceChildren.Count == 0 ? null : sourceChildren)
+                { ActionablePositions = sameItemSkipped == 0 ? null : actionable, ReviewedIncomingNames = keepBothNames, SameItemSkipped = sameItemSkipped };
             }, cancellation).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
@@ -607,9 +664,10 @@ public sealed class LocalCopyDraft : IDisposable
             throw new InvalidOperationException("This transfer review has expired.");
         ArgumentOutOfRangeException.ThrowIfNegative(index);
         ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(index, review.RootCount);
-        var root = _roots[index];
+        var root = _roots[review.ActionablePositions?[index] ?? index];
         bool exists = review.ExistingLeaves![index];
         string target = mapping.PathFor(root, review.Input.Options?.Flatten == true);
+        if (review.ReviewedIncomingNames?.TryGetValue(root, out var keepName) == true) target = Path.Join(ParentOf(target), keepName);
         bool directory = review.Sources?.TryGetValue(root, out var sourceEvidence) == true &&
             sourceEvidence.Info.IsDirectory && !sourceEvidence.Info.IsLink;
         return new(root.FileSystemPath!, target, exists,
@@ -622,7 +680,7 @@ public sealed class LocalCopyDraft : IDisposable
         if (!IsCurrent(review) || !review.IsPrepared || review.Mapping is not { } mapping)
             throw new InvalidOperationException("The transfer review is no longer current. Review the transfer again.");
         _submitted = true;
-        var items = _roots.Retain(review.RootCount);
+        var items = review.ActionablePositions is { } positions ? _roots.RetainPositions(positions) : _roots.Retain(review.RootCount);
         var options = review.Input.Options ?? new();
         try
         {
@@ -632,6 +690,7 @@ public sealed class LocalCopyDraft : IDisposable
                 Sources = items,
                 Destination = mapping.Location,
                 NewName = mapping.NewName,
+                ReviewedIncomingNames = review.ReviewedIncomingNames,
                 ExpectedSources = review.Sources,
                 ExpectedSourceTrees = review.SourceTrees,
                 RequireResultSourceMetadata = ResultSetProvider.IsResultSet(_sourceLocation),

@@ -220,7 +220,8 @@ internal static unsafe partial class UnixArchiveNative
     /// <summary>The same refusal for a failed system call, with its errno kept as the HResult of the inner exception.</summary>
     internal static ArchiveWriteException Unavailable(int errno) => new(ArchiveWriteReason.PublicationUnavailable, UnavailableText,
         new IOException("The native call failed (errno " + errno.ToString(CultureInfo.InvariantCulture) + ").", errno));
-    private const string UnavailableText = "The native Unix archive storage/permission control is unavailable; retain existing evidence.";
+    private const string UnavailableText = "FileCat could not verify the folder's storage and permissions as archive writing requires, so " +
+        "it left the files there as they are.";
     [LibraryImport("libc", EntryPoint = "open", StringMarshalling = StringMarshalling.Utf8, SetLastError = true)]
     private static partial int Open(string path, int flags, uint mode);
     [LibraryImport("libc", EntryPoint = "openat", StringMarshalling = StringMarshalling.Utf8, SetLastError = true)]

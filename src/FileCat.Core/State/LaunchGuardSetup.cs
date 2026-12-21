@@ -15,6 +15,13 @@ public static class LaunchGuardSetup
     public const string DownloadPage = "https://www.filecat.eu/download/";
 
     /// <summary>
+    /// A refused start in the words filecat-tui prints: what to close or wait for when another FileCat holds what the
+    /// start needs, otherwise <see cref="Explain(string)"/> of its message.
+    /// </summary>
+    public static string Explain(Exception refusal) =>
+        LaunchRefusal.BusyAdvice(LaunchRefusal.CauseOf(refusal)) ?? Explain(refusal.Message);
+
+    /// <summary>
     /// <paramref name="refusal"/> with the setup step added when it says the guard is missing on Linux or macOS; any
     /// other refusal, and every refusal on Windows, unchanged.
     /// </summary>

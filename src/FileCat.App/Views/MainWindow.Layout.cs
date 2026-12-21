@@ -122,8 +122,8 @@ public partial class MainWindow
             {
                 var splitter = new PanelSplitter
                 {
+                    // Transparent through its style ("panelResize"): a local value would hide the focused and active looks.
                     ResizeDirection = node.Stacked ? GridResizeDirection.Rows : GridResizeDirection.Columns,
-                    Background = Avalonia.Media.Brushes.Transparent,
                     Focusable = true,
                     IsTabStop = false,
                 };

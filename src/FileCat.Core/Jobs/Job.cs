@@ -95,8 +95,12 @@ public sealed partial class Job
     public IReadOnlyList<string> ReadSet { get; }
     public IReadOnlyList<string> WriteSet { get; }
     public DateTime CreatedUtc { get; } = DateTime.UtcNow;
+    /// <summary>When the job was made, on the monotonic clock (<see cref="Stopwatch.GetTimestamp"/>), for intervals.</summary>
+    public long CreatedTimestamp { get; } = Stopwatch.GetTimestamp();
     public DateTime? StartedUtc { get; private set; }
     public DateTime? FinishedUtc { get; private set; }
+    /// <summary>When the job finished, on the monotonic clock; 0 until then.</summary>
+    public long FinishedTimestamp { get; private set; }
     /// <summary>Monotonic time since this job first ran; includes pauses, decisions and verification, but not queue time.</summary>
     public TimeSpan ElapsedSinceStart => _clock.Elapsed;
     public Job? WaitingFor { get; internal set; }
@@ -485,6 +489,7 @@ public sealed partial class Job
             WaitingFor = null;
             WaitReason = null;
             FinishedUtc = DateTime.UtcNow;
+            FinishedTimestamp = Stopwatch.GetTimestamp();
             _clock.Stop();
         }
         // Publish the terminal state only after its timing is frozen. Readers
@@ -719,6 +724,10 @@ public sealed partial class Job
     }
 
     private long _resumes;
+    private int _pacing;
+
+    /// <summary>Whether a worker is waiting now for the job's speed limit (no progress by choice, not a stall).</summary>
+    public bool IsPacing => Volatile.Read(ref _pacing) > 0;
 
     /// <summary>Per-file rate limiting inside copy callbacks, at the file's <see cref="TransferPace"/>.</summary>
     internal void Throttle(long bytesSinceStart, TransferPace pace)
@@ -726,13 +735,26 @@ public sealed partial class Job
         // One copied buffer can exceed a second of the chosen allowance.
         // Recheck after each bounded wait so large buffers cannot silently
         // run faster than the limit, and live limit changes remain responsive.
-        while (true)
+        bool pacing = false;
+        try
         {
-            _cts.Token.ThrowIfCancellationRequested();
-            var wait = pace.Delay(bytesSinceStart, RateLimit, Interlocked.Read(ref _resumes), pace.Clock.Elapsed);
-            if (wait <= TimeSpan.Zero) return;
-            if (_cts.Token.WaitHandle.WaitOne(wait < TimeSpan.FromSeconds(1) ? wait : TimeSpan.FromSeconds(1)))
+            while (true)
+            {
                 _cts.Token.ThrowIfCancellationRequested();
+                var wait = pace.Delay(bytesSinceStart, RateLimit, Interlocked.Read(ref _resumes), pace.Clock.Elapsed);
+                if (wait <= TimeSpan.Zero) return;
+                if (!pacing)
+                {
+                    pacing = true;
+                    Interlocked.Increment(ref _pacing);
+                }
+                if (_cts.Token.WaitHandle.WaitOne(wait < TimeSpan.FromSeconds(1) ? wait : TimeSpan.FromSeconds(1)))
+                    _cts.Token.ThrowIfCancellationRequested();
+            }
+        }
+        finally
+        {
+            if (pacing) Interlocked.Decrement(ref _pacing);
         }
     }
 

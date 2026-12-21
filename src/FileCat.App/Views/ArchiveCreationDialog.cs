@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
 using FileCat.App.Services;
+using FileCat.App.ViewModels;
 using FileCat.Core.Archives;
 using FileCat.Core.Archives.Cab;
 using FileCat.Core.FileSystem;
@@ -40,7 +41,17 @@ internal sealed record ArchiveCreationFormat(ArchiveWriteFormat Format, string N
     public override string ToString() => Name;
 }
 
-internal sealed record ArchiveCreationSelection(string Path, ArchiveCreationFormat Format, ArchiveWriteProfile? Profile, CompressionLevel LegacyLevel);
+internal sealed record PackDestinationObservation(FileSystemItemInfo? Item, string? Identity, bool ZipWorker,
+    IReadOnlyList<ArchiveCreationFormat> Formats, string? Problem,
+    string? FolderIdentity = null, string? FolderFinalPath = null, ulong? FolderMountId = null)
+{
+    internal bool SameTarget(PackDestinationObservation other) => Item == other.Item && Identity == other.Identity &&
+        ZipWorker == other.ZipWorker && FolderIdentity == other.FolderIdentity && FolderFinalPath == other.FolderFinalPath &&
+        FolderMountId == other.FolderMountId;
+}
+
+internal sealed record ArchiveCreationSelection(string Path, ArchiveCreationFormat Format, ArchiveWriteProfile? Profile,
+    CompressionLevel LegacyLevel, PackDestinationObservation? Destination = null);
 
 /// <summary>Only public options survive this dialog. Password text is cleared on every exit or ownership transfer.</summary>
 internal sealed class ArchiveCreationDialog : IDisposable
@@ -53,16 +64,23 @@ internal sealed class ArchiveCreationDialog : IDisposable
         cabMethodRow, cabWindowRow;
     private readonly TextBlock fixedMethod, passwordHelp, cabHelp;
     private readonly Expander advanced;
-    private readonly TextBlock problem, preview, estimate;
+    private readonly TextBlock problem, preview, estimate, formatsNote;
     private readonly Func<ArchivePlan, ArchiveJobAvailability> availability;
     // Whether a ZIP route is composed for a destination, whether or not its worker can run now (ZIP design, Interface).
     private readonly Func<ArchivePlan, bool> composes;
+    private readonly Func<string, ArchiveCreationFormat, CancellationToken, Task<PackDestinationObservation>>? inspectDestination;
+    private readonly Func<string, CancellationToken, Task<PackEstimateResult>>? measureDestination;
     private bool updating, generatedPath = true;
-    private readonly string generatedStem;
+    private string generatedStem;
     private readonly string? singleFileName;
     private string? externalProblem;
+    private string? destinationReminder;
     private PackEstimateResult? estimateFacts;
+    private (string Path, ArchiveWriteFormat Format)? inspectedPath;
+    private PackDestinationObservation? observation;
+    private CancellationTokenSource? destinationStop;
     internal bool ExistingTarget { get; private set; }
+    internal DialogButtonPresentation? ConfirmPresentation { get; }
     internal StackPanel Content { get; }
     internal Control InitialFocus => path;
     internal ArchiveCreationSelection? Selection { get; private set; }
@@ -71,10 +89,15 @@ internal sealed class ArchiveCreationDialog : IDisposable
     /// <param name="singleFileName">The name of the one selected regular file, or null when several items or a folder are packed;
     /// only then can a standalone compressed file be created.</param>
     internal ArchiveCreationDialog(string suggestedPath, string selectedSummary, IReadOnlyList<ArchiveCreationFormat> formats,
-        Func<ArchivePlan, ArchiveJobAvailability> availability, string? singleFileName = null, Func<ArchivePlan, bool>? composes = null)
+        Func<ArchivePlan, ArchiveJobAvailability> availability, string? singleFileName = null, Func<ArchivePlan, bool>? composes = null,
+        IReadOnlyList<PanelDestination>? panels = null,
+        Func<string, ArchiveCreationFormat, CancellationToken, Task<PackDestinationObservation>>? inspectDestination = null,
+        Func<string, CancellationToken, Task<PackEstimateResult>>? measureDestination = null)
     {
         this.availability = availability; this.singleFileName = singleFileName;
         this.composes = composes ?? (plan => availability(plan).Available);
+        this.inspectDestination = inspectDestination;
+        this.measureDestination = measureDestination;
         string? known = KnownSuffix(suggestedPath);
         generatedStem = known is null ? suggestedPath : suggestedPath[..^known.Length];
         path = new() { Text = suggestedPath, MinWidth = 240 };
@@ -113,11 +136,16 @@ internal sealed class ArchiveCreationDialog : IDisposable
         AutomationProperties.SetName(path, "Archive path"); AutomationProperties.SetName(password, "Archive password");
         AutomationProperties.SetName(confirmation, "Confirm archive password"); AutomationProperties.SetName(delta, "Delta distance");
         problem = Text("");
+        AutomationProperties.SetAutomationId(problem, "Archive creation problem");
+        // Formats this destination cannot take are left out of the list; this says why (only ZIP on Fedora's btrfs).
+        formatsNote = Text(""); formatsNote.Classes.Add("muted"); formatsNote.IsVisible = false;
+        AutomationProperties.SetAutomationId(formatsNote, "Formats not offered here");
         AutomationProperties.SetLiveSetting(problem, AutomationLiveSetting.Polite);
         // Plan §11.2 step 6: checked source count and estimated extra space, or an honest unknown, before submission.
         estimate = Text("Checking what will be packed…"); estimate.Classes.Add("muted");
         AutomationProperties.SetName(estimate, "Size and space estimate");
-        preview = Text("");
+        // The effective archive path wraps after its separators only (the text stays plain).
+        preview = new Controls.PathTextBlock { TextWrapping = TextWrapping.Wrap, MaxWidth = 620, HorizontalAlignment = HorizontalAlignment.Left };
         fixedMethod = Text("");
         methodRow = Row("Compression method", new Panel { Children = { archiveMethod, codec, fixedMethod } });
         levelRow = Row("Compression level", level);
@@ -139,15 +167,30 @@ internal sealed class ArchiveCreationDialog : IDisposable
             "An archive is not a complete backup of file permissions and security metadata. Creating it needs additional free disk space.") };
         // Screen readers name an unnamed expander by its type ("Expander panel" in Orca); give each its header's words.
         AutomationProperties.SetName(advanced, "7z options"); AutomationProperties.SetName(included, "What is included");
-        Content = new() { Spacing = 8, Children = { Text("Pack " + selectedSummary + " into:"), path,
-            Row("Format:", format), methodRow, cabMethodRow, cabWindowRow, levelRow, cabHelp, advanced, protectionRow, protectionRows,
+        var destinationLabel = Text("Pack " + selectedSummary + " into:");
+        Content = new() { Spacing = 8, Children = { destinationLabel, path,
+            Row("Format:", format), formatsNote, methodRow, cabMethodRow, cabWindowRow, levelRow, cabHelp, advanced, protectionRow, protectionRows,
             preview, estimate, problem, included } };
+        if (panels is { Count: > 0 })
+            Content.Children.Insert(2, PanelDestinationChoices.Create(path, panels, ChoosePanel, FolderOf,
+                role => destinationLabel.Text = $"Pack {selectedSummary} into {role}:"));
+        if (inspectDestination is not null)
+        {
+            ConfirmPresentation = new(new("Pack"));
+            AutomationProperties.SetAutomationId(preview, "Effective archive destination");
+            AutomationProperties.SetLiveSetting(preview, AutomationLiveSetting.Polite);
+        }
         // TextChanged is queued, so it cannot distinguish an automatic suffix change from an edit once
         // the updating scope has ended. Property changes are synchronous and keep that ownership exact.
         path.PropertyChanged += (_, change) =>
         {
             if (change.Property != TextBox.TextProperty) return;
-            if (!updating) { generatedPath = false; if (ExistingTarget) { ExistingTarget = false; ClearSecrets(); } }
+            if (!updating)
+            {
+                generatedPath = false;
+                destinationReminder = null;
+                if (ExistingTarget) { ExistingTarget = false; ClearSecrets(); }
+            }
             externalProblem = null; Validate();
         };
         password.PropertyChanged += (_, change) => { if (change.Property == TextBox.TextProperty) { if (!updating) externalProblem = null; Validate(); } };
@@ -157,7 +200,24 @@ internal sealed class ArchiveCreationDialog : IDisposable
         foreach (var box in new[] { level, archiveMethod, codec, filter, dictionary, header, protection }) box.SelectionChanged += (_, _) => Validate();
         cabWindow.SelectionChanged += (_, _) => Validate();
         delta.ValueChanged += (_, _) => Validate();
+        ShowFormatsNote(formats, Path.GetDirectoryName(suggestedPath));
         ChangeFormat();
+    }
+
+    private static string? FolderOf(string value)
+    {
+        try { return value.Length > 0 ? Path.GetDirectoryName(Path.GetFullPath(PathUtil.ExpandUserInput(value))) : null; }
+        catch (Exception ex) when (ex is ArgumentException or IOException or NotSupportedException) { return null; }
+    }
+
+    private void ChoosePanel(PanelDestination choice)
+    {
+        string file = Path.GetFileName(path.Text) ?? "";
+        if (string.IsNullOrWhiteSpace(file)) file = Path.GetFileName(generatedStem) + ((ArchiveCreationFormat)format.SelectedItem!).Extension;
+        generatedStem = Path.Combine(choice.Destination, Path.GetFileName(generatedStem));
+        bool generated = generatedPath;
+        path.Text = Path.Combine(choice.Destination, file);
+        generatedPath = generated;
     }
 
     private void ChangeFormat()
@@ -239,6 +299,22 @@ internal sealed class ArchiveCreationDialog : IDisposable
         if (updating) return;
         Selection = null;
         if (format.SelectedItem is not ArchiveCreationFormat selected) return;
+        string? destination = null, pathProblem = null;
+        try { destination = ResolvePath(path.Text ?? "", selected); }
+        catch (Exception failure) when (failure is ArgumentException or IOException or NotSupportedException)
+        {
+            ClearDestinationObservation();
+            pathProblem = failure.Message;
+        }
+        if (inspectDestination is not null && destination is not null && inspectedPath != (destination, selected.Format))
+        {
+            ClearDestinationObservation();
+            inspectedPath = (destination, selected.Format);
+            ExistingTarget = false;
+            ClearSecrets();
+            var stop = destinationStop = new CancellationTokenSource();
+            _ = ObserveDestinationAsync(destination, selected, stop.Token);
+        }
         bool seven = selected.Format == ArchiveWriteFormat.SevenZip, cab = selected.Format == ArchiveWriteFormat.Cab,
             encryptedFormat = seven || selected.Format == ArchiveWriteFormat.Rar5;
         var sevenCodec = seven ? Value<ArchiveSevenZipCodec>(codec) : ArchiveSevenZipCodec.Copy;
@@ -271,10 +347,17 @@ internal sealed class ArchiveCreationDialog : IDisposable
         if (!ExistingTarget && mode == ArchiveEncryptionMode.None) ClearSecrets();
         protectionRows.IsVisible = encryptedFormat && ExistingTarget || mode != ArchiveEncryptionMode.None;
         confirmationRow.IsVisible = !ExistingTarget; passwordHelp.IsVisible = ExistingTarget;
+        if (destination is null)
+        {
+            UpdateReviewStatus(pathProblem);
+            preview.Text = "";
+            return;
+        }
         string? error = externalProblem;
+        string? targetProblem = inspectDestination is null ? null : observation is { } current
+            ? current.Problem : destinationReminder ?? "Checking the archive destination…";
         try
         {
-            string destination = ResolvePath(path.Text ?? "", selected);
             if (selected.IsStandalone && singleFileName is null)
                 throw new ArgumentException($"A compressed file holds exactly one file. To pack several items or a folder, choose {selected.TarAlternative}.");
             int effort = hasLevels ? Value<int>(level) : 0;
@@ -288,7 +371,7 @@ internal sealed class ArchiveCreationDialog : IDisposable
                 // worker's reason when it cannot run here), and its existing route elsewhere. The worker's levels: 0 normal
                 // Deflate, 1 fastest, 3 stored.
                 ArchiveWriteFormat.Zip => new ArchiveWriteProfile(ArchiveWriteFormat.Zip, compressionLevel: effort switch { 0 => 3, 1 => 1, _ => 0 }) is var zip &&
-                    composes(new(destination, null, [], Profile: zip)) ? zip : null,
+                    (inspectDestination is null ? composes(new(destination, null, [], Profile: zip)) : observation?.ZipWorker == true) ? zip : null,
                 ArchiveWriteFormat.Rar5 => ArchiveWriteProfile.ForRar5((ArchiveRar5Compression)effort, encryption),
                 ArchiveWriteFormat.Cab => ExistingTarget ? ArchiveWriteProfile.ForCab(ArchiveCabMethod.Preserve, level: 3)
                     : ArchiveWriteProfile.ForCab(cabCompression, cabCompression == ArchiveCabMethod.Lzx ? Value<int>(cabWindow) : 0, effort),
@@ -306,15 +389,68 @@ internal sealed class ArchiveCreationDialog : IDisposable
                 if (!ExistingTarget && !string.Equals(password.Text, confirmation.Text, StringComparison.Ordinal)) throw new ArgumentException("The passwords do not match.");
             }
             if (cab && estimateFacts is { } measured) ValidateCabEstimate(measured, cabCompression);
-            if (profile is not null && availability(new(destination, null, [], Profile: profile)) is { Available: false } refused)
+            if (inspectDestination is null && profile is not null && availability(new(destination, null, [], Profile: profile)) is { Available: false } refused)
                 throw new ArgumentException(refused.Reason ?? "Writing this format is unavailable here. Choose another format or location.");
-            if (error is null) Selection = new(destination, selected, profile,
-                effort switch { 0 => CompressionLevel.NoCompression, 1 => CompressionLevel.Fastest, _ => CompressionLevel.Optimal });
-            preview.Text = "Filename: " + Path.GetFileName(destination);
+            if (targetProblem is null && error is null) Selection = new(destination, selected, profile,
+                effort switch { 0 => CompressionLevel.NoCompression, 1 => CompressionLevel.Fastest, _ => CompressionLevel.Optimal }, observation);
+            if (inspectDestination is null) preview.Text = "Filename: " + Path.GetFileName(destination);
         }
         catch (Exception failure) when (failure is ArgumentException or IOException or NotSupportedException or OverflowException)
         { error = failure.Message; preview.Text = ""; }
-        problem.Text = error ?? ""; AutomationProperties.SetName(problem, error ?? ""); problem.IsVisible = error is not null;
+        if (inspectDestination is not null)
+            preview.Text = $"{(ExistingTarget ? "Existing archive" : "Archive path")}: {Formatters.SafeName(destination)}";
+        UpdateReviewStatus(targetProblem ?? error ?? destinationReminder);
+    }
+
+    private void UpdateReviewStatus(string? error)
+    {
+        problem.Text = error ?? "";
+        AutomationProperties.SetName(problem, problem.Text);
+        problem.IsVisible = error is not null;
+        if (ConfirmPresentation is { } presentation)
+            presentation.Update(ExistingTarget ? new("Continue", HelpText: "Review the existing archive.") : new("Pack"));
+    }
+
+    private void ClearDestinationObservation()
+    {
+        if (inspectDestination is null) return;
+        destinationStop?.Cancel();
+        destinationStop?.Dispose();
+        destinationStop = null;
+        inspectedPath = null;
+        observation = null;
+        estimateFacts = null;
+        estimate.Text = "";
+    }
+
+    private async Task ObserveDestinationAsync(string destination, ArchiveCreationFormat selected, CancellationToken cancellation)
+    {
+        PackDestinationObservation result;
+        try { result = await inspectDestination!(destination, selected, cancellation); }
+        catch (OperationCanceledException) { return; }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or NotSupportedException or ArgumentException)
+        { result = new(null, null, false, ArchiveCreationFormat.All, Formatters.SafeName(error.Message)); }
+        if (cancellation.IsCancellationRequested) return;
+        observation = result;
+        ExistingTarget = result.Item is { IsDirectory: false };
+        updating = true;
+        try
+        {
+            // A refused selection stays selected and explains the reason. Changing folders never chooses a different writer.
+            format.ItemsSource = result.Formats.Contains(selected) ? result.Formats : result.Formats.Append(selected).ToArray();
+            format.SelectedItem = selected;
+        }
+        finally { updating = false; }
+        ShowFormatsNote(result.Formats, Path.GetDirectoryName(destination));
+        Validate();
+        if (result.Problem is not null || measureDestination is null) return;
+        try
+        {
+            var measured = await measureDestination(Path.GetDirectoryName(destination)!, cancellation);
+            if (!cancellation.IsCancellationRequested) SetEstimate(measured);
+        }
+        catch (Exception error) when (error is OperationCanceledException or IOException or UnauthorizedAccessException)
+        { if (!cancellation.IsCancellationRequested) ShowEstimate("The size of the selection could not be checked."); }
     }
 
     private void ValidateCabEstimate(PackEstimateResult measured, ArchiveCabMethod method)
@@ -377,17 +513,39 @@ internal sealed class ArchiveCreationDialog : IDisposable
     internal void CompleteTransfer() { Selection = null; ClearSecrets(); }
     internal void MarkExistingTarget() { ExistingTarget = true; externalProblem = null; Validate(); }
     internal void ShowProblem(string message) { externalProblem = message; Validate(); }
+    internal void Recheck(string message)
+    {
+        destinationReminder = message;
+        ClearDestinationObservation();
+        Validate();
+    }
     private void ClearSecrets()
     {
         bool previous = updating; updating = true;
         try { password.Text = ""; confirmation.Text = ""; }
         finally { updating = previous; }
     }
-    public void Dispose() => ClearSecrets();
+    public void Dispose() { ClearDestinationObservation(); ClearSecrets(); }
     private static T Value<T>(ComboBox box) => ((Choice<T>)box.SelectedItem!).Value;
     private static ComboBox Box(string name, System.Collections.IEnumerable choices)
     { var box = new ComboBox { ItemsSource = choices, SelectedIndex = 0, MinWidth = 210 }; AutomationProperties.SetName(box, name); return box; }
     // Left-aligned: a stretched block narrower than the dialog (its long path box) would otherwise be centered.
+    /// <summary>Why the formats left out of the list cannot be written into <paramref name="folder"/>, in their own words.</summary>
+    private void ShowFormatsNote(IEnumerable<ArchiveCreationFormat> offered, string? folder)
+    {
+        var reasons = string.IsNullOrEmpty(folder) ? [] : ArchiveCreationFormat.All.Except(offered)
+            .Where(item => item.DefaultProfile is not null)
+            .Select(item => availability(new(Path.Combine(folder, ".filecat-format-check" + item.Extension), null, [],
+                Profile: item.DefaultProfile)))
+            // No writer for the format on this system (Linux ARM64): its refusal ends "The archive was not changed",
+            // which a note shown before anything is written must not say.
+            .Select(state => ReferenceEquals(state, ArchiveJobAvailability.Unqualified)
+                ? ArchiveWriteRoutes.Reason(ArchiveWriteRouteRefusal.RuntimeNotQualified) : state.Reason)
+            .OfType<string>().Distinct(StringComparer.Ordinal).ToArray();
+        formatsNote.Text = reasons.Length == 0 ? "" : "Other formats are not offered here. " + string.Join(" ", reasons);
+        formatsNote.IsVisible = reasons.Length > 0;
+    }
+
     private static TextBlock Text(string text) => new() { Text = text, TextWrapping = TextWrapping.Wrap, MaxWidth = 620, HorizontalAlignment = HorizontalAlignment.Left };
     internal string EstimateText => estimate.Text ?? string.Empty;
     internal void SetEstimate(PackEstimateResult result)

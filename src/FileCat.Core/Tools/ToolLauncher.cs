@@ -62,7 +62,7 @@ public static class ToolLauncher
         }
         return mac
             ? new ToolDefinition { Name = "TextEdit", Executable = "/usr/bin/open", Arguments = ["-e", "{files}"] }
-            : new ToolDefinition { Name = "xdg-open", Executable = "/usr/bin/xdg-open", Arguments = ["{file}"] };
+            : new ToolDefinition { Name = "xdg-open", Executable = FileCat.Core.Platform.SystemPrograms.Find("xdg-open") ?? "/usr/bin/xdg-open", Arguments = ["{file}"] };
     }
 
     /// <summary>

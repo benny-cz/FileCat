@@ -88,6 +88,9 @@ blockquote { border-left: 4px solid var(--border); color: var(--muted); margin-l
 hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
 
 img { max-width: 100%; height: auto; }
+.demo-video { margin: 1.5rem 0 2rem; }
+.demo-video video { display: block; width: 100%; max-width: 100%; height: auto; aspect-ratio: 16 / 9; background: #111827; border: 1px solid var(--border); border-radius: 6px; }
+.demo-video figcaption { margin-top: .45rem; color: var(--muted); font-size: .92rem; }
 p > a > img, p > img { display: block; border: 1px solid var(--border); border-radius: 6px; }
 td > a > img, td > img { display: block; width: 100%; border: 1px solid var(--border); border-radius: 6px; }
 
@@ -101,7 +104,50 @@ td.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-n
 code.hash { font-size: .8em; word-break: break-all; }
 tr.group th { background: var(--code); }
 
+main ul:has(> li > a > img) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+  gap: 1rem;
+  padding: 0;
+  list-style: none;
+}
+main ul:has(> li > a > img) > li {
+  display: flex;
+  flex-direction: column;
+  gap: .45rem;
+  margin: 0;
+  padding: .8rem;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+main ul:has(> li > a > img) a { display: block; border-radius: 6px; }
+main ul:has(> li > a > img) img {
+  display: block;
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
 .tagline { font-size: 1.25rem; }
+.home-downloads {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .6rem;
+}
+.home-downloads a {
+  padding: .6rem .9rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.home-downloads .home-download-primary {
+  background: var(--link);
+  border-color: var(--link);
+  color: var(--bg);
+}
+.home-downloads a:hover { text-decoration: underline; }
 .release-line {
   background: var(--panel); border: 1px solid var(--border); border-left: 4px solid var(--accent);
   border-radius: 6px; padding: .8rem 1rem;

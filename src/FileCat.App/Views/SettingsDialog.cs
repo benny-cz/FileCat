@@ -56,21 +56,11 @@ public static class SettingsDialog
         };
 
         // ---- Appearance
-        // Choosing a theme shows it at once; Cancel goes back to the one in use.
-        var themeNames = ThemeManager.Names;
-        var theme = new ComboBox { ItemsSource = themeNames.Select(ThemeManager.DisplayName).ToList(), SelectedIndex = Math.Max(0, themeNames.ToList().IndexOf(s.Theme)), MinWidth = 220 };
-        var themeDescription = Note(ThemeManager.Description(themeNames[theme.SelectedIndex]));
-        theme.SelectionChanged += (_, _) =>
-        {
-            if (!vm.Services.SettingsReadOnly && theme.SelectedIndex >= 0)
-            {
-                themeDescription.Text = ThemeManager.Description(themeNames[theme.SelectedIndex]);
-                ThemeManager.Apply(themeNames[theme.SelectedIndex]);
-            }
-        };
+        // The editor previews a separate draft and restores the saved appearance on Cancel.
+        var appearanceEditor = new AppearanceEditor(s);
         var animations = new CheckBox { Content = "Animate theme effects", IsChecked = s.ThemeAnimations };
-        var fontSize = new NumericUpDown { Minimum = 9, Maximum = 24, Increment = 1, Value = (decimal)s.FontSize, Width = 130, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left };
-        var contentFontSize = new NumericUpDown { Minimum = 9, Maximum = 32, Increment = 1,
+        var fontSize = new NumericUpDown { Name = "ListFontSize", Minimum = 9, Maximum = 24, Increment = 1, Value = (decimal)s.FontSize, Width = 130, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left };
+        var contentFontSize = new NumericUpDown { Name = "ContentFontSize", Minimum = 9, Maximum = 32, Increment = 1,
             Value = (decimal)ReadabilityPolicy.ContentSize(s.ContentFontSize), Width = 130, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left };
         var density = new ComboBox { ItemsSource = new[] { "Compact", "Comfortable" },
             SelectedIndex = ReadabilityPolicy.Comfortable(s.RowDensity) ? 1 : 0, MinWidth = 220 };
@@ -87,7 +77,7 @@ public static class SettingsDialog
         var dateFormats = AppearanceTransferV1.DateFormats.ToList();
         if (!dateFormats.Contains(s.DateFormat)) dateFormats.Add(s.DateFormat);
         var dateFormat = new ComboBox { ItemsSource = dateFormats, SelectedItem = s.DateFormat, MinWidth = 220 };
-        tabs.Items.Add(new TabItem { Header = "Appearance", Content = Form(("Theme", theme), ("", themeDescription), ("", animations), ("Interface density", density), ("List font size", fontSize), ("Text, hex and comparison size", contentFontSize), ("", Note("Content size starts new viewers and comparisons at this value; Ctrl+plus/minus and the visible size controls adjust the open view.")), ("Date format", dateFormat), ("", keyBar), ("", toolbar), ("", classicToolbar), ("", toolbarNote), ("", driveButtons), ("", allPlaces), ("", placesNote), ("", cmdLine),
+        tabs.Items.Add(new TabItem { Header = "Appearance", Content = Form(("", appearanceEditor.View), ("", animations), ("Interface density", density), ("List font size", fontSize), ("Text, hex and comparison size", contentFontSize), ("", Note("Content size starts new viewers and comparisons at this value; Ctrl+plus/minus and the visible size controls adjust the open view.")), ("Date format", dateFormat), ("", keyBar), ("", toolbar), ("", classicToolbar), ("", toolbarNote), ("", driveButtons), ("", allPlaces), ("", placesNote), ("", cmdLine),
             ("", Note("View → Theme… previews every theme. System high contrast takes priority. FileCat follows reduced-motion settings on Windows, macOS, and GNOME; on other desktops, turn off Animate theme effects here."))) });
 
         // ---- Behavior
@@ -101,6 +91,7 @@ public static class SettingsDialog
         BindDependentOption(sizeOnSpace, sizeSlow, supported: true,
             "Turn on folder sizing with Space to use this option.");
         var anywhere = new CheckBox { Content = "Quick search matches anywhere in the name (instead of the beginning)", IsChecked = s.QuickSearchMatchAnywhere };
+        var quickFilter = new CheckBox { Content = "Hide items that do not match quick search", IsChecked = s.QuickSearchHidesNonmatchingItems };
         var filtersEditor = new SavedFiltersEditor(s.SavedFilters, readOnly: vm.Services.SettingsReadOnly, jobs: vm.Services.Jobs);
         var single = new CheckBox { Content = "One FileCat window per profile (a new launch opens its paths in the running window)", IsChecked = s.SingleInstance };
         var awake = new CheckBox { Content = "Keep the computer awake while operations run", IsChecked = s.KeepAwakeDuringJobs };
@@ -108,7 +99,7 @@ public static class SettingsDialog
         var verify = new ComboBox { ItemsSource = new[] { "Size and metadata (fast)", "Read back and compare content" }, SelectedIndex = s.DefaultVerify == "ReadBack" ? 1 : 0, MinWidth = 220 };
         // D-57: how large a file beside a checksum or signature may be to be checked when shown.
         var verifyUpTo = new NumericUpDown { Minimum = 0, Maximum = 1 << 20, Increment = 64, FormatString = "0 MiB", Value = s.VerifyAutomaticallyUpToMiB, Width = 160, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left };
-        tabs.Items.Add(new TabItem { Header = "Behavior", Content = Form(("", hidden), ("", hiddenNote), ("", natural), ("", dirsFirst), ("", confirmRecycle), ("", sizeOnSpace), ("", sizeSlow), ("", anywhere), ("", single), ("", awake), ("Default copy verification", verify),
+        tabs.Items.Add(new TabItem { Header = "Behavior", Content = Form(("", hidden), ("", hiddenNote), ("", natural), ("", dirsFirst), ("", confirmRecycle), ("", sizeOnSpace), ("", sizeSlow), ("", anywhere), ("", quickFilter), ("", single), ("", awake), ("Default copy verification", verify),
             ("Verify automatically up to", verifyUpTo),
             ("", Note("Files next to a checksum file or signature (SHA256SUMS, name.sha256, .minisig, .asc…) are checked when shown up to this size; larger ones, and files on the network, on request: File → Verify checksums and signatures. 0 checks only on request.")),
             ("", filtersEditor.View),
@@ -558,6 +549,8 @@ public static class SettingsDialog
             parsedArguments = s.Editor?.Arguments ?? ["{files}"];
             parsedExecutable = s.Editor?.Executable ?? "";
             error.IsVisible = false;
+            if (!appearanceEditor.TryGet(out var appearanceError, out var appearanceField))
+                return Fail("Appearance", appearanceError, appearanceField, 0);
             if (!historyEditor.TryGet(out _, out var historyError, out var historyField)) return Fail("Analysis history", historyError!, historyField, historyTab);
             foreach (var field in new[] { bindings, editorExe, editorArgs })
                 Avalonia.Automation.AutomationProperties.SetHelpText(field, null);
@@ -582,7 +575,7 @@ public static class SettingsDialog
         {
             if (!historyEditor.TryGet(out var proposedHistory, out _, out _) || proposedHistory != vm.Services.AnalysisHistory.Policy) return true;
             // Compare values that OK would save, not navigation, search, or sample preview fields.
-            if ((theme.SelectedIndex >= 0 ? themeNames[theme.SelectedIndex] : "System") != s.Theme ||
+            if (appearanceEditor.HasChanges ||
                 (animations.IsChecked == true) != s.ThemeAnimations ||
                 (double)(fontSize.Value ?? 13) != s.FontSize ||
                 ReadabilityPolicy.ContentSize((double)(contentFontSize.Value ?? 13)) != ReadabilityPolicy.ContentSize(s.ContentFontSize) ||
@@ -601,6 +594,7 @@ public static class SettingsDialog
                 (sizeOnSpace.IsChecked == true) != s.SizeFolderOnSpace ||
                 (sizeSlow.IsChecked == true) != s.SizeFolderOnSlowLocations ||
                 (anywhere.IsChecked == true) != s.QuickSearchMatchAnywhere ||
+                (quickFilter.IsChecked == true) != s.QuickSearchHidesNonmatchingItems ||
                 (single.IsChecked == true) != s.SingleInstance ||
                 (awake.IsChecked == true) != s.KeepAwakeDuringJobs ||
                 (verify.SelectedIndex == 1 ? "ReadBack" : "Native") != s.DefaultVerify ||
@@ -654,7 +648,7 @@ public static class SettingsDialog
             });
         if (r as string != "ok")
         {
-            ThemeManager.Apply(s.Theme);
+            appearanceEditor.Restore();
             return;
         }
 
@@ -663,14 +657,14 @@ public static class SettingsDialog
             try { await vm.Services.AnalysisHistory.ReviewAndApplyAsync(vm.Dialogs, historyPolicy); }
             catch (Exception historyError) when (historyError is IOException or InvalidOperationException or ArgumentException)
             {
-                ThemeManager.Apply(s.Theme);
+                appearanceEditor.Restore();
                 await vm.Dialogs.ShowCustomAsync("History policy was kept", new TextBlock { Text = Core.Analysis.AnalysisNames.Display(historyError.Message, 400), TextWrapping = TextWrapping.Wrap },
                     [new DialogButton("Close", false, IsDefault: true, IsCancel: true)]);
                 return;
             }
         }
 
-        s.Theme = theme.SelectedIndex >= 0 ? themeNames[theme.SelectedIndex] : "System";
+        appearanceEditor.ApplyTo(s);
         s.ThemeAnimations = animations.IsChecked == true;
         s.FontSize = (double)(fontSize.Value ?? 13);
         s.ContentFontSize = ReadabilityPolicy.ContentSize((double)(contentFontSize.Value ?? 13));
@@ -689,6 +683,7 @@ public static class SettingsDialog
         s.SizeFolderOnSpace = sizeOnSpace.IsChecked == true;
         s.SizeFolderOnSlowLocations = sizeSlow.IsChecked == true;
         s.QuickSearchMatchAnywhere = anywhere.IsChecked == true;
+        s.QuickSearchHidesNonmatchingItems = quickFilter.IsChecked == true;
         s.SingleInstance = single.IsChecked == true;
         s.KeepAwakeDuringJobs = awake.IsChecked == true;
         s.DefaultVerify = verify.SelectedIndex == 1 ? "ReadBack" : "Native";

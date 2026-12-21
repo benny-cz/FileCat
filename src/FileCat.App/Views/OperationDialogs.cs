@@ -20,7 +20,7 @@ using Location = FileCat.Core.Resources.Location;
 
 namespace FileCat.App.Views;
 
-/// <param name="Panels">The folders of the panels F5 and F6 can go to, offered as one-click destinations when there are several.</param>
+/// <param name="Panels">Panel locations captured when opening the transfer, with their roles and availability.</param>
 public sealed record TransferDialogInput(JobKind Kind, IReadOnlyList<ItemRef> Items, string Summary, string Destination, string? TargetLabel, int HiddenMarked, bool FromResultSet,
     IReadOnlyList<PanelDestination>? Panels = null)
 {
@@ -32,7 +32,7 @@ public sealed record TransferDialogInput(JobKind Kind, IReadOnlyList<ItemRef> It
 }
 
 /// <summary>A panel's folder as a destination: its number, a short name, and the text that goes in the destination box.</summary>
-public sealed record PanelDestination(int Number, string Name, string Destination);
+public sealed record PanelDestination(int Number, string Name, string Destination, string? Role = null, string? Refusal = null);
 
 public sealed record TransferDialogResult(string Destination, TransferOptions Options, bool Queue, bool IncludeHidden)
 {
@@ -95,45 +95,27 @@ public static class OperationDialogs
         // The box's own panel holds the suggestions' popup (the stack would space it like a row).
         var destHost = new Panel { Children = { dest } };
         body.Children.Add(destHost);
-        // Several panels: each one's folder is a click (or Alt and its number) away, whichever panel is the target.
-        if (input.Panels is { Count: > 1 } panels)
-        {
-            var row = new WrapPanel { ItemSpacing = 6, LineSpacing = 4 };
-            row.Children.Add(new TextBlock { Text = "Panels:", Classes = { "muted", "small" }, VerticalAlignment = VerticalAlignment.Center });
-            var buttons = new List<(Button Button, PanelDestination Panel)>();
-            foreach (var panel in panels)
-            {
-                var choice = panel;
-                var button = new Button { Content = $"_{panel.Number} {panel.Name.Replace("_", "__", StringComparison.Ordinal)}", Padding = new Thickness(8, 2), MinHeight = 22 };
-                ToolTip.SetTip(button, $"To panel {panel.Number}: {panel.Destination} (Alt+{panel.Number})");
-                AutomationProperties.SetName(button, $"To panel {panel.Number}: {panel.Destination}");
-                button.Click += (_, _) =>
-                {
-                    dest.Text = choice.Destination;
-                    dest.CaretIndex = choice.Destination.Length;
-                    toLabel.Text = $"To (panel {choice.Number}):";
-                    dest.Focus();
-                };
-                buttons.Add((button, choice));
-                row.Children.Add(button);
-            }
-            // The panel whose folder the box names stands out, typed or chosen.
-            void Highlight()
-            {
-                foreach (var (button, panel) in buttons)
-                    button.Classes.Set("accent", string.Equals((dest.Text ?? "").Trim(), panel.Destination, OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal));
-            }
-            dest.TextChanged += (_, _) => Highlight();
-            Highlight();
-            body.Children.Add(row);
-        }
-        var completion = new PathCompletion(dest, destHost, () => vm.Services.Settings.ShowHidden, () => input.Destination);
+        var completion = new PathCompletion(dest, destHost, () => vm.Services.Settings.ShowHidden, () => input.Destination,
+            tabKeepsFolder: true);
         completion.Chosen += path =>
         {
             dest.Text = path;
             dest.CaretIndex = path.Length;
         };
-        var interpretation = Muted(string.Empty);
+        if (input.Panels is { Count: > 0 } panels && (DesktopReleaseFeatures.DestinationPanelReview || panels.Count > 1))
+            body.Children.Add(PanelDestinationChoices.Create(dest, panels, panel =>
+            {
+                // A chosen panel folder is not typed text: no folder suggestions open over the choices.
+                completion.Place(panel.Destination);
+                if (panel.Role is null) toLabel.Text = $"To (panel {panel.Number}):";
+            }, value => value, role =>
+            {
+                if (DesktopReleaseFeatures.DestinationPanelReview) toLabel.Text = $"To ({role}):";
+            }));
+        // Paths in these lines wrap after separators only (the text itself stays plain).
+        var interpretation = new PathTextBlock { Classes = { "muted", "small" }, TextWrapping = TextWrapping.Wrap };
+        AutomationProperties.SetAutomationId(interpretation, "Effective transfer destination");
+        AutomationProperties.SetLiveSetting(interpretation, AutomationLiveSetting.Polite);
         body.Children.Add(interpretation);
         var mappingMode = new ComboBox
         {
@@ -145,7 +127,7 @@ public static class OperationDialogs
             ItemsSource = new[] { "Literal local path", "Expand ~ and variables", "Provider path" },
             SelectedIndex = 0,
         };
-        var mappings = Text("");
+        var mappings = new PathTextBlock { TextWrapping = TextWrapping.Wrap, MaxWidth = 680, HorizontalAlignment = HorizontalAlignment.Left };
         var previousMappings = new Button { Content = "Previous paths" };
         var nextMappings = new Button { Content = "Next paths" };
         var mappingPages = new StackPanel
@@ -334,13 +316,15 @@ public static class OperationDialogs
                     prepared = await local!.PrepareAsync(new(text, (LocalCopyDestinationMode)attempt.Mapping, attempt.Hidden,
                         new(options.Conflicts, options.Verify, options.Filter, options.RateLimit, options.Flatten),
                         usingSuggestion && text == input.Destination && attempt.Syntax == 0, attempt.Syntax == 1,
-                        Kind: input.Kind));
+                        Kind: input.Kind, ReviewSameItem: DesktopReleaseFeatures.DestinationPanelReview));
                     string description = prepared.Destination is not { } target ? "" :
                         prepared.NewName is { } name ? $"Use exact name “{Formatters.SafeName(name)}” in {Formatters.SafeName(target.Path)}"
                         : prepared.CreatesFolder ? $"Create folder {Formatters.SafeName(target.Path)} under {Formatters.SafeName(prepared.ExistingAncestor!)}"
                         : $"Into folder {Formatters.SafeName(target.Path)}";
                     if (prepared.IsPrepared)
                     {
+                        if (prepared.SameItemSkipped > 0)
+                            description += $" · Leaving {Formatters.Plural(prepared.SameItemSkipped, "already present source", "already present sources")} in place";
                         if (prepared.ExistingRelativeFolderCount > 0)
                             description += $" · Use {prepared.ExistingRelativeFolderCount:N0} reviewed existing " +
                                 (prepared.ExistingRelativeFolderCount == 1 ? "folder" : "folders");
@@ -440,8 +424,7 @@ public static class OperationDialogs
             if (e.Key == Key.Up && historyIndex < h.Count - 1) historyIndex++;
             else if (e.Key == Key.Down && historyIndex > 0) historyIndex--;
             else return;
-            dest.Text = h[historyIndex];
-            dest.CaretIndex = dest.Text.Length;
+            completion.Place(h[historyIndex]);
             e.Handled = true;
         };
         DestinationChanged();
@@ -795,7 +778,17 @@ public static class OperationDialogs
             buttons.Add(new DialogButton("Replace", DecisionAction.Replace, IsDanger: true));
             if (!rename) buttons.Add(new DialogButton("Replace if newer", DecisionAction.ReplaceIfNewer, IsDanger: true));
         }
-        buttons.Add(new DialogButton("Skip", DecisionAction.Skip, IsDefault: true));
+        // Plan §11.8, as for confirmations: the choice focused first also speaks what conflicts, which a screen reader
+        // otherwise reads only when the user explores the dialog (Orca heard "Skip button" alone; RC rehearsal,
+        // 18 December 2026).
+        string Side(FileSystemItemInfo item, bool newer) => (item.IsDirectory ? "folder" : Formatters.ExactSize(item.Size)) +
+            ", modified " + FormatTime(item.ModifiedUtc) + (newer ? ", newer" : string.Empty);
+        bool existingNewer = !c.IncomingIsNewer && c.Existing.ModifiedUtc > c.Incoming.ModifiedUtc;
+        string spoken = $"\"{Formatters.SafeName(c.Message)}\" already exists {where}. Incoming: {Side(c.Incoming, c.IncomingIsNewer)}. " +
+            $"Existing: {Side(c.Existing, existingNewer)}." +
+            (c.TypeMismatch ? " A file and a folder cannot replace each other." : string.Empty) +
+            (c.SameItem ? rename ? " Both names refer to the same item." : " Source and destination are the same item: only a renamed copy is possible." : string.Empty);
+        buttons.Add(new DialogButton("Skip", DecisionAction.Skip, IsDefault: true) { HelpText = spoken });
         if (!rename) buttons.Add(new DialogButton("Keep both", DecisionAction.KeepBothRenameIncoming));
         if (c.SuggestedExistingName is not null && !c.TypeMismatch)
             buttons.Add(new DialogButton("Rename existing", DecisionAction.KeepBothRenameExisting));

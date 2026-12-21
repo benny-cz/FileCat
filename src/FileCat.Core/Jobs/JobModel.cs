@@ -197,6 +197,10 @@ public sealed class JobRequest
     /// root mutation. This is a conservative path check, not a content or recursive snapshot or an atomic handle guard.
     /// </summary>
     public IReadOnlyDictionary<ItemRef, SourcePathReview>? ExpectedSources { get; init; }
+    /// <summary>Exact vacant names approved to keep an incoming copy beside an existing alias of its source.</summary>
+    public IReadOnlyDictionary<ItemRef, string>? ReviewedIncomingNames { get; init; }
+    internal string TransferTargetName(ItemRef root) => ReviewedIncomingNames?.GetValueOrDefault(root) ??
+        (Sources.Count == 1 && !string.IsNullOrEmpty(NewName) ? NewName : root.Name);
     /// <summary>The destination folder or nearest existing ancestor approved for a local transfer.</summary>
     public DestinationPathReview? ExpectedDestinationPath { get; init; }
     /// <summary>The device folder object ID approved for an MTP mutation. The device worker rechecks its named ancestry before writing.</summary>

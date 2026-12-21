@@ -14,6 +14,7 @@ trap 'rm -rf -- "$temp"' EXIT
 origin="https://www.filecat.eu/releases/$version"
 package="filecat_${version}_amd64.deb"
 manifest="FileCat-$version-linux-assets.json"
+suites=(trixie noble resolute)
 
 for name in SHA256SUMS "$manifest" "$package"; do
     curl --fail --silent --show-error --proto '=https' --retry 2 --max-time 120 \
@@ -42,12 +43,12 @@ test "$(dpkg-deb --field "$temp/$package" Architecture)" = amd64
 
 jq -n --arg root "$temp/aptly" '{rootDir: $root, architectures: ["amd64"]}' > "$temp/aptly.json"
 aptly_stage=(aptly -config="$temp/aptly.json")
-"${aptly_stage[@]}" repo create -distribution=noble -component=main filecat
+"${aptly_stage[@]}" repo create -distribution=trixie -component=main filecat
 "${aptly_stage[@]}" repo add filecat "$temp/$package"
 "${aptly_stage[@]}" snapshot create "filecat-$version" from repo filecat
 site="$temp/aptly/public"
 
-for suite in noble resolute; do
+for suite in "${suites[@]}"; do
     "${aptly_stage[@]}" publish snapshot -distribution="$suite" -component=main -architectures=amd64 \
         -origin=FileCat -label=FileCat -acquire-by-hash -skip-contents -skip-signing "filecat-$version"
     release_dir="$site/dists/$suite"
@@ -56,6 +57,25 @@ for suite in noble resolute; do
     grep -Fx "SHA256: $hash" "$release_dir/main/binary-amd64/Packages"
 done
 printf '%s  %s\n' "$hash" "$site/pool/main/f/filecat/$package" | sha256sum --check
+
+# Software centers such as GNOME Software and KDE Discover list FileCat from the repository's
+# AppStream DEP-11 index, which aptly does not write. Add it before the Release files are signed.
+# The remote icon under media/ serves clients that fetch no icon tarballs, like Ubuntu's default.
+mkdir -- "$temp/package-root"
+dpkg-deb --fsys-tarfile "$temp/$package" | tar -x -C "$temp/package-root" --wildcards \
+    './usr/share/metainfo/*' './usr/share/applications/*' './usr/share/icons/*'
+dep11_suites=()
+for suite in "${suites[@]}"; do
+    dep11_suites+=(--suite "$suite")
+done
+python3 "$here/dep11.py" --root "$temp/package-root" --package filecat --dists "$site/dists" \
+    --media-dir "$site/media" --media-url https://www.filecat.eu/apt/media "${dep11_suites[@]}"
+for suite in "${suites[@]}"; do
+    for index in Components-amd64.yml Components-amd64.yml.gz; do
+        test "$(awk -v path="main/dep11/$index" '$3 == path' "$site/dists/$suite/Release" | wc -l)" = 4
+    done
+done
+
 updated_at=$(date -u '+%Y-%m-%dT%H:%M:%SZ')
 updated_display=$(date -u -d "$updated_at" '+%d %b %Y, %H:%M:%S UTC')
 sed -e "s/@VERSION@/$version/g" -e "s/@UPDATED_AT@/$updated_at/g" \

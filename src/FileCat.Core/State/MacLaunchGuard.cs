@@ -87,7 +87,7 @@ public sealed partial class MacLaunchGuard : IDisposable, ILaunchPermit
             try { directory = UnixArchiveNative.PinDirectory(root); }
             catch (Exception ex) when (ex is IOException or ArgumentException or UnauthorizedAccessException)
             {
-                throw new IOException("The machine launch guard is not installed at " + root + ": run FileCat's " +
+                throw LaunchRefusal.Error(LaunchRefusalCause.MissingOrInaccessibleEndpoint, "The machine launch guard is not installed at " + root + ": run FileCat's " +
                     "install-launch-guard.sh with sudo first.", ex);
             }
             VerifyDirectory(directory, expectedOwner);
@@ -95,7 +95,7 @@ public sealed partial class MacLaunchGuard : IDisposable, ILaunchPermit
             peers = OpenEndpoint(directory, PeersName, expectedOwner);
             // Another host holds admission for the few calls of its own startup; a scan holds it for its whole run.
             if (!TryLockWithin(admission, LockExclusive | LockNonBlocking, AdmissionWait))
-                throw new IOException("A FileCat scan owns machine launch admission; startup was refused.");
+                throw LaunchRefusal.Error(LaunchRefusalCause.ScanBusy, "A FileCat scan owns machine launch admission; startup was refused.");
             try
             {
                 VerifyDirectory(directory, expectedOwner);
@@ -294,7 +294,7 @@ public sealed partial class MacLaunchGuard : IDisposable, ILaunchPermit
     {
         if (UnixFiles.Stat(held) is not { IsDirectory: true, IsLink: false } facts || facts.Owner != owner ||
             ((facts.Mode & 0x12) != 0 && (facts.Mode & 0x200) == 0))
-            throw new IOException("The machine guard directory is not a trusted directory (owner, or writable by others).");
+            throw LaunchRefusal.Error(LaunchRefusalCause.UnverifiableEndpoint, "The machine guard directory is not a trusted directory (owner, or writable by others).");
     }
 
     private static SafeFileHandle OpenEndpoint(SafeFileHandle directory, string leaf, uint owner)
@@ -303,7 +303,8 @@ public sealed partial class MacLaunchGuard : IDisposable, ILaunchPermit
         try { file = UnixArchiveNative.Child(directory, leaf); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            throw new IOException("The pre-provisioned machine guard endpoint " + leaf + " is missing or inaccessible.", ex);
+            throw LaunchRefusal.Error(LaunchRefusalCause.MissingOrInaccessibleEndpoint,
+                "The pre-provisioned machine guard endpoint " + leaf + " is missing or inaccessible.", ex);
         }
         try { VerifyFile(directory, file, leaf, owner); return file; }
         catch { file.Dispose(); throw; }
@@ -313,7 +314,7 @@ public sealed partial class MacLaunchGuard : IDisposable, ILaunchPermit
     {
         if (UnixFiles.Stat(held) is not { IsRegular: true, LinkCount: 1 } facts || facts.Owner != owner ||
             (facts.Mode & 0x12) != 0 || UnixFiles.StatChild(directory, leaf)?.Identity != facts.Identity)
-            throw new IOException("The machine guard endpoint changed or has unsafe ownership or permissions.");
+            throw LaunchRefusal.Error(LaunchRefusalCause.UnverifiableEndpoint, "The machine guard endpoint changed or has unsafe ownership or permissions.");
     }
 
     private static bool TryLockWithin(SafeFileHandle file, int operation, TimeSpan wait)

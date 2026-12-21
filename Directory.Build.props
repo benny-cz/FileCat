@@ -23,4 +23,8 @@
   <PropertyGroup Condition="'$(FileCatTestHooks)' == 'true'">
     <DefineConstants>$(DefineConstants);FILECAT_TEST_HOOKS</DefineConstants>
   </PropertyGroup>
+  <!-- Direct ecryptfs state admission is development-only until the installed candidate and lower-store gates close. -->
+  <PropertyGroup Condition="'$(FileCatEcryptfsStateQualification)' == 'true'">
+    <DefineConstants>$(DefineConstants);FILECAT_ECRYPTFS_STATE_QUALIFICATION</DefineConstants>
+  </PropertyGroup>
 </Project>
